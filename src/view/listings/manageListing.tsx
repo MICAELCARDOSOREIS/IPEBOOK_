@@ -62,6 +62,7 @@ export default function ManageListing({
   const [shareState, shareActions] = makeShareListingViewModel();
   const { colors } = useTheme();
   const isIos = Platform.OS === "ios";
+  const isAndroid = Platform.OS === "android";
   const opaqueIos = useOpaqueIosSurfaces();
   const iosGlass = isIos && !opaqueIos;
   const styles = useMemo(() => createManageListingStyles(colors), [colors]);
@@ -145,6 +146,7 @@ export default function ManageListing({
   const reserved = book.status === "reserved";
   const locked = reserved || delivered;
   const canOpenAcceptedChat = reserved && Boolean(state.acceptedRequestId) && Boolean(onOpenChat);
+  const useDefaultBottomActionTone = canOpenAcceptedChat || (isAndroid && book.status === "available");
   const location = [book.neighborhood, book.city, book.state].filter(Boolean).join(" · ");
   const shareUrl = `${SHARE_BASE_URL}/livro/${book.id}`;
   const shareUrlDisplay = shareUrl.replace(/^https?:\/\//, "");
@@ -259,6 +261,8 @@ export default function ManageListing({
 
   return (
     <ScreenContainer
+      testID="manage-listing-screen"
+      edges={isAndroid ? ["top", "left", "right"] : undefined}
       maxWidth={contentMaxWidth}
       paddingBottom={isIos ? tokens.spacing[96] + tokens.spacing[16] : tokens.spacing[24]}
       header={
@@ -271,7 +275,11 @@ export default function ManageListing({
       }
       overlay={
         <>
-          <IosBlurBottomBar style={styles.bottomBar} innerStyle={{ maxWidth: contentMaxWidth }}>
+          <IosBlurBottomBar
+            testID="manage-listing-bottom-action"
+            style={[styles.bottomBar, isAndroid && styles.androidBottomBar]}
+            innerStyle={{ maxWidth: contentMaxWidth }}
+          >
               <FilledButton
                 label={canOpenAcceptedChat ? "Ir para a conversa" : paused ? "Retomar anúncio" : "Pausar anúncio"}
                 accessibilityHint={
@@ -281,8 +289,8 @@ export default function ManageListing({
                       ? "Reativa este anúncio para voltar a ser encontrado pelos leitores."
                       : "Oculta temporariamente este livro das buscas e do catálogo sem apagá-lo."
                 }
-                backgroundColor={canOpenAcceptedChat ? undefined : modalityTheme.accentBg}
-                textColor={canOpenAcceptedChat ? undefined : modalityTheme.accentText}
+                backgroundColor={useDefaultBottomActionTone ? undefined : modalityTheme.accentBg}
+                textColor={useDefaultBottomActionTone ? undefined : modalityTheme.accentText}
                 disabled={canOpenAcceptedChat ? state.busy : state.busy || locked}
                 loading={state.busy}
                 onPress={() => {

@@ -371,6 +371,7 @@ export function MyListings({
             onNavigateToHelp={guardedHelp}
           />
         ) : (
+          <>
           <ScrollEdgeScrollView
             ref={scrollRef}
             {...standardVerticalScrollProps}
@@ -487,7 +488,10 @@ export function MyListings({
             <View
               accessibilityRole="tablist"
               testID="my-listings-tablist"
-              style={isIOS ? styles.segmentTrackIOS : styles.segmentRowAndroid}
+              style={[
+                isIOS ? styles.segmentTrackIOS : styles.segmentRowAndroid,
+                wideWeb && styles.segmentRowWideLeft,
+              ]}
             >
               {primaryTabs
                 .filter((tab) => tab.visible)
@@ -550,63 +554,6 @@ export function MyListings({
                 ) : null}
               </View>
             ) : null}
-
-            <BottomSheet
-              visible={filterMenuOpen}
-              onClose={() => setFilterMenuOpen(false)}
-              title="Filtrar anúncios"
-              testID="my-listings-filter-sheet"
-            >
-              <View
-                accessibilityRole="radiogroup"
-                accessibilityLabel="Filtrar anúncios"
-                style={styles.filterSheetList}
-              >
-                {statusChips
-                  .filter((chip) => chip.visible)
-                  .map((chip) => (
-                    <Pressable
-                      key={chip.key}
-                      accessible={true}
-                      accessibilityRole="radio"
-                      accessibilityLabel={chip.a11y}
-                      accessibilityState={{ checked: chip.selected }}
-                      onPress={() => {
-                        chip.onPress();
-                        setFilterMenuOpen(false);
-                      }}
-                      style={({ pressed }) => [
-                        styles.filterSheetRow,
-                        chip.selected && styles.filterSheetRowSelected,
-                        pressed && styles.filterSheetRowPressed,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.filterSheetLabel,
-                          chip.selected && styles.filterSheetLabelSelected,
-                        ]}
-                      >
-                        {chip.label}
-                      </Text>
-                      <AppIcon
-                        name={chip.selected ? "radioOn" : "radioOff"}
-                        size={22}
-                        color={chip.selected ? colors.m3.primary : colors.m3.outline}
-                      />
-                    </Pressable>
-                  ))}
-              </View>
-            </BottomSheet>
-
-            {/* Gatilho de acessibilidade mantido para compatibilidade com rotinas de teste */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Exibir: ${currentTabLabel}`}
-              testID="my-listings-tab-selector"
-              onPress={() => {}}
-              style={styles.hiddenAccessibilityTrigger}
-            />
 
             {activeTab === "listings" ? (
               <>
@@ -758,6 +705,62 @@ export function MyListings({
               </View>
             ) : null}
           </ScrollEdgeScrollView>
+          <BottomSheet
+            visible={filterMenuOpen}
+            onClose={() => setFilterMenuOpen(false)}
+            title="Filtrar anúncios"
+            testID="my-listings-filter-sheet"
+          >
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Filtrar anúncios"
+              style={styles.filterSheetList}
+            >
+              {statusChips
+                .filter((chip) => chip.visible)
+                .map((chip) => (
+                  <Pressable
+                    key={chip.key}
+                    accessible={true}
+                    accessibilityRole="radio"
+                    accessibilityLabel={chip.a11y}
+                    accessibilityState={{ checked: chip.selected }}
+                    onPress={() => {
+                      chip.onPress();
+                      setFilterMenuOpen(false);
+                    }}
+                    style={({ pressed }) => [
+                      styles.filterSheetRow,
+                      chip.selected && styles.filterSheetRowSelected,
+                      pressed && styles.filterSheetRowPressed,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.filterSheetLabel,
+                        chip.selected && styles.filterSheetLabelSelected,
+                      ]}
+                    >
+                      {chip.label}
+                    </Text>
+                    <AppIcon
+                      name={chip.selected ? "radioOn" : "radioOff"}
+                      size={22}
+                      color={chip.selected ? colors.m3.primary : colors.m3.outline}
+                    />
+                  </Pressable>
+                ))}
+            </View>
+          </BottomSheet>
+          {/* Gatilho de acessibilidade fora do ScrollView para não gerar gap fantasma na lista */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Exibir: ${currentTabLabel}`}
+            testID="my-listings-tab-selector"
+            onPress={() => {}}
+            style={styles.hiddenAccessibilityTrigger}
+          />
+          </>
         )}
       </View>
       {/* FAB do Material 3 (56 dp, primary container) no canto inferior direito, acima da barra de navegação. */}

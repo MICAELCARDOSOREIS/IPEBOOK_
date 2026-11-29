@@ -91,6 +91,11 @@ export function createManageListingStyles(colors: ColorPalette) {
       paddingHorizontal: tokens.spacing[16],
       paddingVertical: tokens.spacing[12],
     },
+    androidBottomBar: {
+      paddingTop: tokens.spacing[16],
+      shadowOpacity: 0.04,
+      shadowRadius: 6,
+    },
     content: { gap: tokens.spacing[16] },
     overview: {
       backgroundColor: colors.surface,
