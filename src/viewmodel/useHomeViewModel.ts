@@ -49,13 +49,12 @@ export function useHomeViewModel(books: IBookUseCases): [HomeState, HomeActions]
     try {
       const { data, cachedAt } = await (books.readCatalog?.() ??
         books.listBooks().then((result) => ({ data: result, cachedAt: null })));
+      if (!active.current || current !== request.current) return;
       if (!isTest && cachedAt === null) {
         sessionBooksCache = data;
         lastSessionBooksLoadAt = Date.now();
       }
-      if (active.current && current === request.current) {
-        setState({ books: data, cachedAt, loading: false, error: null });
-      }
+      setState({ books: data, cachedAt, loading: false, error: null });
     } catch (error) {
       if (active.current && current === request.current) {
         setState((previous) => ({
