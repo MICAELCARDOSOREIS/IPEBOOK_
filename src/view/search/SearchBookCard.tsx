@@ -54,13 +54,13 @@ function SearchBookCardComponent({
     pressOriginRef.current = getTouchOrigin(event);
   };
 
-  const handleCardPress = (event?: GestureResponderEvent, withHaptic = true) => {
+  const handleCardPress = (event?: GestureResponderEvent) => {
     const origin = pressOriginRef.current;
     pressOriginRef.current = null;
     if (isMainTabsSwipeActive() || isDragPressRelease(origin, event)) {
       return;
     }
-    if (withHaptic && isIos) triggerHaptic("light");
+    if (isIos) triggerHaptic("light");
     onPress(item.id);
   };
 
@@ -97,12 +97,12 @@ function SearchBookCardComponent({
         accessibilityRole="button"
         accessibilityLabel={`Ver detalhe de ${item.title}, ${item.author}${item.neighborhood ? ` em ${item.neighborhood}` : ""}`}
         onPressIn={handlePressIn}
-        onPress={(event) => handleCardPress(event, true)}
+        onPress={handleCardPress}
         onHoverIn={() => setIsHovered(true)}
         onHoverOut={() => setIsHovered(false)}
         style={({ pressed }) => [
           styles.cardMain,
-          wideWeb && styles.cardMainWide,
+          wideWeb ? styles.cardMainWide : styles.cardMainWithActions,
           pressed && styles.cardMainPressed,
         ]}
       >
@@ -150,25 +150,20 @@ function SearchBookCardComponent({
             </View>
           </View>
         </View>
+        {!wideWeb ? (
+          <View accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden testID="search-book-card-chevron" style={styles.cardChevron}>
+            <AppIcon name="chevronRight" size={18} color={colors.nature.foliage} />
+          </View>
+        ) : null}
       </Pressable>
-      <View style={[styles.cardActions, wideWeb && styles.cardActionsWide]}>
+      <View pointerEvents="box-none" style={[styles.cardActions, wideWeb && styles.cardActionsWide]}>
         <FavoriteButton
           bookId={item.id}
+          bookTitle={item.title}
           userId={userId}
           variant={wideWeb ? "overlay" : "default"}
           onToggleSuccess={(selected) => onFavoriteToggle(selected, item.title)}
         />
-        {!wideWeb ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Abrir ${item.title}`}
-            onPressIn={handlePressIn}
-            onPress={(event) => handleCardPress(event, false)}
-            style={styles.chevronButton}
-          >
-            <AppIcon name="chevronRight" size={18} color={colors.nature.foliage} />
-          </Pressable>
-        ) : null}
       </View>
     </View>
   );
@@ -230,6 +225,7 @@ function createCardStyles(colors: ColorPalette) {
       gap: tokens.spacing[12],
       ...(Platform.OS === "web" ? ({ cursor: "pointer", userSelect: "none" } as never) : {}),
     },
+    cardMainWithActions: { alignSelf: "stretch", paddingRight: tokens.accessibility.touchTarget },
     cardMainWide: {
       flexDirection: "column",
       alignItems: "stretch",
@@ -344,11 +340,9 @@ function createCardStyles(colors: ColorPalette) {
       color: colors.nature.foliageDeep,
     },
     cardActions: {
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "space-between",
-      alignSelf: "stretch",
-      width: tokens.accessibility.touchTarget,
+      position: "absolute",
+      top: tokens.spacing[16],
+      right: tokens.spacing[16],
     },
     cardActionsWide: {
       position: "absolute",
@@ -360,7 +354,10 @@ function createCardStyles(colors: ColorPalette) {
       alignSelf: "auto",
       zIndex: 2,
     },
-    chevronButton: {
+    cardChevron: {
+      position: "absolute",
+      right: 0,
+      bottom: 0,
       width: tokens.accessibility.touchTarget,
       height: tokens.accessibility.touchTarget,
       justifyContent: "center",

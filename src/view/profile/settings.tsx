@@ -597,6 +597,7 @@ export function Settings({
         currentNeighborhood={neighborhood.activeNeighborhood}
         onSelect={(name) => void neighborhood.selectNeighborhood(name)}
         onClose={neighborhood.closeSelector}
+        catalogFilter
       />
       {cleanupDialog ? (
         <Dialog

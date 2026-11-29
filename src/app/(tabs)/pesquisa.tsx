@@ -18,6 +18,7 @@ export default function Pesquisa() {
       currentNeighborhood={typeof bairro === "string" ? bairro : undefined}
       onNavigateToBookDetail={(bookId) => pushOnce(`/livro/${bookId}`)}
       onNavigateToFavorites={() => pushOnce("/favoritos")}
+      onNavigateToAlerts={(term) => pushOnce({ pathname: "/alertas", params: { termo: term } })}
     />
   );
 

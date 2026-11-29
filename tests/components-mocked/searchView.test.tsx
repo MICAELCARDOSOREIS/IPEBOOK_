@@ -190,13 +190,35 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
     ).toBeDefined();
   });
 
+  it("oferece editar o termo e abrir o alerta preenchido quando a busca não tem resultados", async () => {
+    setup([], "  Duna  ");
+    const onNavigateToAlerts = jest.fn();
+    const screen = await renderSearch({ onNavigateToAlerts });
+
+    expect(screen.getByRole("button", { name: "Editar busca" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: /^Limpar filtros$/ })).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Criar alerta para esta busca" }));
+    });
+    expect(onNavigateToAlerts).toHaveBeenCalledWith("Duna");
+  });
+
+  it("expõe só uma ação para abrir o cartão e identifica a ação de favoritar pelo título", async () => {
+    setup([book({})]);
+    const screen = await renderSearch();
+
+    expect(screen.getByRole("button", { name: /Ver detalhe de Dom Casmurro/ })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Adicionar aos favoritos: Dom Casmurro" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Abrir Dom Casmurro" })).toBeNull();
+  });
+
   it("avisa quando só o bairro escolhido esconde livros que existem em outros (Spec 091)", async () => {
     setup([], "", { modality: "trade", matchesInOtherNeighborhoods: 3 });
     const screen = await renderSearch({ currentNeighborhood: "Centro" });
     expect(screen.getByText("Nenhum livro no Centro com essa busca.")).toBeDefined();
     expect(screen.getByText("Há 3 livros em outros bairros de Piripiri.")).toBeDefined();
     expect(screen.getByLabelText("Ver em toda Piripiri")).toBeDefined();
-    expect(screen.getByLabelText("Limpar filtros e buscar novamente")).toBeDefined();
+    expect(screen.getByRole("button", { name: /^Limpar filtros$/ })).toBeDefined();
   });
 
   it("não exibe 'Limpar filtros' duplicado quando apenas o local restringe a busca", async () => {
@@ -204,7 +226,7 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
     const screen = await renderSearch({ currentNeighborhood: "Campus IFPI Piripiri" });
     expect(screen.getByText("Nenhum livro no Campus IFPI Piripiri com essa busca.")).toBeDefined();
     expect(screen.getByLabelText("Ver em toda Piripiri")).toBeDefined();
-    expect(screen.queryByLabelText("Limpar filtros e buscar novamente")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Limpar filtros$/ })).toBeNull();
   });
 
   it("usa a preposição correta 'na' para locais femininos como Praça da Bandeira", async () => {
@@ -367,14 +389,14 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
   });
 
   it("oferece limpar filtros no estado vazio quando nada corresponde", async () => {
-    const { clearFilters } = setup([], "termo", { hasActiveFilters: true, modality: "sale" });
+    const { resetFilters } = setup([], "termo", { hasActiveFilters: true, modality: "sale" });
     const screen = await renderSearch();
 
     expect(screen.getByText("Nenhum livro corresponde aos filtros selecionados.")).toBeDefined();
     await act(async () => {
-      fireEvent.press(screen.getByLabelText("Limpar filtros e buscar novamente"));
+      fireEvent.press(screen.getByRole("button", { name: /^Limpar filtros$/ }));
     });
-    expect(clearFilters).toHaveBeenCalledTimes(1);
+    expect(resetFilters).toHaveBeenCalledTimes(1);
   });
 
   it("renderiza o selo de local no card do livro na busca quando definido (Spec 070 / ADR 0053)", async () => {
