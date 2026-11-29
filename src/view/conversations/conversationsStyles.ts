@@ -413,6 +413,10 @@ export function createConversationsStyles(colors: ColorPalette) {
       marginBottom: tokens.spacing[8],
     },
     list: { paddingBottom: tokens.spacing[32], paddingTop: tokens.spacing[8], width: "100%" },
+    rowMainWrap: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
     row: {
       flexDirection: "row",
       alignItems: "flex-start",
@@ -421,6 +425,21 @@ export function createConversationsStyles(colors: ColorPalette) {
       paddingHorizontal: tokens.spacing[14],
       paddingVertical: tokens.spacing[14],
       ...(Platform.OS === "web" ? ({ cursor: "pointer", userSelect: "none" } as never) : {}),
+    },
+    rowFlex: {
+      flex: 1,
+      minWidth: 0,
+    },
+    rowWithDeleteAction: {
+      paddingRight: tokens.spacing[6],
+    },
+    deleteConversationButton: {
+      width: 40,
+      height: 40,
+      marginRight: tokens.spacing[8],
+      borderRadius: tokens.radius.full,
+      alignItems: "center",
+      justifyContent: "center",
     },
     rowWideItem: {
       borderRadius: tokens.radius.card,
@@ -445,6 +464,7 @@ export function createConversationsStyles(colors: ColorPalette) {
     },
     rowText: { flex: 1, minWidth: 0, gap: tokens.spacing[6] },
     rowHeader: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: tokens.spacing[8] },
+    rowHeaderTrailing: { flexDirection: "row", alignItems: "center", gap: tokens.spacing[4], flexShrink: 0 },
     rowAuthorGroup: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: tokens.spacing[6] },
     name: { flex: 1, ...tokens.typography.labelLarge, fontWeight: tokens.fontWeight.medium, color: colors.m3.onSurfaceVariant },
     nameSelected: { fontWeight: tokens.fontWeight.bold, color: colors.m3.onSecondaryContainer },
@@ -492,6 +512,20 @@ export function createConversationsStyles(colors: ColorPalette) {
       justifyContent: "space-between",
       gap: tokens.spacing[8],
     },
+    modalityPriceGroup: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: tokens.spacing[6],
+      flexShrink: 0,
+    },
+    offerPriceText: {
+      ...tokens.typography.labelLarge,
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: tokens.fontWeight.bold,
+      fontVariant: ["tabular-nums"],
+      color: colors.nature.foliageDeep,
+    },
     about: { ...tokens.typography.bodyLarge, fontWeight: tokens.fontWeight.semiBold, color: colors.m3.onSurface, flex: 1 },
     footerContainer: {
       paddingHorizontal: tokens.spacing[16],
@@ -500,7 +534,7 @@ export function createConversationsStyles(colors: ColorPalette) {
     },
     footerCard: {
       flexDirection: "row",
-      alignItems: "flex-start",
+      alignItems: "center",
       gap: tokens.spacing[10],
       padding: tokens.spacing[12],
       borderRadius: tokens.radius.card,
@@ -589,11 +623,11 @@ export function createConversationsStyles(colors: ColorPalette) {
       flex: 1,
     },
     cancelRequest: {
-      paddingHorizontal: tokens.spacing[12],
-      paddingVertical: tokens.spacing[6],
+      paddingHorizontal: tokens.spacing[14],
+      paddingVertical: tokens.spacing[8],
       borderRadius: tokens.radius.full,
       backgroundColor: colors.errorContainer,
-      minHeight: Platform.OS === "ios" ? 44 : tokens.spacing[32],
+      minHeight: 44,
       justifyContent: "center",
     },
     iosCancelRequestGlass: {
