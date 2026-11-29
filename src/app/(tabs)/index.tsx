@@ -5,13 +5,14 @@ import { pushOnce, replaceOnce } from "@/view/pushOnce";
 import { RequireAuth } from "@/view/components/RequireAuth";
 import { MainTabsPager } from "@/view/components/MainTabsPager";
 import { useMainTabsState } from "@/view/mainTabsState";
+import { WEB_BETA_ONLY } from "@/view/webBetaMode";
 import Home from "@/view/home";
 import Search from "@/view/search/search";
 import MyListingsScreen from "@/view/listings/myListings";
 
 export default function Index() {
   const [focusKey, setFocusKey] = useState(0);
-  const { scrollToTopTicks } = useMainTabsState();
+  const { activeTab, scrollToTopTicks } = useMainTabsState();
   useFocusEffect(
     useCallback(() => {
       setFocusKey((key) => key + 1);
@@ -43,8 +44,10 @@ export default function Index() {
     />
   );
 
-  // Na Web, o catálogo comunitário é livre para qualquer visitante navegar sem exigir login prévio.
+  // Na Web em modo beta (Spec 108), evita renderizar ou buscar catálogo enquanto redireciona para /bem-vindo.
+  // Quando o site completo estiver ativo, o catálogo comunitário fica livre para visitantes.
   if (Platform.OS === "web") {
+    if (WEB_BETA_ONLY) return null;
     return homeContent;
   }
 
@@ -61,8 +64,10 @@ export default function Index() {
     <Search
       focusKey={focusKey}
       scrollToTopTick={scrollToTopTicks.search}
+      announceResults={activeTab === "search"}
       onNavigateToBookDetail={(bookId) => pushOnce(`/livro/${bookId}`)}
       onNavigateToFavorites={() => pushOnce("/favoritos")}
+      onNavigateToAlerts={(term) => pushOnce({ pathname: "/alertas", params: { termo: term } })}
     />
   );
 

@@ -1,12 +1,14 @@
 import { Platform } from "react-native";
 
 /**
- * Modo Web completo com autenticação obrigatória (Spec 092 e Spec 108):
- * O site completo fica liberado na Web para pessoas autenticadas.
- * O catálogo, perfil, anúncios e navegação exigem estar conectado com o login (RequireAuth).
- * Sem login ativo, o usuário é direcionado para entrar/criar conta.
+ * Spec 108: na Web, o site opera no modo de divulgação e convite para o beta Android
+ * (`WEB_BETA_ONLY = true`), redirecionando as telas internas do app para `/bem-vindo` e mantendo
+ * acessíveis `/bem-vindo`, `/sobre`, `/beta`, `/ajuda`, `/termos`, `/excluir-conta` e
+ * `/auth/callback`. Nos apps nativos (Android/iOS), fica desligado (`false`).
+ * `EXPO_PUBLIC_WEB_FULL=1` permite abrir o app Web completo na suíte E2E isolada (`dist-e2e/`).
  */
-export const WEB_BETA_ONLY = false;
+export const WEB_BETA_ONLY =
+  Platform.OS === "web" && process.env.EXPO_PUBLIC_WEB_FULL !== "1";
 
 const ROTAS_LIBERADAS = new Set([
   "/bem-vindo",

@@ -25,13 +25,23 @@ describe("BetaInviteScreen (Spec 108)", () => {
   it("abre a Play Store pelo botão", async () => {
     const { screen, onOpenStore } = await renderScreen();
     await act(async () => { fireEvent.press(screen.getByText("Ver o IpêBook na Play Store")); });
-    expect(onOpenStore).toHaveBeenCalled();
+    expect(onOpenStore).toHaveBeenCalledTimes(1);
+  });
+
+  it("exibe explicação sobre o uso do Gmail, prazo de liberação e não mostra Continuar com Google", async () => {
+    const { screen } = await renderScreen();
+    expect(screen.getByText("Por que pedimos seu Gmail e quando libera?")).toBeDefined();
+    expect(screen.getByText(/Quando fica liberado\? \(até 24 horas\)/i)).toBeDefined();
+    expect(screen.getByText(/Como baixar depois da liberação\?/i)).toBeDefined();
+    expect(screen.queryByText("Abrir grupo de testadores")).toBeNull();
+    expect(screen.queryByText(/na hora/i)).toBeNull();
+    expect(screen.queryByText("Continuar com Google")).toBeNull();
   });
 
   it("mostra o erro quando o e-mail é inválido e não grava", async () => {
     const { screen, dataSource } = await renderScreen();
     await act(async () => { fireEvent.changeText(screen.getByLabelText("Gmail"), "sem-arroba"); });
-    await act(async () => { fireEvent.press(screen.getByText("Quero receber avisos")); });
+    await act(async () => { fireEvent.press(screen.getByText("Solicitar acesso com este Gmail")); });
     expect(screen.getByText("Informe um e-mail válido.")).toBeDefined();
     expect(dataSource.list()).toHaveLength(0);
   });
@@ -40,24 +50,25 @@ describe("BetaInviteScreen (Spec 108)", () => {
     const { screen, dataSource } = await renderScreen();
     await act(async () => { fireEvent.changeText(screen.getByLabelText("Seu nome (opcional)"), "Ana"); });
     await act(async () => { fireEvent.changeText(screen.getByLabelText("Gmail"), "Ana@Gmail.com"); });
-    await act(async () => { fireEvent.press(screen.getByText("Quero receber avisos")); });
+    await act(async () => { fireEvent.press(screen.getByText("Solicitar acesso com este Gmail")); });
     expect(dataSource.list()).toEqual([{ email: "ana@gmail.com", name: "Ana" }]);
     expect(screen.getByText("Inscrição recebida!")).toBeDefined();
     expect(screen.getByText(/ana@gmail\.com/)).toBeDefined();
     await act(async () => { fireEvent.press(screen.getByText("Inscrever outro e-mail")); });
-    expect(screen.getByText("Quero receber avisos")).toBeDefined();
+    expect(screen.getByText("Solicitar acesso com este Gmail")).toBeDefined();
   });
 });
 
 describe("Destaques da comunidade e ações de loja do beta (Spec 108)", () => {
-  it("exibe os cartões de destaque na esquerda e permite abrir grupo e convite após inscrição", async () => {
+  it("exibe os cartões de destaque e leva direto para o teste e Play Store após envio do Gmail", async () => {
     const onOpenUrl = jest.fn();
+    const onOpenStore = jest.fn();
     const state = { loading: false, error: null, success: true };
     const actions = { submit: jest.fn(), reset: jest.fn() };
     let screen!: Awaited<ReturnType<typeof render>>;
     await act(async () => {
       screen = await render(
-        <BetaInviteScreen state={state} actions={actions} onOpenUrl={onOpenUrl} groupUrl="https://groups.google.com/g/ipebook-testadores" />,
+        <BetaInviteScreen state={state} actions={actions} onOpenUrl={onOpenUrl} onOpenStore={onOpenStore} />,
       );
     });
     expect(screen.getByText("Troca, venda e doação")).toBeDefined();
@@ -66,131 +77,12 @@ describe("Destaques da comunidade e ações de loja do beta (Spec 108)", () => {
     expect(StyleSheet.flatten(screen.getByText("Troca, venda e doação").props.style).color).toBe(colors.badge.sale.text);
     expect(StyleSheet.flatten(screen.getByText("Encontros em Piripiri").props.style).color).toBe(colors.badge.trade.text);
     expect(StyleSheet.flatten(screen.getByText("Leitores fundadores").props.style).color).toBe(colors.badge.donation.text);
+    expect(screen.queryByText("Entrar no grupo de testadores")).toBeNull();
 
     await act(async () => { fireEvent.press(screen.getByText("Abrir teste na Play Store")); });
-    await act(async () => { fireEvent.press(screen.getByText("Entrar no grupo de testadores")); });
-    expect(onOpenUrl.mock.calls.map((c) => c[0])).toEqual([
-      "https://play.google.com/apps/testing/com.ipebook.app?hl=pt-BR",
-      "https://groups.google.com/g/ipebook-testadores",
-    ]);
-
-    await act(async () => {
-      screen.rerender(<BetaInviteScreen state={state} actions={actions} onOpenUrl={onOpenUrl} groupUrl={null} />);
-    });
-    expect(screen.queryByText("Entrar no grupo de testadores")).toBeNull();
-  });
-});
-
-describe("Conexão com Google no convite do beta (Spec 108)", () => {
-  it("oferece botão 'Continuar com Google' e chama signInWithGoogle", async () => {
-    const signInWithGoogle = jest.fn().mockResolvedValue(true);
-    const authActions = {
-      signUp: jest.fn(),
-      signIn: jest.fn(),
-      signInWithGoogle,
-      signOut: jest.fn(),
-      requestPasswordReset: jest.fn(),
-    };
-    const authState = { user: null, loading: false, error: null };
-    const state = { loading: false, error: null, success: false };
-    const actions = { submit: jest.fn(), reset: jest.fn() };
-
-    let screen!: Awaited<ReturnType<typeof render>>;
-    await act(async () => {
-      screen = await render(
-        <BetaInviteScreen
-          state={state}
-          actions={actions}
-          authState={authState}
-          authActions={authActions}
-        />,
-      );
-    });
-
-    expect(screen.getByText("Continuar com Google")).toBeDefined();
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText("Continuar com Google"));
-    });
-    expect(signInWithGoogle).toHaveBeenCalledTimes(1);
-  });
-
-  it("quando autenticado com Google, registra o testador e mostra botão para a Play Store", async () => {
-    const authActions = {
-      signUp: jest.fn(),
-      signIn: jest.fn(),
-      signInWithGoogle: jest.fn(),
-      signOut: jest.fn(),
-      requestPasswordReset: jest.fn(),
-    };
-    const authState = {
-      user: { id: "u-1", email: "testador@gmail.com", name: "Micael Testador" },
-      loading: false,
-      error: null,
-    };
-    const state = { loading: false, error: null, success: false };
-    const actions = { submit: jest.fn(), reset: jest.fn() };
-    const onOpenUrl = jest.fn();
-
-    let screen!: Awaited<ReturnType<typeof render>>;
-    await act(async () => {
-      screen = await render(
-        <BetaInviteScreen
-          state={state}
-          actions={actions}
-          authState={authState}
-          authActions={authActions}
-          onOpenUrl={onOpenUrl}
-          groupUrl="https://groups.google.com/g/ipebook-testadores"
-        />,
-      );
-    });
-
-    expect(actions.submit).toHaveBeenCalledWith("testador@gmail.com", "Micael Testador");
-    expect(screen.getByText("Conta conectada!")).toBeDefined();
-    expect(screen.getByText("testador@gmail.com")).toBeDefined();
-    expect(screen.getByText("Abrir teste na Play Store")).toBeDefined();
-    expect(screen.getByText("Entrar no grupo de testadores")).toBeDefined();
-    expect(screen.queryByText("Ver o IpêBook na Play Store")).toBeNull();
-
-    await act(async () => {
-      fireEvent.press(screen.getByText("Abrir teste na Play Store"));
-    });
+    await act(async () => { fireEvent.press(screen.getByText("Ver o IpêBook na Play Store")); });
     expect(onOpenUrl).toHaveBeenCalledWith("https://play.google.com/apps/testing/com.ipebook.app?hl=pt-BR");
-  });
-
-  it("permite sair da conta Google pelo botão de troca de conta", async () => {
-    const signOut = jest.fn().mockResolvedValue(undefined);
-    const authActions = {
-      signUp: jest.fn(),
-      signIn: jest.fn(),
-      signInWithGoogle: jest.fn(),
-      signOut,
-      requestPasswordReset: jest.fn(),
-    };
-    const authState = {
-      user: { id: "u-1", email: "testador@gmail.com", name: "Micael" },
-      loading: false,
-      error: null,
-    };
-    const state = { loading: false, error: null, success: false };
-    const actions = { submit: jest.fn(), reset: jest.fn() };
-
-    let screen!: Awaited<ReturnType<typeof render>>;
-    await act(async () => {
-      screen = await render(
-        <BetaInviteScreen
-          state={state}
-          actions={actions}
-          authState={authState}
-          authActions={authActions}
-        />,
-      );
-    });
-
-    await act(async () => {
-      fireEvent.press(screen.getByText("Usar outra conta Google"));
-    });
-    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(onOpenStore).toHaveBeenCalledTimes(1);
   });
 });
 
