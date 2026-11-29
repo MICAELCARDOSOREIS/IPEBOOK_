@@ -1,6 +1,6 @@
 # Beta na Play Store (teste interno / fechado)
 
-> A versão Android `0.2.5` (`com.ipebook.app`) foi enviada à faixa fechada Alpha em 26/11/2026. A disponibilidade aos testadores e a validação dessa versão em aparelho real seguem pendentes. [Estado e continuidade](../estado.md)
+> A versão Android `0.2.6` (`com.ipebook.app`, `versionCode 24`) foi enviada à faixa fechada Alpha em 29/11/2026. A disponibilidade para testadores e o aviso de atualização em aparelho real seguem pendentes de confirmação. [Estado e continuidade](../estado.md)
 
 Roteiro para publicar versões na Play Store. Itens marcados com **(você)** dependem da conta Google do responsável.
 
