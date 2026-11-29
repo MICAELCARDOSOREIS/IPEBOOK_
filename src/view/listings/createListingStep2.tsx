@@ -106,10 +106,10 @@ export function CreateListingStep2({
         <View style={styles.photoErrorBlock}>
           <InlineErrorCard message={photoError} />
           {Platform.OS === "ios" && photoPermissionDenied ? <OpenAppSettingsButton /> : null}
-          <Text style={styles.tipText}>
-            Dá para publicar sem foto: enquanto não houver imagem, usamos uma capa ilustrativa do livro.
-          </Text>
         </View>
+      ) : null}
+      {!photoUrl.trim() && !photos.some((photo) => photo.trim()) ? (
+        <Text style={styles.tipText}>Você pode continuar sem fotos. O anúncio usará uma capa ilustrativa.</Text>
       ) : null}
 
       {showLinkField ? (
