@@ -26,6 +26,7 @@ import { useIsWideWeb } from "@/view/useIsWideWeb";
 import { Avatar } from "@/view/components/Avatar";
 import { AppIcon } from "@/view/components/AppIcon";
 import { NegotiationRatingModal } from "@/view/requests/NegotiationRatingModal";
+import { NegotiationStepper } from "@/view/requests/NegotiationStepper";
 import { FilledButton } from "@/view/components/FilledButton";
 import { TextButton } from "@/view/components/TextButton";
 import { Dialog } from "@/view/components/Dialog";
@@ -206,7 +207,9 @@ export function RequestDetail({
 
   return (
     <ScrollEdgeScreen
+      testID="request-detail-screen"
       style={styles.page}
+      edges={Platform.OS === "android" && fixedBottomChatBar ? ["top", "left", "right"] : undefined}
       header={<TopAppBar title="Acompanhar encontro" onBack={guardedBack} contentMaxWidth={wide ? WIDE_CONTENT_MAX_WIDTH : undefined} />}
       overlay={fixedBottomChatBar}
     >
@@ -268,36 +271,7 @@ export function RequestDetail({
               ) : null}
 
               {/* Onde a negociação está: aceita → encontro combinado → concluída. */}
-              {closed ? null : (
-              <View
-                accessible
-                accessibilityRole="progressbar"
-                accessibilityLabel={`Andamento: ${progress.filter((item) => item.done).length} de ${progress.length} etapas. ${progress.find((item) => !item.done)?.label ?? "Tudo concluído"}`}
-                style={styles.progressRow}
-              >
-                {progress.map((item, index) => {
-                  const current = index === currentStep;
-                  return (
-                  <View
-                    key={item.label}
-                    accessibilityLabel={current ? `Etapa atual: ${item.label}` : undefined}
-                    style={styles.progressItem}
-                  >
-                    <View style={[styles.progressDot, item.done && styles.progressDotDone, current && styles.progressDotCurrent]}>
-                      {item.done ? (
-                        <AppIcon name="check" size={14} color={colors.surface} />
-                      ) : (
-                        <Text style={[styles.progressNumber, current && styles.progressNumberCurrent]}>{index + 1}</Text>
-                      )}
-                    </View>
-                    <Text style={[styles.progressLabel, item.done && styles.progressLabelDone, current && styles.progressLabelCurrent]}>
-                      {item.label}
-                    </Text>
-                  </View>
-                  );
-                })}
-              </View>
-              )}
+              {closed ? null : <NegotiationStepper steps={progress} currentStep={currentStep} />}
               {awaitingMyConfirmation && !completed ? (
                 <View accessibilityRole="alert" style={styles.yourTurn}>
                   <AppIcon name="info" size={18} color={colors.actionDeep} />
@@ -352,6 +326,16 @@ export function RequestDetail({
                         : "Quem anunciou ainda não respondeu. O encontro é combinado depois do aceite."
                       : "Esta negociação foi encerrada e não terá encontro."}
                   </Text>
+                  {awaitingAnswer && !detail.isOwner && actions.cancelRequest ? (
+                    <View style={styles.cancelRequestRow}>
+                      <TextButton
+                        label="Desistir deste pedido"
+                        tone="danger"
+                        accessibilityLabel="Desistir deste pedido"
+                        onPress={() => setConfirmCancelOpen(true)}
+                      />
+                    </View>
+                  ) : null}
                 </View>
               ) : (
                 <MeetingCard
@@ -441,17 +425,6 @@ export function RequestDetail({
                           </View>
                         ))}
                       </View>
-                    </View>
-                  ) : null}
-
-                  {!detail.isOwner && actions.cancelRequest ? (
-                    <View style={styles.cancelRequestRow}>
-                      <TextButton
-                        label="Desistir deste pedido"
-                        tone="danger"
-                        accessibilityLabel="Desistir deste pedido"
-                        onPress={() => setConfirmCancelOpen(true)}
-                      />
                     </View>
                   ) : null}
                 </>
@@ -552,25 +525,6 @@ export default function RequestDetailScreen({
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    progressRow: { flexDirection: "row", justifyContent: "space-between", gap: tokens.spacing[8] },
-    progressItem: { flex: 1, alignItems: "center", gap: tokens.spacing[4] },
-    progressDot: {
-      width: 24,
-      height: 24,
-      borderRadius: tokens.radius.cardSmall,
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1,
-      borderColor: colors.m3.outline,
-    },
-    progressDotDone: { backgroundColor: colors.action, borderColor: colors.action },
-    progressNumber: { ...tokens.typography.labelMedium, color: colors.m3.onSurfaceVariant },
-    progressLabel: { ...tokens.typography.labelMedium, color: colors.m3.onSurfaceVariant, textAlign: "center" },
-    progressLabelDone: { color: colors.text },
-    // Etapa em andamento (Spec 083): contorno e número verdes, rótulo em negrito.
-    progressDotCurrent: { borderColor: colors.action, borderWidth: 2 },
-    progressNumberCurrent: { color: colors.action, fontWeight: tokens.fontWeight.bold },
-    progressLabelCurrent: { color: colors.action, fontWeight: tokens.fontWeight.bold },
     yourTurn: {
       flexDirection: "row",
       alignItems: "center",
@@ -844,7 +798,10 @@ function createStyles(colors: ColorPalette) {
   },
   cancelRequestRow: {
     alignItems: "center",
-    paddingVertical: tokens.spacing[8],
+    marginTop: tokens.spacing[4],
+    paddingTop: tokens.spacing[4],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.m3.outlineVariant,
   },
   });
 }

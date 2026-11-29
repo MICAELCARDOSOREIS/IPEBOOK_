@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PIRIPIRI_MEETING_POINTS, type MeetingPoint } from "@/model/entities/meetingPoint";
+import { isMeetingPointOpenOnDay } from "@/model/validators/meetingValidator";
 import { AppIcon } from "@/view/components/AppIcon";
 import { FilledButton } from "@/view/components/FilledButton";
 import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
@@ -22,10 +23,12 @@ export type OptionChipProps = {
   onPress: () => void;
   /** Chip estreito de largura fixa (horários), para caberem seis por linha. */
   compact?: boolean;
+  /** Indica dia em que o local escolhido não funciona (ex.: fim de semana no IFPI/Museu). */
+  closed?: boolean;
 };
 
 /** Opção de escolha única de `06.04`, anunciada como `radio` (Spec 052, RN-09). */
-export function OptionChip({ label, accessibilityLabel, selected, onPress, compact }: OptionChipProps) {
+export function OptionChip({ label, accessibilityLabel, selected, onPress, compact, closed }: OptionChipProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const isIos = Platform.OS === "ios";
@@ -43,6 +46,7 @@ export function OptionChip({ label, accessibilityLabel, selected, onPress, compa
       style={withPress([
         styles.chip,
         compact && styles.chipCompact,
+        closed && !selected && styles.chipClosed,
         selected && styles.chipSelected,
         selected && styles.chipWithCheck,
         isIos && (iosGlass ? styles.iosChipGlass : styles.iosChipOpaque),
@@ -57,7 +61,9 @@ export function OptionChip({ label, accessibilityLabel, selected, onPress, compa
         />
       ) : null}
       {selected ? <AppIcon name="check" size={compact ? 16 : 18} color={colors.m3.onSecondaryContainer} /> : null}
-      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
+      <Text style={[styles.chipText, closed && !selected && styles.chipTextClosed, selected && styles.chipTextSelected]}>
+        {closed ? `${label} (fechado)` : label}
+      </Text>
     </Pressable>
   );
 }
@@ -202,6 +208,7 @@ export function ScheduleMeetingWideLayout({
                       key={day.toISOString()}
                       label={formatMeetingDay(day)}
                       accessibilityLabel={`Dia ${spokenMeetingDay(day)}`}
+                      closed={Boolean(pointName && !isMeetingPointOpenOnDay(pointName, day))}
                       selected={dayIndex === index}
                       onPress={() => onSelectDay(index)}
                     />
@@ -377,6 +384,13 @@ function createStyles(colors: ColorPalette) {
       borderColor: colors.m3.secondaryContainer,
       borderRadius: tokens.shapeMorph.chipSelected,
       borderWidth: 0,
+    },
+    chipClosed: {
+      opacity: 0.55,
+      borderColor: colors.m3.outlineVariant,
+    },
+    chipTextClosed: {
+      color: colors.m3.onSurfaceVariant,
     },
     iosChipGlass: {
       borderRadius: tokens.radius.full,

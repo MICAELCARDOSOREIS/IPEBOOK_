@@ -343,5 +343,8 @@ describe("combinar e reagendar encontro (Spec 052, 06.04/06.13)", () => {
     });
     expect(screen.getByText(/O Campus IFPI e o Museu funcionam exclusivamente em dias úteis/i)).toBeDefined();
     expect(screen.getByText(/O local selecionado não abre aos finais de semana/i)).toBeDefined();
+    expect(screen.getAllByText("Seg–Sex").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Diário").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Sáb, 24/10 (fechado)")).toBeDefined();
   });
 });

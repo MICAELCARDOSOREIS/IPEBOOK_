@@ -1,3 +1,4 @@
+import { AccessibilityInfo, Clipboard } from "react-native";
 
 import { act, fireEvent, render } from "@testing-library/react-native";
 import type { DeliveryActions, DeliveryState } from "@/viewmodel/useDeliveryViewModel";
@@ -104,6 +105,29 @@ describe("Entrega do livro (Spec 095, CA6/CA7)", () => {
     mockState({ code: { code: "K7M2QXWA", expiresAt: new Date(Date.now() - 1000).toISOString() } });
     const screen = await open();
     expect(screen.getByText("Código expirado. Gere outro.")).toBeDefined();
+  });
+
+  it("anuncia somente a aproximação do vencimento e a expiração do código", async () => {
+    jest.useFakeTimers();
+    const announce = jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => {});
+    try {
+      mockState({ code: { code: "K7M2QXWA", expiresAt: new Date(Date.now() + 32_000).toISOString() } });
+      const screen = await open();
+      expect(announce).not.toHaveBeenCalled();
+      await act(async () => { jest.advanceTimersByTime(2_000); });
+      expect(announce).toHaveBeenLastCalledWith("O código expira em até 30 segundos.");
+      await act(async () => { jest.advanceTimersByTime(5_000); });
+      expect(screen.getByText("Expira em breve (25s). Gere outro se precisar.")).toBeDefined();
+      expect(announce).toHaveBeenCalledTimes(1);
+      await act(async () => { jest.advanceTimersByTime(25_000); });
+      expect(announce.mock.calls).toEqual([
+        ["O código expira em até 30 segundos."],
+        ["Código expirado. Gere outro."],
+      ]);
+    } finally {
+      announce.mockRestore();
+      jest.useRealTimers();
+    }
   });
 
   it("anunciante: destaca visualmente quando o código está nos últimos 30 segundos de validade (Spec 120)", async () => {
@@ -258,6 +282,23 @@ describe("Melhorias na entrega do livro (Spec 115)", () => {
     } finally {
       jest.mocked(useIsWideWeb).mockReturnValue(false);
       mockLarguraWeb.atual = 360;
+    }
+  });
+
+  it("copia o código da entrega em um toque pelo botão Copiar código", async () => {
+    const copySpy = jest.spyOn(Clipboard, "setString").mockImplementation(() => undefined);
+    try {
+      mockState({ role: "giver", code: { code: "K7M2QXWA", expiresAt: new Date(Date.now() + 10 * 60_000).toISOString() } });
+      const screen = await open();
+
+      await act(async () => {
+        fireEvent.press(screen.getByRole("button", { name: "Copiar código da entrega" }));
+      });
+
+      expect(copySpy).toHaveBeenCalledWith("K7M2QXWA");
+      expect(screen.getByRole("button", { name: "Código copiado" })).toBeDefined();
+    } finally {
+      copySpy.mockRestore();
     }
   });
 });
