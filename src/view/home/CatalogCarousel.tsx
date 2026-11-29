@@ -275,6 +275,7 @@ function CatalogCarouselComponent({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={viewMoreLabel}
+          hitSlop={6}
           onPress={onViewMore}
           style={withPress([styles.viewMoreButton, isIos && (iosGlass ? styles.iosViewMoreGlass : styles.iosViewMoreOpaque)])}
         >

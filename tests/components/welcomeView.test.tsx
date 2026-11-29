@@ -78,4 +78,20 @@ describe("Boas-vindas do primeiro acesso (issue #98)", () => {
     // Regressão de segurança (Spec 092): não há mais acesso de visitante ao catálogo.
     expect(screen.queryByRole("button", { name: /Explorar/i })).toBeNull();
   });
+
+  it("no modo beta mobile, exibe Quero testar o app e Ver na Play Store", async () => {
+    const onStart = jest.fn();
+    const onSignIn = jest.fn();
+    const screen = await render(<Welcome betaInvite onStart={onStart} onSignIn={onSignIn} />);
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Quero testar o app" }));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Ver na Play Store" }));
+    });
+
+    expect(onStart).toHaveBeenCalledTimes(1);
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+  });
 });
