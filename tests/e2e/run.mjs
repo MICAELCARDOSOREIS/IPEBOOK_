@@ -754,6 +754,16 @@ const CENARIOS = [
   {
     nome: "9. Página de convite Beta e link direto da Play Store",
     async executar(page, baseUrl) {
+      // Carrega a página já no tamanho mobile: trocar o viewport depois de montado
+      // remonta o formulário e o campo controlado pode descartar o texto inserido.
+      await page.setViewport(320, 844, true);
+      await page.goto(`${baseUrl}/beta`);
+      await page.waitForText("Teste o IpêBook antes de todo mundo.");
+      await page.fillInput('input[aria-label="Gmail"]', "sem-arroba");
+      await page.clickByText("Solicitar acesso com este Gmail", { exact: true });
+      await page.waitForText("Informe um e-mail válido.");
+      await assertSemOverflowHorizontal(page, "Convite Beta Mobile 320px");
+
       await page.setViewport(1440, 900, false);
       await page.goto(`${baseUrl}/beta`);
       await page.waitForText("Teste o IpêBook antes de todo mundo.");
@@ -762,12 +772,6 @@ const CENARIOS = [
       await page.clickByText("Precisa de ajuda para instalar?");
       await page.waitForText("Como liberar e baixar o IpêBook (passo a passo)");
       await assertSemOverflowHorizontal(page, "Convite Beta Desktop");
-
-      await page.setViewport(320, 844, true);
-      await page.fillInput('input[aria-label="Gmail"]', "sem-arroba");
-      await page.clickByText("Solicitar acesso com este Gmail", { exact: true });
-      await page.waitForText("Informe um e-mail válido.");
-      await assertSemOverflowHorizontal(page, "Convite Beta Mobile 320px");
     },
   },
 ];
