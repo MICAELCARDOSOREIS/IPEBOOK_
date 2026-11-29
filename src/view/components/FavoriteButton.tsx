@@ -11,12 +11,13 @@ import { makeFavoriteButtonViewModel } from "@/di/container";
 
 export type FavoriteButtonProps = {
   bookId: string;
+  bookTitle?: string;
   userId: string | null;
   onToggleSuccess?: (selected: boolean) => void;
   /** Em `overlay`, exibe um fundo circular de alto contraste para sobrepor capas escuras. */
   variant?: "default" | "overlay";
 };
-export function FavoriteButton({ bookId, userId, onToggleSuccess, variant = "default" }: FavoriteButtonProps) {
+export function FavoriteButton({ bookId, bookTitle, userId, onToggleSuccess, variant = "default" }: FavoriteButtonProps) {
   const [state, actions] = makeFavoriteButtonViewModel(bookId, userId);
   const { colors } = useTheme();
   const [showToggleError, setShowToggleError] = useState(false);
@@ -25,6 +26,7 @@ export function FavoriteButton({ bookId, userId, onToggleSuccess, variant = "def
     disabled: state.loading,
     pressedScale: 0.88,
   });
+  const action = state.selected ? "Remover dos favoritos" : "Adicionar aos favoritos";
   const isOverlay = variant === "overlay";
   const isIos = Platform.OS === "ios";
   const reduceTransparency = useOpaqueIosSurfaces();
@@ -52,8 +54,8 @@ export function FavoriteButton({ bookId, userId, onToggleSuccess, variant = "def
       <Animated.View style={{ transform: [{ scale }] }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={state.selected ? "Remover dos favoritos" : "Adicionar aos favoritos"}
-          accessibilityState={{ disabled: state.loading }}
+          accessibilityLabel={bookTitle ? `${action}: ${bookTitle}` : action}
+          accessibilityState={{ disabled: state.loading, selected: state.selected }}
           disabled={state.loading}
           onPress={handleToggle}
           onPressIn={onPressIn}

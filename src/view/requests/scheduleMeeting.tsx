@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimen
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { makeAuthViewModel, makeScheduleMeetingViewModel } from "@/di/container";
 import { PIRIPIRI_MEETING_POINTS } from "@/model/entities/meetingPoint";
+import { isMeetingPointOpenOnDay } from "@/model/validators/meetingValidator";
 import { fontFamily, tokens, type ColorPalette } from "@/view/tokens";
 import { useTheme } from "@/view/theme/ThemeProvider";
 import { formatMeetingDay, spokenMeetingDay } from "@/view/meetingFormat";
@@ -136,6 +137,7 @@ export function ScheduleMeeting({ requestId, sessionUserId, onBack, onSent }: Sc
               <View accessibilityRole="radiogroup" accessibilityLabel="Local do encontro" style={styles.places}>
                 {PIRIPIRI_MEETING_POINTS.map((point, index) => {
                   const selected = state.pointName === point.name;
+                  const isWeekdayOnly = point.recommendedTime.includes("úteis");
                   return (
                     <Pressable
                       key={point.name}
@@ -171,7 +173,14 @@ export function ScheduleMeeting({ requestId, sessionUserId, onBack, onSent }: Sc
                         </Text>
                       </View>
                       <View style={styles.placeText}>
-                        <Text style={[styles.placeName, selected && styles.placeNameSelected]}>{point.name}</Text>
+                        <View style={styles.placeTitleRow}>
+                          <Text style={[styles.placeName, selected && styles.placeNameSelected]}>{point.name}</Text>
+                          <View style={[styles.placeTag, !isWeekdayOnly && styles.placeTagDaily]}>
+                            <Text style={[styles.placeTagText, !isWeekdayOnly && styles.placeTagDailyText]}>
+                              {isWeekdayOnly ? "Seg–Sex" : "Diário"}
+                            </Text>
+                          </View>
+                        </View>
                         <Text style={styles.placeDetail}>{point.recommendedTime}</Text>
                       </View>
                       <View style={[styles.radio, selected && styles.radioSelected]}>
@@ -195,6 +204,7 @@ export function ScheduleMeeting({ requestId, sessionUserId, onBack, onSent }: Sc
                     key={day.toISOString()}
                     label={formatMeetingDay(day)}
                     accessibilityLabel={`Dia ${spokenMeetingDay(day)}`}
+                    closed={Boolean(state.pointName && !isMeetingPointOpenOnDay(state.pointName, day))}
                     selected={state.dayIndex === index}
                     onPress={() => actions.selectDay(index)}
                   />
@@ -365,10 +375,37 @@ function createStyles(colors: ColorPalette) {
       backgroundColor: colors.m3.secondaryContainer,
     },
     placeText: { flex: 1, gap: tokens.spacing[4] },
+    placeTitleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: tokens.spacing[8],
+    },
     placeName: {
+      flex: 1,
+      flexShrink: 1,
       ...tokens.typography.bodyLarge,
       fontFamily: fontFamily.semiBold,
       color: colors.m3.onSurface,
+    },
+    placeTag: {
+      paddingHorizontal: tokens.spacing[8],
+      paddingVertical: tokens.spacing[2],
+      borderRadius: tokens.radius.full,
+      backgroundColor: colors.m3.surfaceContainerHighest,
+    },
+    placeTagDaily: {
+      backgroundColor: colors.m3.secondaryContainer,
+    },
+    placeTagText: {
+      ...tokens.typography.labelSmall,
+      fontFamily: fontFamily.medium,
+      color: colors.m3.onSurfaceVariant,
+      fontSize: 11,
+    },
+    placeTagDailyText: {
+      fontFamily: fontFamily.semiBold,
+      color: colors.m3.onSecondaryContainer,
     },
     placeNameSelected: {
       color: colors.m3.primary,

@@ -101,17 +101,15 @@ export default function Welcome({ onStart, onSignIn, onHelp, onTerms, onExplore,
         <View style={styles.wideHeader} accessibilityRole="header">
           <Logotipo />
           <View style={styles.wideHeaderActions}>
-            {betaInvite ? null : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Entrar"
-                onPress={guardedSignIn}
-                style={withPress(styles.wideSignInButton, colors.m3.focusRing)}
-              >
-                <AppIcon name="person" size={16} color={colors.m3.onSurface} />
-                <Text style={styles.wideSignInText}>Entrar</Text>
-              </Pressable>
-            )}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={betaInvite ? labels.signIn : "Entrar"}
+              onPress={guardedSignIn}
+              style={withPress(styles.wideSignInButton, colors.m3.focusRing)}
+            >
+              <AppIcon name={betaInvite ? "link" : "person"} size={16} color={colors.m3.onSurface} />
+              <Text style={styles.wideSignInText}>{betaInvite ? "Play Store" : "Entrar"}</Text>
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={labels.header}
@@ -127,14 +125,16 @@ export default function Welcome({ onStart, onSignIn, onHelp, onTerms, onExplore,
           <View style={styles.wideHeroText}>
             <View style={styles.wideLocation} accessible accessibilityLabel="Beta exclusiva em Piripiri, PI">
               <View style={styles.locationDot} />
-              <Text style={styles.locationText}>Piripiri · Piauí</Text>
+              <Text style={styles.locationText}>{betaInvite ? "Beta na Play Store · Piripiri, PI" : "Piripiri · Piauí"}</Text>
             </View>
             <View style={styles.wideTitleBlock}>
               <Text accessibilityRole="header" style={styles.wideTitle}>Uma boa história</Text>
               <Text style={[styles.wideTitle, styles.wideTitleAccent]}>merece continuar.</Text>
             </View>
             <Text style={styles.wideLead}>
-              Encontre, troque, venda ou doe livros com quem mora perto de você. Sem taxas e com encontro em local público.
+              {betaInvite
+                ? "Encontre, troque, venda ou doe livros com quem mora perto de você. O app Android já está na Play Store — entre no beta ou abra direto na loja."
+                : "Encontre, troque, venda ou doe livros com quem mora perto de você. Sem taxas e com encontro em local público."}
             </Text>
             <View style={styles.wideActions}>
               <Pressable
@@ -153,7 +153,7 @@ export default function Welcome({ onStart, onSignIn, onHelp, onTerms, onExplore,
                 >
                   <Text style={styles.wideOutlinedText}>Explorar livros</Text>
                 </Pressable>
-              ) : betaInvite ? null : (
+              ) : (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={labels.signIn}
@@ -325,7 +325,7 @@ export default function Welcome({ onStart, onSignIn, onHelp, onTerms, onExplore,
 
       <View style={styles.actions}>
         <FilledButton label={betaInvite ? labels.start : "Começar"} onPress={guardedStart} />
-        {betaInvite ? null : <OutlinedButton label={labels.signIn} onPress={guardedSignIn} />}
+        <OutlinedButton label={labels.signIn} onPress={guardedSignIn} />
         {onExplore ? <OutlinedButton label="Explorar livros" onPress={guardedExplore} /> : null}
       </View>
 
@@ -382,7 +382,7 @@ function createStyles(colors: ColorPalette) {
   },
   wideHeaderActions: { flexDirection: "row", alignItems: "center", gap: tokens.spacing[12] },
   wideSignInButton: {
-    height: 44,
+    minHeight: Platform.OS === "web" ? accessibility.touchTarget : 44,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -399,7 +399,7 @@ function createStyles(colors: ColorPalette) {
     fontFamily: fontFamily.semiBold,
   },
   wideHeaderCta: {
-    height: 44,
+    minHeight: Platform.OS === "web" ? accessibility.touchTarget : 44,
     paddingHorizontal: tokens.spacing[24],
     borderRadius: tokens.radius.full,
     alignItems: "center",

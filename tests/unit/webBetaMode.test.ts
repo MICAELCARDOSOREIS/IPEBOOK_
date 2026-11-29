@@ -24,4 +24,30 @@ describe("webBetaRedirect (Spec 108, site só com o convite do beta)", () => {
     expect(webBetaRedirect("/")).toBeNull();
     expect(webBetaRedirect("/pesquisa")).toBeNull();
   });
+
+  it("ativa WEB_BETA_ONLY na Web por padrão e permite desligar com EXPO_PUBLIC_WEB_FULL=1", () => {
+    const originalFlag = process.env.EXPO_PUBLIC_WEB_FULL;
+
+    try {
+      jest.resetModules();
+      const rnBeta = require("react-native");
+      Object.defineProperty(rnBeta.Platform, "OS", { value: "web", configurable: true });
+      delete process.env.EXPO_PUBLIC_WEB_FULL;
+      const betaWeb = require("@/view/webBetaMode");
+      expect(betaWeb.WEB_BETA_ONLY).toBe(true);
+      expect(betaWeb.webBetaRedirect("/")).toBe("/bem-vindo");
+
+      jest.resetModules();
+      const rnFull = require("react-native");
+      Object.defineProperty(rnFull.Platform, "OS", { value: "web", configurable: true });
+      process.env.EXPO_PUBLIC_WEB_FULL = "1";
+      const fullWeb = require("@/view/webBetaMode");
+      expect(fullWeb.WEB_BETA_ONLY).toBe(false);
+      expect(fullWeb.webBetaRedirect("/")).toBeNull();
+    } finally {
+      if (originalFlag === undefined) delete process.env.EXPO_PUBLIC_WEB_FULL;
+      else process.env.EXPO_PUBLIC_WEB_FULL = originalFlag;
+      jest.resetModules();
+    }
+  });
 });

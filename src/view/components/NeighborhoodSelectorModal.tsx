@@ -46,6 +46,7 @@ export type NeighborhoodSelectorModalProps = {
   onClose: () => void;
   /** `false` em escolhas que exigem um local específico (ex.: retirada do anúncio). */
   allowAllNeighborhoods?: boolean;
+  catalogFilter?: boolean;
 };
 
 const PIRIPIRI_LOCATIONS: readonly LocationItem[] = [
@@ -112,6 +113,7 @@ function NeighborhoodSelectorModalContent({
   onSelect,
   onClose,
   allowAllNeighborhoods = true,
+  catalogFilter = false,
 }: NeighborhoodSelectorModalProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -209,7 +211,11 @@ function NeighborhoodSelectorModalContent({
               <Text accessibilityRole="header" style={styles.title}>
                 Locais em Piripiri
               </Text>
-              <Text style={styles.subtitle}>Pontos de encontro para entrega e retirada · PI</Text>
+              <Text style={styles.subtitle}>
+                {catalogFilter
+                  ? "Filtre livros pelo ponto de retirada ou veja todos os anúncios de Piripiri."
+                  : "Pontos de encontro para entrega e retirada em Piripiri."}
+              </Text>
             </View>
             <Pressable
               ref={closeRef as never}

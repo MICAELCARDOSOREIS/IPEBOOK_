@@ -21,13 +21,14 @@ import { AppIcon, type AppIconName } from "@/view/components/AppIcon";
 import { BookCover } from "@/view/components/BookCover";
 import { FilledButton } from "@/view/components/FilledButton";
 import { InlineErrorCard } from "@/view/components/InlineErrorCard";
+import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
 import { ModalGlassSurface } from "@/view/components/ModalGlassSurface";
-import { OutlinedButton } from "@/view/components/OutlinedButton";
 import { Tag } from "@/view/components/Tag";
 import { TextButton } from "@/view/components/TextButton";
 import { formatPrice } from "@/view/formatPrice";
+import { triggerHaptic } from "@/view/haptics";
 import { withPress } from "@/view/pressFeedback";
-import { standardVerticalScrollProps } from "@/view/scrollProps";
+import { standardHorizontalScrollProps, standardVerticalScrollProps } from "@/view/scrollProps";
 import { useTheme } from "@/view/theme/ThemeProvider";
 import { type ColorPalette, tokens } from "@/view/tokens";
 import { useIsWideWeb } from "@/view/useIsWideWeb";
@@ -76,6 +77,24 @@ export function ProposalSheet(props: ProposalSheetProps) {
   );
 }
 
+const QUICK_SUGGESTIONS: Readonly<Record<Book["modality"], readonly string[]>> = {
+  sale: [
+    "Ainda está disponível?",
+    "Podemos combinar na Praça da Bandeira?",
+    "Consigo retirar no IFPI.",
+  ],
+  trade: [
+    "Tenho interesse na troca!",
+    "Veja se algum livro meu te interessa.",
+    "Podemos combinar na Praça da Bandeira?",
+  ],
+  donation: [
+    "Tenho interesse neste livro!",
+    "Ainda está disponível?",
+    "Posso retirar na Praça da Bandeira.",
+  ],
+};
+
 function ProposalSheetContent({
   onClose,
   targetBook,
@@ -89,6 +108,9 @@ function ProposalSheetContent({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const wideWeb = useIsWideWeb();
+  const isIos = Platform.OS === "ios";
+  const opaqueIos = useOpaqueIosSurfaces();
+  const iosGlass = isIos && !opaqueIos;
   const keyboardInset = useAnimatedKeyboardInset();
   const isKeyboardVisible = useKeyboardVisible();
   const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
@@ -121,6 +143,48 @@ function ProposalSheetContent({
   };
 
   const sheetTitle = isTrade ? "Proposta de Troca" : "Solicitar Negociação";
+  const quickSuggestionChips = QUICK_SUGGESTIONS[targetBook.modality].map((suggestion) => {
+    const selected = message === suggestion;
+    return (
+      <Pressable
+        key={suggestion}
+        accessibilityRole="button"
+        accessibilityLabel={`Sugestão rápida: ${suggestion}`}
+        accessibilityHint="Preenche o campo de mensagem"
+        accessibilityState={{ selected }}
+        hitSlop={4}
+        onPress={() => {
+          if (isIos) triggerHaptic("selection");
+          setMessage((curr) => (curr === suggestion ? "" : suggestion));
+        }}
+        style={withPress([
+          styles.quickChip,
+          isIos && (iosGlass ? styles.iosQuickChipGlass : styles.iosQuickChipOpaque),
+          selected && styles.quickChipSelected,
+          iosGlass && selected && styles.iosQuickChipSelected,
+          isIos && !iosGlass && selected && styles.iosQuickChipOpaqueSelected,
+        ])}
+      >
+        {iosGlass ? (
+          <IosGlassBackdrop
+            isInteractive
+            tintColor={selected ? colors.m3.primaryContainer : undefined}
+            style={styles.iosGlassFull}
+            testID="proposal-sheet-chip-glass"
+          />
+        ) : null}
+        <Text
+          style={[
+            styles.quickChipText,
+            selected && styles.quickChipTextSelected,
+            isIos && selected && styles.iosQuickChipTextSelected,
+          ]}
+        >
+          {suggestion}
+        </Text>
+      </Pressable>
+    );
+  });
 
   return (
     <>
@@ -141,9 +205,10 @@ function ProposalSheetContent({
 
         <ModalGlassSurface
           sheet
-          radius={tokens.radius.extraLarge}
+          radius={tokens.radius.xxl}
           style={[
             styles.sheet,
+            isIos && styles.iosSheetOverflow,
             wideWeb && styles.sheetWide,
             {
               paddingBottom:
@@ -157,7 +222,10 @@ function ProposalSheetContent({
 
           <View style={styles.header}>
             <View style={styles.headerTitleRow}>
-              <View style={styles.iconBox}>
+              <View style={[styles.iconBox, iosGlass && styles.iosGlassCircle]}>
+                {iosGlass ? (
+                  <IosGlassBackdrop tintColor={colors.nature.sprout} style={styles.iosGlassFull} />
+                ) : null}
                 <AppIcon name={headerIcon} size={20} color={colors.action} />
               </View>
               <Text accessibilityRole="header" style={styles.title}>
@@ -169,8 +237,18 @@ function ProposalSheetContent({
               accessibilityLabel="Fechar"
               hitSlop={8}
               onPress={onClose}
-              style={withPress(styles.closeButton)}
+              style={withPress([
+                styles.closeButton,
+                isIos && (iosGlass ? styles.iosGlassCircle : styles.iosCloseOpaque),
+              ])}
             >
+              {iosGlass ? (
+                <IosGlassBackdrop
+                  isInteractive
+                  style={styles.iosGlassFull}
+                  testID="proposal-sheet-close-glass"
+                />
+              ) : null}
               <AppIcon name="close" size={20} color={colors.m3.onSurfaceVariant} />
             </Pressable>
           </View>
@@ -178,11 +256,18 @@ function ProposalSheetContent({
           <ScrollView
             ref={scrollRef}
             {...standardVerticalScrollProps}
+            contentInsetAdjustmentBehavior={isIos ? "never" : undefined}
             style={styles.content}
             contentContainerStyle={styles.contentContainer}
           >
             {/* Resumo do livro alvo */}
-            <View style={styles.targetBookCard}>
+            <View
+              style={[
+                styles.targetBookCard,
+                isIos && (iosGlass ? styles.iosGlassSurfaceCard : styles.iosOpaqueSurfaceCard),
+              ]}
+            >
+              {iosGlass ? <IosGlassBackdrop style={styles.iosGlassCardShape} /> : null}
               <BookCover
                 id={targetBook.id}
                 title={targetBook.title}
@@ -211,26 +296,54 @@ function ProposalSheetContent({
                 <Text style={styles.sectionLabel}>Mensagem para quem anunciou (opcional)</Text>
                 <Text style={styles.charCounter}>{message.length}/500</Text>
               </View>
-              <TextInput
-                value={message}
-                onChangeText={(text) => setMessage(text.slice(0, 500))}
-                onFocus={() => {
-                  setMessageFocused(true);
-                  if (Platform.OS !== "web") {
-                    setTimeout(() => {
-                      scrollRef.current?.scrollTo({ y: 112, animated: true });
-                    }, 120);
-                  }
-                }}
-                onBlur={() => setMessageFocused(false)}
-                placeholder="Ex.: Olá! Tenho interesse, podemos combinar no IFPI ou na Praça da Bandeira?"
-                placeholderTextColor={colors.m3.onSurfaceVariant}
-                multiline
-                numberOfLines={3}
-                maxLength={500}
-                style={[styles.messageInput, messageFocused && styles.messageInputFocused]}
-                accessibilityLabel="Mensagem inicial da proposta"
-              />
+              {wideWeb ? (
+                <View style={styles.quickChipsRow} testID="proposal-quick-chips">
+                  {quickSuggestionChips}
+                </View>
+              ) : (
+                <ScrollView
+                  horizontal
+                  {...standardHorizontalScrollProps}
+                  testID="proposal-quick-chips"
+                  style={styles.quickChipsScroll}
+                  contentContainerStyle={styles.quickChipsScrollContent}
+                >
+                  {quickSuggestionChips}
+                </ScrollView>
+              )}
+              <View
+                style={[
+                  styles.messageInputWrap,
+                  isIos && (iosGlass ? styles.iosMessageInputGlassWrap : styles.iosMessageInputOpaqueWrap),
+                  isIos && messageFocused && styles.iosMessageInputFocusedWrap,
+                ]}
+              >
+                {iosGlass ? <IosGlassBackdrop isInteractive style={styles.iosGlassInputShape} /> : null}
+                <TextInput
+                  value={message}
+                  onChangeText={(text) => setMessage(text.slice(0, 500))}
+                  onFocus={() => {
+                    setMessageFocused(true);
+                    if (Platform.OS !== "web") {
+                      setTimeout(() => {
+                        scrollRef.current?.scrollTo({ y: 112, animated: true });
+                      }, 120);
+                    }
+                  }}
+                  onBlur={() => setMessageFocused(false)}
+                  placeholder="Ex.: Olá! Tenho interesse, podemos combinar no IFPI ou na Praça da Bandeira?"
+                  placeholderTextColor={colors.m3.onSurfaceVariant}
+                  multiline
+                  numberOfLines={3}
+                  maxLength={500}
+                  style={[
+                    styles.messageInput,
+                    isIos && styles.iosMessageInputTransparent,
+                    !isIos && messageFocused && styles.messageInputFocused,
+                  ]}
+                  accessibilityLabel="Mensagem inicial da proposta"
+                />
+              </View>
             </View>
 
             {/* Se for troca, oferecer um livro em contrapartida */}
@@ -247,23 +360,45 @@ function ProposalSheetContent({
                     <Text style={styles.loadingText}>Carregando seus livros…</Text>
                   </View>
                 ) : availableUserBooks.length === 0 ? (
-                  <View style={styles.emptyBooksBox}>
+                  <View
+                    style={[
+                      styles.emptyBooksBox,
+                      isIos && (iosGlass ? styles.iosGlassSurfaceSmall : styles.iosOpaqueSurfaceSmall),
+                    ]}
+                  >
+                    {iosGlass ? <IosGlassBackdrop style={styles.iosGlassSmallShape} /> : null}
                     <Text style={styles.emptyBooksText}>
                       Você não tem livros disponíveis cadastrados para oferecer agora. A proposta pode ser enviada sem contrapartida.
                     </Text>
                   </View>
                 ) : (
-                  <View style={styles.booksList}>
+                  <View
+                    accessibilityRole="radiogroup"
+                    accessibilityLabel="Escolher livro para oferecer em troca"
+                    style={styles.booksList}
+                  >
                     <Pressable
                       accessibilityRole="radio"
                       accessibilityState={{ checked: selectedBookId === null }}
                       accessibilityLabel="Nenhum livro de troca"
-                      onPress={() => setSelectedBookId(null)}
+                      onPress={() => {
+                        if (isIos) triggerHaptic("selection");
+                        setSelectedBookId(null);
+                      }}
                       style={withPress([
                         styles.bookOption,
+                        isIos && (iosGlass ? styles.iosGlassSurfaceSmall : styles.iosOpaqueSurfaceSmall),
                         selectedBookId === null && styles.bookOptionSelected,
+                        iosGlass && selectedBookId === null && styles.iosGlassOptionSelected,
                       ])}
                     >
+                      {iosGlass ? (
+                        <IosGlassBackdrop
+                          isInteractive
+                          tintColor={selectedBookId === null ? colors.nature.sprout : undefined}
+                          style={styles.iosGlassSmallShape}
+                        />
+                      ) : null}
                       <View style={[styles.radioCircle, selectedBookId === null && styles.radioCircleSelected]}>
                         {selectedBookId === null ? <View style={styles.radioDot} /> : null}
                       </View>
@@ -278,12 +413,24 @@ function ProposalSheetContent({
                           accessibilityRole="radio"
                           accessibilityState={{ checked: isSelected }}
                           accessibilityLabel={`Oferecer ${userBook.title}`}
-                          onPress={() => setSelectedBookId(userBook.id)}
+                          onPress={() => {
+                            if (isIos) triggerHaptic("selection");
+                            setSelectedBookId(userBook.id);
+                          }}
                           style={withPress([
                             styles.bookOption,
+                            isIos && (iosGlass ? styles.iosGlassSurfaceSmall : styles.iosOpaqueSurfaceSmall),
                             isSelected && styles.bookOptionSelected,
+                            iosGlass && isSelected && styles.iosGlassOptionSelected,
                           ])}
                         >
+                          {iosGlass ? (
+                            <IosGlassBackdrop
+                              isInteractive
+                              tintColor={isSelected ? colors.nature.sprout : undefined}
+                              style={styles.iosGlassSmallShape}
+                            />
+                          ) : null}
                           <View style={[styles.radioCircle, isSelected && styles.radioCircleSelected]}>
                             {isSelected ? <View style={styles.radioDot} /> : null}
                           </View>
@@ -322,11 +469,13 @@ function ProposalSheetContent({
               onPress={() => void handleSubmit()}
             />
             {wideWeb || !isKeyboardVisible ? (
-              <OutlinedButton
-                label="Cancelar"
-                disabled={submitting}
-                onPress={onClose}
-              />
+              <View style={styles.cancelActionWrap}>
+                <TextButton
+                  label="Cancelar"
+                  disabled={submitting}
+                  onPress={onClose}
+                />
+              </View>
             ) : null}
           </View>
         </ModalGlassSurface>
@@ -349,25 +498,43 @@ function createStyles(colors: ColorPalette) {
     },
     sheet: {
       backgroundColor: colors.surface,
-      borderTopLeftRadius: tokens.radius.extraLarge,
-      borderTopRightRadius: tokens.radius.extraLarge,
-      maxHeight: "100%",
+      borderTopLeftRadius: tokens.radius.xxl,
+      borderTopRightRadius: tokens.radius.xxl,
+      ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : {}),
+      maxHeight: "94%",
       shadowColor: "#000",
       shadowOffset: { width: 0, height: -2 },
       shadowOpacity: 0.15,
       shadowRadius: 10,
       elevation: 8,
     },
+    iosSheetOverflow: {
+      overflow: "hidden",
+    },
+    iosGlassFull: {
+      ...StyleSheet.absoluteFill,
+      borderRadius: tokens.radius.full,
+      overflow: "hidden",
+    },
+    iosGlassCircle: {
+      backgroundColor: "transparent",
+      overflow: "hidden",
+    },
+    iosCloseOpaque: {
+      backgroundColor: colors.m3.surfaceContainer,
+      borderWidth: 1,
+      borderColor: colors.m3.outlineVariant,
+    },
     sheetWide: {
       width: "100%",
       maxWidth: 540,
-      borderRadius: tokens.radius.extraLarge,
+      borderRadius: tokens.radius.xxl,
     },
     dragHandle: {
       width: 36,
-      height: 4,
+      height: Platform.OS === "ios" ? 5 : 4,
       borderRadius: tokens.radius.full,
-      backgroundColor: colors.m3.outlineVariant,
+      backgroundColor: Platform.OS === "ios" ? tokens.ios.separator : colors.m3.outlineVariant,
       alignSelf: "center",
       marginTop: tokens.spacing[8],
       marginBottom: tokens.spacing[4],
@@ -377,9 +544,9 @@ function createStyles(colors: ColorPalette) {
       alignItems: "center",
       justifyContent: "space-between",
       paddingHorizontal: tokens.spacing[16],
-      paddingVertical: tokens.spacing[12],
-      borderBottomWidth: 1,
-      borderBottomColor: colors.m3.outlineVariant,
+      paddingVertical: tokens.spacing[10],
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: Platform.OS === "ios" ? tokens.ios.separator : colors.m3.outlineVariant,
     },
     headerTitleRow: {
       flexDirection: "row",
@@ -400,8 +567,8 @@ function createStyles(colors: ColorPalette) {
       fontWeight: tokens.fontWeight.bold,
     },
     closeButton: {
-      width: 36,
-      height: 36,
+      minWidth: Platform.OS === "ios" ? 44 : tokens.accessibility.touchTarget,
+      minHeight: Platform.OS === "ios" ? 44 : tokens.accessibility.touchTarget,
       alignItems: "center",
       justifyContent: "center",
       borderRadius: tokens.radius.full,
@@ -420,7 +587,7 @@ function createStyles(colors: ColorPalette) {
     },
     contentContainer: {
       paddingVertical: tokens.spacing[12],
-      gap: tokens.spacing[16],
+      gap: tokens.spacing[12],
     },
     targetBookCard: {
       flexDirection: "row",
@@ -429,6 +596,42 @@ function createStyles(colors: ColorPalette) {
       padding: tokens.spacing[12],
       borderRadius: tokens.radius.card,
       backgroundColor: colors.m3.surfaceContainerLow,
+    },
+    iosGlassSurfaceCard: {
+      backgroundColor: "transparent",
+      borderCurve: "continuous",
+      overflow: "hidden",
+    },
+    iosOpaqueSurfaceCard: {
+      backgroundColor: colors.m3.surfaceContainerLow,
+      borderCurve: "continuous",
+      borderWidth: 1,
+      borderColor: colors.m3.outlineVariant,
+    },
+    iosGlassCardShape: {
+      ...StyleSheet.absoluteFill,
+      borderRadius: tokens.radius.card,
+      overflow: "hidden",
+    },
+    iosGlassSurfaceSmall: {
+      backgroundColor: "transparent",
+      borderColor: "transparent",
+      borderCurve: "continuous",
+      overflow: "hidden",
+    },
+    iosOpaqueSurfaceSmall: {
+      backgroundColor: colors.m3.surfaceContainerLow,
+      borderColor: colors.m3.outlineVariant,
+      borderCurve: "continuous",
+    },
+    iosGlassSmallShape: {
+      ...StyleSheet.absoluteFill,
+      borderRadius: tokens.radius.cardSmall,
+      overflow: "hidden",
+    },
+    iosGlassOptionSelected: {
+      backgroundColor: "transparent",
+      borderColor: colors.action,
     },
     targetBookInfo: {
       flex: 1,
@@ -476,24 +679,110 @@ function createStyles(colors: ColorPalette) {
       ...tokens.typography.labelSmall,
       color: colors.m3.onSurfaceVariant,
     },
-    messageInput: {
-      backgroundColor: Platform.OS === "ios" ? tokens.ios.cell : colors.background,
-      borderWidth: 1,
-      borderColor: Platform.OS === "ios" ? tokens.ios.separator : colors.m3.outline,
-      borderRadius: tokens.radius.medium,
-      ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : {}),
+    quickChipsRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: tokens.spacing[6],
+    },
+    quickChipsScroll: {
+      marginHorizontal: -tokens.spacing[16],
+    },
+    quickChipsScrollContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: tokens.spacing[8],
+      paddingHorizontal: tokens.spacing[16],
+      paddingVertical: tokens.spacing[2],
+    },
+    quickChip: {
+      minHeight: Platform.OS === "ios" ? 38 : 40,
+      justifyContent: "center",
       paddingHorizontal: tokens.spacing[12],
-      paddingVertical: tokens.spacing[12],
+      paddingVertical: tokens.spacing[6],
+      borderRadius: tokens.radius.full,
+      ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : {}),
+      backgroundColor: colors.m3.surfaceContainerLow,
+      borderWidth: 1,
+      borderColor: colors.book.paperEdge,
+    },
+    iosQuickChipGlass: {
+      backgroundColor: "transparent",
+      borderColor: "transparent",
+      overflow: "hidden",
+    },
+    iosQuickChipOpaque: {
+      backgroundColor: colors.m3.surfaceContainerLow,
+      borderColor: colors.m3.outlineVariant,
+    },
+    quickChipSelected: {
+      backgroundColor: colors.m3.secondaryContainer,
+      borderColor: colors.action,
+    },
+    iosQuickChipSelected: {
+      backgroundColor: "transparent",
+      borderColor: colors.m3.focusRing,
+    },
+    iosQuickChipOpaqueSelected: {
+      backgroundColor: colors.m3.primaryContainer,
+      borderColor: colors.m3.focusRing,
+    },
+    quickChipText: {
+      ...tokens.typography.labelSmall,
+      color: colors.m3.onSurfaceVariant,
+    },
+    quickChipTextSelected: {
+      color: colors.m3.onSecondaryContainer,
+      fontWeight: tokens.fontWeight.semiBold,
+    },
+    iosQuickChipTextSelected: {
+      color: colors.action,
+    },
+    messageInputWrap: {},
+    iosMessageInputGlassWrap: {
+      borderRadius: tokens.radius.medium,
+      borderCurve: "continuous",
+      borderWidth: 1,
+      borderColor: tokens.ios.separator,
+      overflow: "hidden",
+      backgroundColor: "transparent",
+    },
+    iosMessageInputOpaqueWrap: {
+      borderRadius: tokens.radius.medium,
+      borderCurve: "continuous",
+      borderWidth: 1,
+      borderColor: tokens.ios.separator,
+      backgroundColor: tokens.ios.cell,
+    },
+    iosMessageInputFocusedWrap: {
+      borderColor: colors.m3.focusRing,
+      borderWidth: 1.5,
+    },
+    iosGlassInputShape: {
+      ...StyleSheet.absoluteFill,
+      borderRadius: tokens.radius.medium,
+      overflow: "hidden",
+    },
+    messageInput: {
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.m3.outline,
+      borderRadius: tokens.radius.medium,
+      paddingHorizontal: tokens.spacing[12],
+      paddingVertical: tokens.spacing[10],
       color: colors.m3.onSurface,
       ...tokens.typography.bodyLarge,
       fontSize: 16,
       lineHeight: 22,
-      minHeight: 96,
+      minHeight: 72,
       textAlignVertical: "top",
       ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as never) : {}),
     },
+    iosMessageInputTransparent: {
+      backgroundColor: "transparent",
+      borderWidth: 0,
+    },
     messageInputFocused: {
-      borderColor: Platform.OS === "ios" ? colors.m3.focusRing : colors.action,
+      borderColor: colors.action,
       borderWidth: 1.5,
     },
     loadingContainer: {
@@ -521,11 +810,10 @@ function createStyles(colors: ColorPalette) {
     bookOption: {
       flexDirection: "row",
       alignItems: "center",
-      minHeight: Platform.OS === "ios" ? 44 : undefined,
+      minHeight: tokens.accessibility.touchTarget,
       gap: tokens.spacing[10],
       padding: tokens.spacing[10],
       borderRadius: tokens.radius.cardSmall,
-      ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : {}),
       borderWidth: 1,
       borderColor: colors.m3.outlineVariant,
       backgroundColor: colors.background,
@@ -576,8 +864,13 @@ function createStyles(colors: ColorPalette) {
     },
     actions: {
       paddingHorizontal: tokens.spacing[16],
-      paddingTop: tokens.spacing[8],
-      gap: tokens.spacing[8],
+      paddingTop: tokens.spacing[12],
+      gap: tokens.spacing[4],
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: Platform.OS === "ios" ? tokens.ios.separator : colors.m3.outlineVariant,
+    },
+    cancelActionWrap: {
+      alignItems: "center",
     },
   });
 }

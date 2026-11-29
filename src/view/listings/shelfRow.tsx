@@ -244,7 +244,7 @@ function ShelfRowComponent({ book, summary, accessibilityLabel, onPress, onShare
           ])}
         >
           {iosGlass ? <IosGlassBackdrop isInteractive style={{ borderRadius: tokens.radius.full }} /> : null}
-          <AppIcon name="share" size={16} color={colors.nature.foliage} />
+          <AppIcon name="share" size={18} color={colors.nature.foliage} />
         </Pressable>
       ) : null}
       {book.status === "reserved" && onNavigateToNegotiation ? (
@@ -304,7 +304,7 @@ function createStyles(colors: ColorPalette) {
       gap: tokens.spacing[12],
       minHeight: tokens.accessibility.touchTarget,
       paddingHorizontal: tokens.spacing[12],
-      paddingVertical: tokens.spacing[12],
+      paddingVertical: tokens.spacing[10],
     },
     rowPressed: {
       backgroundColor: colors.m3.surfaceContainerHigh,
@@ -361,7 +361,7 @@ function createStyles(colors: ColorPalette) {
       borderTopColor: colors.m3.outlineVariant,
     },
     footerRowWithShare: {
-      paddingRight: 40,
+      paddingRight: 44,
     },
     locationRow: {
       flexDirection: "row",
@@ -456,10 +456,10 @@ function createStyles(colors: ColorPalette) {
     },
     whatsappButtonMobile: {
       position: "absolute",
-      bottom: tokens.spacing[8],
+      bottom: tokens.spacing[6],
       right: tokens.spacing[12],
-      width: 30,
-      height: 30,
+      width: 36,
+      height: 36,
     },
     actionButton: {
       flexDirection: "row",

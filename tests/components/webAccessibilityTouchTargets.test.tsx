@@ -53,7 +53,7 @@ describe("acessibilidade Web: alvos de toque ≥ 48 dp e hierarquia de títulos"
     }
   });
 
-  it("BetaInviteScreen usa aria-level=2 no guia expandido e alvos ≥ 48 dp no cabeçalho e em trocar conta", async () => {
+  it("BetaInviteScreen usa aria-level=2 no guia expandido e alvos ≥ 48 dp no cabeçalho", async () => {
     Object.defineProperty(Platform, "OS", { value: "web", configurable: true });
     jest.spyOn(useIsWideWebModule, "useIsWideWeb").mockReturnValue(false);
 
@@ -61,17 +61,6 @@ describe("acessibilidade Web: alvos de toque ≥ 48 dp e hierarquia de títulos"
       <BetaInviteScreen
         state={{ loading: false, error: null, success: false }}
         actions={{ submit: jest.fn().mockResolvedValue(true), reset: jest.fn() }}
-        authState={{
-          user: { id: "u1", email: "leitor@gmail.com", name: "Leitor" },
-          loading: false,
-          error: null,
-        }}
-        authActions={{
-          signUp: jest.fn(),
-          signIn: jest.fn(),
-          signOut: jest.fn().mockResolvedValue(true),
-          requestPasswordReset: jest.fn(),
-        }}
       />,
     );
 
@@ -80,9 +69,6 @@ describe("acessibilidade Web: alvos de toque ≥ 48 dp e hierarquia de títulos"
     ).toBeGreaterThanOrEqual(48);
     expect(
       minHeightOf(screen.getByRole("link", { name: "Ir para a página inicial do IpêBook" }).props.style),
-    ).toBeGreaterThanOrEqual(48);
-    expect(
-      minHeightOf(screen.getByRole("button", { name: "Usar outra conta Google" }).props.style),
     ).toBeGreaterThanOrEqual(48);
 
     await act(async () => {

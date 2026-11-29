@@ -70,6 +70,7 @@ function createSearchStyles(colors: ColorPalette) {
     heading: { ...tokens.typography.brandLargeTitle, color: colors.brandBrown, letterSpacing: tokens.letterSpacing.brandTighter },
     subtitle: { ...tokens.typography.bodyLarge, color: colors.m3.onSurfaceVariant },
     quickModalitiesRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: tokens.spacing[4], marginBottom: tokens.spacing[4], paddingVertical: tokens.spacing[2] },
+    quickModalitiesWrap: { flexWrap: "wrap" },
     clearFiltersButton: {
       minHeight: tokens.accessibility.touchTarget,
       justifyContent: "center",
@@ -101,13 +102,15 @@ function createSearchStyles(colors: ColorPalette) {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.book.paperEdge,
     },
+    summaryRowLarge: { flexDirection: "column", alignItems: "flex-start" },
+    summaryTextLarge: { flex: 0 },
     summaryText: { flex: 1, ...tokens.typography.bodyMedium, color: colors.m3.onSurfaceVariant, fontWeight: tokens.fontWeight.medium },
     sortButton: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: tokens.spacing[4],
-      height: Platform.OS === "ios" ? 44 : 36,
+      minHeight: Platform.OS === "ios" ? 44 : tokens.accessibility.touchTarget,
       paddingHorizontal: tokens.spacing[14],
       borderRadius: tokens.radius.full,
       backgroundColor: colors.m3.surfaceContainerLow,
@@ -126,6 +129,7 @@ function createSearchStyles(colors: ColorPalette) {
     alertCardBody: { ...tokens.typography.bodyLarge, color: colors.m3.onTertiaryContainer },
     alertCardButton: { height: 52, minWidth: 180, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.full, backgroundColor: colors.m3.primary },
     alertCardButtonText: { ...tokens.typography.labelLarge, color: colors.m3.onPrimary },
+    resultAnnouncement: { position: "absolute", width: 1, height: 1, overflow: "hidden" },
     emptyTitle: { ...tokens.typography.brandCardTitle, color: colors.action, textAlign: "center" },
     emptyActions: { flexDirection: "column", alignItems: "center", gap: tokens.spacing[12], marginTop: tokens.spacing[8] },
     emptyPrimaryButton: {

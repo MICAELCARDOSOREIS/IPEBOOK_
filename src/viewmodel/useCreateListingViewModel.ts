@@ -10,6 +10,7 @@ import type { IRateLimiter } from "@/model/services/iRateLimiter";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
 import type { CreateListingInput, IBookUseCases } from "@/usecase/iBookUseCases";
 import { formKey, guardFormSubmit } from "@/viewmodel/formRateLimit";
+import { notifyBooksCatalogMutated } from "@/viewmodel/sessionCacheRegistry";
 
 export const CREATE_LISTING_DRAFT_KEY = "ipebook.rascunho_anuncio";
 
@@ -91,7 +92,7 @@ export type CreateListingActions = {
   resumeDraft: (book: Book) => void;
   loadServerDraft: (draftId: string) => Promise<number | null>;
   submit: (sessionUserId: string | null) => Promise<Book | null>;
-  reset: () => void;
+  reset: () => () => void;
 };
 
 const INITIAL_STATE: CreateListingState = {
@@ -128,6 +129,7 @@ export function useCreateListingViewModel(
   const [state, setState] = useState<CreateListingState>(INITIAL_STATE);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const draftWrite = useRef(Promise.resolve());
 
   const setIsbn = useCallback((value: string) => {
     setState((prev) => ({ ...prev, isbn: value, isbnFeedback: null }));
@@ -309,7 +311,9 @@ export function useCreateListingViewModel(
 
   const clearDraft = useCallback(async (): Promise<void> => {
     try {
-      await AsyncStorage.removeItem(CREATE_LISTING_DRAFT_KEY);
+      const write = draftWrite.current.then(() => AsyncStorage.removeItem(CREATE_LISTING_DRAFT_KEY));
+      draftWrite.current = write.catch(() => undefined);
+      await write;
     } catch (err) {
       logger.warn("Falha ao limpar rascunho do anúncio no AsyncStorage", { error: String(err) });
     }
@@ -334,7 +338,9 @@ export function useCreateListingViewModel(
         isBox: cur.isBox,
         boxVolumesCount: cur.boxVolumesCount,
       };
-      await AsyncStorage.setItem(CREATE_LISTING_DRAFT_KEY, JSON.stringify(draft));
+      const write = draftWrite.current.then(() => AsyncStorage.setItem(CREATE_LISTING_DRAFT_KEY, JSON.stringify(draft)));
+      draftWrite.current = write.catch(() => undefined);
+      await write;
     } catch (err) {
       logger.warn("Falha ao salvar rascunho do anúncio no AsyncStorage", { error: String(err) });
     }
@@ -342,6 +348,7 @@ export function useCreateListingViewModel(
 
   const loadDraft = useCallback(async (): Promise<boolean> => {
     try {
+      await draftWrite.current;
       const raw = await AsyncStorage.getItem(CREATE_LISTING_DRAFT_KEY);
       if (!raw) {
         return false;
@@ -504,6 +511,7 @@ export function useCreateListingViewModel(
           : await useCases.createListing(input, sessionUserId);
         await clearDraft();
         setState({ ...INITIAL_STATE, success: true });
+        notifyBooksCatalogMutated();
         return book;
       } catch (error) {
         setState((prev) => ({
@@ -525,8 +533,10 @@ export function useCreateListingViewModel(
   );
 
   const reset = useCallback(() => {
+    const snapshot = stateRef.current;
     void clearDraft();
     setState(INITIAL_STATE);
+    return () => setState((current) => current === INITIAL_STATE ? snapshot : current);
   }, [clearDraft]);
 
   return [

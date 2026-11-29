@@ -37,9 +37,10 @@ tags:
     optional: true
 - runFlow:
     when:
-      visible: "Limpar rascunho"
+      visible: "Descartar rascunho"
     commands:
-      - tapOn: "Limpar rascunho"
+      - tapOn: "Descartar rascunho"
+      - tapOn: "Descartar"
 - tapOn: "Título"
 - inputText: "Livro Teste Maestro"
 - hideKeyboard
@@ -61,9 +62,10 @@ tags:
 - tapOn: "Voltar à etapa anterior"
 - runFlow:
     when:
-      visible: "Limpar rascunho"
+      visible: "Descartar rascunho"
     commands:
-      - tapOn: "Limpar rascunho"
+      - tapOn: "Descartar rascunho"
+      - tapOn: "Descartar"
 - back
 - assertVisible:
     id: "home-floating-add-button"

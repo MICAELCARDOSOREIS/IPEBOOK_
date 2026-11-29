@@ -95,7 +95,7 @@ describe("SearchBookCard", () => {
     cardButton.props.onPress();
     expect(onPress).toHaveBeenCalledTimes(1);
 
-    const chevron = root!.root.findByProps({ accessibilityLabel: "Abrir Dom Casmurro" });
-    chevron.props.onPress();
-    expect(onPress).toHaveBeenCalledTimes(2);
+    const chevron = root!.root.findByProps({ testID: "search-book-card-chevron" });
+    expect(chevron.props["aria-hidden"]).toBe(true);
+    expect(chevron.props.onPress).toBeUndefined();
   });

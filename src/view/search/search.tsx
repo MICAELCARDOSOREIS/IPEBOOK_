@@ -1,7 +1,7 @@
 import { CachedBookNotice } from "@/view/components/CachedBookNotice";
 import { useReloadOnReconnect } from "@/viewmodel/useReloadOnReconnect";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, FlatList, Keyboard, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Animated, FlatList, Keyboard, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import type { Book } from "@/model/entities/book";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenContainer } from "@/view/components/ScreenContainer";
@@ -41,6 +41,8 @@ export type SearchProps = {
   onSelectNeighborhood?: () => void;
   onNavigateToBookDetail?: (bookId: string) => void;
   onNavigateToFavorites?: () => void;
+  onNavigateToAlerts?: (term: string) => void;
+  announceResults?: boolean;
   /** Pré-aplica um filtro de modalidade ao abrir, vindo do "Ver mais" da Home (Issue #146). */
   initialModality?: SearchModalityFilter;
   /** Pré-aplica uma categoria ao abrir, vindo de atalhos e recomendações. */
@@ -87,6 +89,8 @@ export default function Search({
   onSelectNeighborhood,
   onNavigateToBookDetail,
   onNavigateToFavorites,
+  onNavigateToAlerts,
+  announceResults = true,
   initialModality,
   initialCategory,
   initialTerm,
@@ -120,12 +124,27 @@ export default function Search({
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [showFilterSheet, setShowFilterSheet] = useState(false);
   const windowWidth = useHydratedWindowWidth();
+  const { fontScale, width } = useWindowDimensions();
+  const largeText = fontScale >= 1.4;
   const wideWeb = Platform.OS === "web" && windowWidth >= WIDE_WEB_MIN_WIDTH;
   const compactWeb = Platform.OS === "web" && windowWidth > 0 && windowWidth <= 390;
   const gridColumns = useWebGridColumns();
   const [showSortSheet, setShowSortSheet] = useState(false);
   const appliedInitialFilters = useRef(false);
   const flatListRef = useRef<FlatList>(null);
+  const searchInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const lastResultStatus = useRef<string | null>(null);
+  const resultStatus = state.loading || state.error
+    ? ""
+    : state.books.length > 0 ? state.resultsSummary : "Nenhum livro encontrado.";
+  useEffect(() => {
+    if (!resultStatus || resultStatus === lastResultStatus.current) return;
+    const shouldAnnounce = lastResultStatus.current !== null;
+    lastResultStatus.current = resultStatus;
+    if (announceResults && shouldAnnounce && Platform.OS !== "web") {
+      AccessibilityInfo.announceForAccessibility?.(resultStatus);
+    }
+  }, [announceResults, resultStatus]);
   useEffect(() => {
     if (scrollToTopTick > 0) {
       flatListRef.current?.scrollToOffset?.({ offset: 0, animated: true });
@@ -148,6 +167,7 @@ export default function Search({
     onNavigateToBookDetail?.(bookId);
   });
   const guardedNavigateToFavorites = useGuardedPress(onNavigateToFavorites);
+  const guardedNavigateToAlerts = useGuardedPress(onNavigateToAlerts);
   const navigateToBookDetailRef = useRef(guardedNavigateToBookDetail);
   navigateToBookDetailRef.current = guardedNavigateToBookDetail;
   const navigateToFavoritesRef = useRef(guardedNavigateToFavorites);
@@ -229,20 +249,6 @@ export default function Search({
     };
     actions.resetFilters();
     setSnackbarMessage("Filtros limpos");
-    setSnackbarAction({ label: "Desfazer", onPress: undoClear });
-  };
-
-  const handleClearFilters = () => {
-    clearedSnapshotRef.current = {
-      term: state.term,
-      filters: state.filters,
-      sortBy: state.sortBy,
-      neighborhood: effectiveNeighborhood,
-    };
-    setSelectedNeighborhoodOverride(null);
-    void neighborhoodHook.selectNeighborhood("all");
-    actions.clearFilters();
-    setSnackbarMessage("Busca reiniciada");
     setSnackbarAction({ label: "Desfazer", onPress: undoClear });
   };
 
@@ -349,7 +355,7 @@ export default function Search({
         </Pressable>
 
         <View style={styles.topRightActions}>
-          {state.hasActiveFilters ? (
+          {state.activeFilterCount > 0 ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Limpar todos os filtros de busca"
@@ -422,7 +428,8 @@ export default function Search({
 
       {/* 3. Campo de Busca Integrado M3 (Figma nó 99:1733) */}
       <SearchField
-        placeholder={compactWeb ? "Título, autor ou categoria" : undefined}
+        inputRef={searchInputRef}
+        placeholder={largeText ? "Buscar livros" : compactWeb ? "Título, autor ou categoria" : undefined}
         value={state.term}
         onChangeText={actions.setTerm}
         onSubmitEditing={() => void actions.registerSearch(state.term)}
@@ -434,7 +441,7 @@ export default function Search({
 
       {/* 4. Modalidades em chips rápidos. Na web larga o painel "Filtros" já tem o grupo Modalidade. */}
       {wideWeb ? null : (
-        <View style={styles.quickModalitiesRow}>
+        <View style={[styles.quickModalitiesRow, (largeText || width < 360) && styles.quickModalitiesWrap]}>
           {(["all", "sale", "trade", "donation"] as const).map((mod) => {
             const isSelected = state.modality === mod;
             const label = mod === "all" ? "Todas" : mod === "sale" ? "Venda" : mod === "trade" ? "Troca" : "Doação";
@@ -480,8 +487,8 @@ export default function Search({
 
       {/* 6. Resumo da faixa de resultados e ordenação (Figma `02.04`: "1 livro à venda · Literatura") */}
       {!state.loading && !state.error && state.books.length > 0 ? (
-        <View style={styles.summaryRow}>
-          <Text numberOfLines={1} style={styles.summaryText}>
+        <View style={[styles.summaryRow, largeText && styles.summaryRowLarge]}>
+          <Text style={[styles.summaryText, largeText && styles.summaryTextLarge]}>
             {state.resultsSummary}
           </Text>
           <Pressable
@@ -537,7 +544,8 @@ export default function Search({
 
   const neighborhoodApplied = !isAll;
   const onlyNeighborhoodBlocks = neighborhoodApplied && state.matchesInOtherNeighborhoods > 0;
-  const hasOtherActiveFilters = Boolean(state.term.trim()) || state.activeFilters.length > 0;
+  const searchTerm = state.term.trim();
+  const hasAppliedFilters = state.activeFilterCount > 0;
   const prep = getNeighborhoodPreposition(displayNeighborhood);
 
   const listEmpty = state.loading ? (
@@ -580,17 +588,41 @@ export default function Search({
             <Text style={styles.emptyPrimaryButtonText}>Ver em toda Piripiri</Text>
           </Pressable>
         ) : null}
-        {(onlyNeighborhoodBlocks ? hasOtherActiveFilters : state.hasActiveFilters) ? (
+        {hasAppliedFilters ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Limpar filtros e buscar novamente"
-            onPress={handleClearFilters}
+            onPress={handleResetFilters}
             style={withPress(onlyNeighborhoodBlocks ? styles.emptySecondaryButton : styles.emptyPrimaryButton)}
           >
             <Text style={onlyNeighborhoodBlocks ? styles.emptySecondaryButtonText : styles.emptyPrimaryButtonText}>
               Limpar filtros
             </Text>
           </Pressable>
+        ) : null}
+        {searchTerm ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                flatListRef.current?.scrollToOffset?.({ offset: 0, animated: false });
+                searchInputRef.current?.focus?.();
+              }}
+              style={withPress(styles.emptySecondaryButton)}
+            >
+              <Text style={styles.emptySecondaryButtonText}>Editar busca</Text>
+            </Pressable>
+            {onNavigateToAlerts && !onlyNeighborhoodBlocks ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => guardedNavigateToAlerts(searchTerm)}
+                style={withPress(hasAppliedFilters ? styles.emptySecondaryButton : styles.emptyPrimaryButton)}
+              >
+                <Text style={hasAppliedFilters ? styles.emptySecondaryButtonText : styles.emptyPrimaryButtonText}>
+                  Criar alerta para esta busca
+                </Text>
+              </Pressable>
+            ) : null}
+          </>
         ) : null}
       </View>
     </View>
@@ -672,17 +704,21 @@ export default function Search({
               currentNeighborhood={effectiveNeighborhood}
               onSelect={handleSelectNeighborhoodOption}
               onClose={neighborhoodHook.closeSelector}
+              catalogFilter
             />
           ) : null}
         </>
       }
     >
       <View style={wideWeb ? styles.wideRow : styles.flexOne}>
+      {Platform.OS === "web" ? (
+        <Text accessibilityRole="status" aria-live="polite" style={styles.resultAnnouncement}>{resultStatus}</Text>
+      ) : null}
       {wideWeb ? (
         <WebFilterSidebar
           filters={state.filters}
           categories={state.availableCategories}
-          hasActiveFilters={state.hasActiveFilters}
+          hasActiveFilters={hasAppliedFilters}
           onModality={actions.setModality}
           onCondition={actions.setCondition}
           onCategory={actions.setCategory}

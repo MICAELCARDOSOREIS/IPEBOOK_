@@ -122,7 +122,7 @@ function createStyles(colors: ColorPalette) {
       ...(Platform.OS === "web" ? ({ cursor: "pointer", userSelect: "none" } as never) : {}),
     },
     // Figma `02.01`/`02.02`: 32 dp nas fileiras rápidas; `02.03`/`04.05`: 40 dp nos grupos de escolha.
-    chipCompact: { height: tokens.spacing[32], paddingHorizontal: Platform.OS === "ios" ? tokens.spacing[8] : tokens.spacing[12] },
+    chipCompact: { height: tokens.spacing[32], paddingHorizontal: tokens.spacing[8] },
     chipRegular: { height: tokens.spacing[40], paddingHorizontal: tokens.spacing[20] },
     iosPill: {
       minHeight: 44,
@@ -167,7 +167,7 @@ function createStyles(colors: ColorPalette) {
       borderRadius: tokens.shapeMorph.chipSelected,
     },
     unselected: { borderWidth: 1, borderColor: colors.m3.outline },
-    withDot: { flexDirection: "row", alignItems: "center", gap: Platform.OS === "ios" ? tokens.spacing[4] : tokens.spacing[6] },
+    withDot: { flexDirection: "row", alignItems: "center", gap: tokens.spacing[4] },
     dot: { width: 10, height: 10, borderRadius: tokens.radius.dot, borderWidth: 1 },
     iosDotCompact: { width: 8, height: 8 },
     iosLabelCompact: { fontSize: 13 },

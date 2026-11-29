@@ -35,7 +35,7 @@ export function MyListingsEmpty({
       <View style={styles.emptyAction}>
         <FilledButton
           label="Anunciar livro"
-          accessibilityLabel="Cadastrar anúncio"
+          accessibilityLabel="Anunciar livro"
           onPress={() => onNavigateToCreateListing?.()}
         />
       </View>

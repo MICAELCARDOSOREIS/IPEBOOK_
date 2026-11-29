@@ -20,6 +20,7 @@ function garantirBuildWebMemoria(forcarBuild) {
     ...process.env,
     EXPO_PUBLIC_BACKEND: "memory",
     EXPO_PUBLIC_AUTH_REDIRECT_URL: "http://127.0.0.1/auth/callback",
+    EXPO_PUBLIC_WEB_FULL: "1",
   };
   const res = spawnSync(
     process.platform === "win32" ? "npx.cmd" : "npx",
@@ -146,7 +147,7 @@ async function publicarLivroDoacao(page, { titulo, autor }) {
   await page.clickByText("Continuar", { exact: true });
 
   await page.waitForText("Mostre seu livro.");
-  await page.clickByText("Usar estas fotos", { exact: true });
+  await page.clickByText("Continuar sem fotos", { exact: true });
 
   await page.waitForText("Conservação");
   await page.clickBySelector('[aria-label^="Conservação "]');
@@ -313,7 +314,12 @@ const CENARIOS = [
         autor: "Machado de Assis",
       });
 
-      await page.clickByText("Ver estante", { exact: true });
+      await page.clickBySelector('[aria-label="Voltar ao início"]');
+      await page.waitFor(
+        `Boolean(document.querySelector('[aria-label^="Ver detalhe de Memórias Póstumas de Brás Cubas"]'))`,
+        { message: "anúncio recém-publicado aparece no Início na mesma sessão" },
+      );
+      await page.clickBySelector('[aria-label="Estante"]');
       await page.waitForText("Memórias Póstumas de Brás Cubas");
 
       await page.clickBySelector('[aria-label="Gerenciar anúncio de Memórias Póstumas de Brás Cubas"]');
@@ -743,6 +749,29 @@ const CENARIOS = [
       await pressKey("Tab", 9);
       await pressKey("Tab", 9);
       await checkTab(1);
+    },
+  },
+  {
+    nome: "9. Página de convite Beta e link direto da Play Store",
+    async executar(page, baseUrl) {
+      // Carrega a página já no tamanho mobile: trocar o viewport depois de montado
+      // remonta o formulário e o campo controlado pode descartar o texto inserido.
+      await page.setViewport(320, 844, true);
+      await page.goto(`${baseUrl}/beta`);
+      await page.waitForText("Teste o IpêBook antes de todo mundo.");
+      await page.fillInput('input[aria-label="Gmail"]', "sem-arroba");
+      await page.clickByText("Solicitar acesso com este Gmail", { exact: true });
+      await page.waitForText("Informe um e-mail válido.");
+      await assertSemOverflowHorizontal(page, "Convite Beta Mobile 320px");
+
+      await page.setViewport(1440, 900, false);
+      await page.goto(`${baseUrl}/beta`);
+      await page.waitForText("Teste o IpêBook antes de todo mundo.");
+      await page.waitForText("Por que pedimos seu Gmail e quando libera?");
+      await page.waitForText("Ver o IpêBook na Play Store");
+      await page.clickByText("Precisa de ajuda para instalar?");
+      await page.waitForText("Como liberar e baixar o IpêBook (passo a passo)");
+      await assertSemOverflowHorizontal(page, "Convite Beta Desktop");
     },
   },
 ];

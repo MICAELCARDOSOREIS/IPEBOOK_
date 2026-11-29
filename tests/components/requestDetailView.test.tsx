@@ -1,5 +1,6 @@
 
 import { act, fireEvent, render } from "@testing-library/react-native";
+import { Platform } from "react-native";
 import type { NegotiationDetail } from "@/usecase/iBookRequestUseCases";
 import type { RequestDetailState, RequestDetailActions } from "@/viewmodel/useRequestDetailViewModel";
 import RequestDetailScreen, { RequestDetail } from "@/view/requests/requestDetail";
@@ -376,5 +377,33 @@ describe("tela de Detalhes da Negociação (ISO/IEC 25010 - Usabilidade e Acessi
     expect(onOpenDelivery).toHaveBeenCalledTimes(1);
     mockedMeeting = null;
     mockedDelivery = { loading: false, role: null, completed: null };
+  });
+
+  it("no Android, delega a área segura inferior à barra fixa de conversa sem cortar acima da barra do sistema", async () => {
+    const originalOS = Platform.OS;
+    Platform.OS = "android";
+    try {
+      mockViewModel({ detail: fakeDetail, loading: false, error: null });
+      let screen!: Awaited<ReturnType<typeof render>>;
+      await act(async () => {
+        screen = await render(<RequestDetail requestId="req-1" sessionUserId="vendedor-1" />);
+      });
+
+      expect(screen.getByTestId("request-detail-screen").props.edges).toEqual(["top", "left", "right"]);
+      expect(screen.getByTestId("request-detail-bottom-chat-bar").props.edges).toEqual(["bottom"]);
+
+      mockViewModel({
+        detail: null,
+        loading: true,
+        error: null,
+      });
+      await act(async () => {
+        screen = await render(<RequestDetail requestId="req-1" sessionUserId="vendedor-1" />);
+      });
+      expect(screen.queryByTestId("request-detail-bottom-chat-bar")).toBeNull();
+      expect(screen.getByTestId("request-detail-screen").props.edges).toBeUndefined();
+    } finally {
+      Platform.OS = originalOS;
+    }
   });
 });

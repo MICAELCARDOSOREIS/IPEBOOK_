@@ -238,7 +238,7 @@ function createStyles(colors: ColorPalette) {
     },
     emptyAction: { marginTop: tokens.spacing[16], width: "100%" },
     listSectionMobile: {
-      gap: tokens.spacing[12],
+      gap: tokens.spacing[8],
     },
     listCardWide: {
       paddingBottom: tokens.spacing[8],
@@ -293,12 +293,12 @@ function createStyles(colors: ColorPalette) {
       flexDirection: "row",
       alignItems: "center",
       gap: tokens.spacing[8],
-      marginTop: tokens.spacing[10],
+      marginTop: tokens.spacing[4],
       paddingHorizontal: tokens.spacing[4],
       paddingBottom: tokens.spacing[8],
     },
     orientationBoxMobile: {
-      paddingRight: tokens.spacing[64],
+      paddingRight: tokens.spacing[80],
     },
     orientationHint: {
       ...tokens.typography.labelSmall,

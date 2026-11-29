@@ -254,7 +254,7 @@ describe("Spec 144 — Navegação por arraste estilo Instagram e transições d
       );
 
       const cardButton = screen.getByLabelText("Ver detalhe de Grande Sertão: Veredas, Guimarães Rosa em Centro");
-      const chevronButton = screen.getByLabelText("Abrir Grande Sertão: Veredas");
+      const chevron = screen.getByTestId("search-book-card-chevron", { includeHiddenElements: true });
 
       // Arraste horizontal (> 10px) no card principal não abre o livro
       await act(async () => {
@@ -265,8 +265,8 @@ describe("Spec 144 — Navegação por arraste estilo Instagram e transições d
 
       // Arraste horizontal na seta da borda direita também não abre o livro
       await act(async () => {
-        fireEvent(chevronButton, "pressIn", { nativeEvent: { pageX: 350, pageY: 320 } });
-        fireEvent(chevronButton, "press", { nativeEvent: { pageX: 332, pageY: 321 } });
+        fireEvent(chevron, "pressIn", { nativeEvent: { pageX: 350, pageY: 320 } });
+        fireEvent(chevron, "press", { nativeEvent: { pageX: 332, pageY: 321 } });
       });
       expect(onPress).not.toHaveBeenCalled();
 

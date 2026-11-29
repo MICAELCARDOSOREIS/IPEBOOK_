@@ -575,6 +575,7 @@ export default function Home({
             currentNeighborhood={effectiveNeighborhood}
             onSelect={neighborhoodHook.selectNeighborhood}
             onClose={neighborhoodHook.closeSelector}
+            catalogFilter
           />
           {!wideWeb && (onNavigateToCreateListing || onNavigateToSignIn) ? (
             <HomeFloatingAddButton onPress={() => guardedNavigateToCreateListing()} />
