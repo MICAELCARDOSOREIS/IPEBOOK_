@@ -39,6 +39,7 @@ import { tokens } from "@/view/tokens";
 import { triggerHaptic } from "@/view/haptics";
 import { useGuardedPress } from "@/view/useGuardedPress";
 import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
+import { HomeFloatingAddButton } from "@/view/home/HomeFloatingChatButton";
 import { useIsWideWeb } from "@/view/useIsWideWeb";
 
 export { ShelfRow } from "@/view/listings/shelfRow";
@@ -178,12 +179,6 @@ export function MyListings({
   const wideWeb = useIsWideWeb();
   const insets = useSafeAreaInsets();
   const hasBooks = !state.loading && !state.error && state.books.length > 0;
-  // Posiciona o FAB harmoniosamente logo acima da barra de navegação flutuante seguindo os tokens
-  const navBarPaddingBottom = insets.bottom > 0 ? insets.bottom + tokens.spacing[8] : tokens.spacing[12];
-  const navBarDockHeight = 80; // Altura real da cápsula da NavigationBar (dock M3 Expressive)
-  const fabBottom = isIos
-    ? insets.bottom + tokens.spacing[16]
-    : navBarPaddingBottom + navBarDockHeight + tokens.spacing[12];
 
   const availableCount = activeBooks.filter((b) => b.status === "available").length;
   const pausedCount = activeBooks.filter((b) => b.status === "paused").length;
@@ -761,27 +756,11 @@ export function MyListings({
         )}
       </View>
       {/* FAB do Material 3 (56 dp, primary container) no canto inferior direito, acima da barra de navegação. */}
-      {hasBooks && onNavigateToCreateListing && !wideWeb ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Anunciar livro"
-          onPress={() => {
-            if (isIos) triggerHaptic("light");
-            guardedCreateListing();
-          }}
-          android_ripple={Platform.OS === "android" ? { color: colors.m3.onPrimaryContainer, borderless: false } : undefined}
-          style={({ pressed }) => [
-            styles.fab,
-            isIos && (iosGlass ? styles.iosFabGlass : styles.iosFabOpaque),
-            { bottom: fabBottom },
-            pressed && styles.fabPressed,
-          ]}
-        >
-          {iosGlass ? (
-            <IosGlassBackdrop style={styles.iosGlassShape} />
-          ) : null}
-          <AppIcon name="add" size={24} color={isIos ? colors.m3.onSurface : colors.m3.onPrimaryContainer} />
-        </Pressable>
+      {!isIos && hasBooks && onNavigateToCreateListing && !wideWeb ? (
+        <HomeFloatingAddButton
+          testID="shelf-floating-add-button"
+          onPress={guardedCreateListing}
+        />
       ) : null}
       {shareFeedback ? (
         <Snackbar visible message={shareFeedback} onDismiss={dismissShareFeedback} />

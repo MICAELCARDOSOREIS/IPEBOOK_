@@ -576,7 +576,7 @@ export default function Home({
             onSelect={neighborhoodHook.selectNeighborhood}
             onClose={neighborhoodHook.closeSelector}
           />
-          {!wideWeb && (onNavigateToCreateListing || onNavigateToSignIn) ? (
+          {!isIos && !wideWeb && (onNavigateToCreateListing || onNavigateToSignIn) ? (
             <HomeFloatingAddButton onPress={() => guardedNavigateToCreateListing()} />
           ) : null}
         </>

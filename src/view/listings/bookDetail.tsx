@@ -422,7 +422,7 @@ export default function BookDetail({
         )
       ) : null}
       <ScrollView
-        {...standardVerticalScrollProps}
+        {...standardVerticalScrollProps} bounces={false} contentInsetAdjustmentBehavior="never"
         scrollEventThrottle={isIos && !wideWeb ? 16 : undefined}
         onScroll={
           isIos && !wideWeb

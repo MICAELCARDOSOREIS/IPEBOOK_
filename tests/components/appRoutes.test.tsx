@@ -621,10 +621,10 @@ describe("Rotas em src/app/** — contratos de parâmetros, guards e navegação
       expect(mockRenderedProps.ConnectedNavigationBarStub).toBeUndefined();
       await renderRoute(<TabsLayout />);
       expect(getStub("NativeTabsStub").tintColor).toBeTruthy();
-      expect(mockRenderHistory.NativeTabTriggerStub?.map(({name}) => name)).toEqual(
-        expect.arrayContaining(["index", "pesquisa", "meus-anuncios"]),
+      expect(mockRenderHistory.NativeTabTriggerStub?.map(({ name }) => name)).toEqual(
+        expect.arrayContaining(["index", "pesquisa", "meus-anuncios", "anunciar-tab"]),
       );
-      for (const label of ["Início", "Explorar", "Estante"]) {
+      for (const label of ["Início", "Explorar", "Estante", "Anunciar"]) {
         expect(mockRenderedProps[`NativeTabLabel:${label}`]).toEqual({ children: label });
       }
 

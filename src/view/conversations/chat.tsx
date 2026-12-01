@@ -9,6 +9,7 @@ import {
   type TextInputProps,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScrollEdgeFlatList, ScrollEdgeScreen } from "@/view/components/ScrollEdgeScreen";
 import * as Linking from "expo-linking";
 import {
@@ -33,6 +34,7 @@ import { BuyerPendingProposalBanner, OwnerPendingProposalCard } from "./ChatProp
 import { createChatStyles } from "./chatStyles";
 import { formatPrice } from "@/view/formatPrice";
 import { useTheme } from "@/view/theme/ThemeProvider";
+import { tokens } from "@/view/tokens";
 import { useIsWideWeb } from "@/view/useIsWideWeb";
 import { useKeyboardVisible } from "@/view/useKeyboardVisible";
 import { AppIcon, type AppIconName } from "@/view/components/AppIcon";
@@ -102,6 +104,7 @@ export function Chat({
   const { colors } = useTheme();
   const wideWeb = useIsWideWeb();
   const isKeyboardVisible = useKeyboardVisible();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => createChatStyles(colors), [colors]);
   const [detailState, detailActions] = makeRequestDetailViewModel(requestId, sessionUserId);
   const [state, actions] = makeNegotiationChatViewModel(requestId, sessionUserId);
@@ -568,11 +571,23 @@ export function Chat({
           ) : null}
 
           {delivery.completed ? (
-            <View style={styles.closedNotice} accessibilityLiveRegion="polite">
+            <View
+              style={[
+                styles.closedNotice,
+                !embedded && insets.bottom > 0 && { paddingBottom: tokens.spacing[16] + insets.bottom },
+              ]}
+              accessibilityLiveRegion="polite"
+            >
               <Text style={styles.closedNoticeText}>Negociação concluída. A conversa ficou só para consulta.</Text>
             </View>
           ) : detail?.request.status === "pending" ? (
-            <View style={styles.closedNotice} accessibilityLiveRegion="polite">
+            <View
+              style={[
+                styles.closedNotice,
+                !embedded && insets.bottom > 0 && { paddingBottom: tokens.spacing[16] + insets.bottom },
+              ]}
+              accessibilityLiveRegion="polite"
+            >
               <Text style={styles.closedNoticeText}>
                 {detail.isOwner
                   ? "Aceite a proposta acima para liberar o bate-papo e combinar o encontro."
@@ -601,7 +616,14 @@ export function Chat({
                 </View>
               ) : null}
               <View
-                style={[styles.composer, wideWeb && styles.composerWide, wideWeb && embedded && styles.composerEmbeddedWide]}
+                style={[
+                  styles.composer,
+                  wideWeb && styles.composerWide,
+                  wideWeb && embedded && styles.composerEmbeddedWide,
+                  !embedded && !(Platform.OS === "ios" && isKeyboardVisible) && insets.bottom > 0 && {
+                    paddingBottom: tokens.spacing[12] + insets.bottom,
+                  },
+                ]}
                 testID={wideWeb && embedded ? "conversation-chat-footer" : undefined}
               >
                 <TextInput
@@ -705,7 +727,7 @@ export function Chat({
     <ScrollEdgeScreen
       header={scrollUnderHeader ? <>{chatHeader}{meetingStrip}</> : null}
       scrolling={scrollUnderHeader}
-      edges={Platform.OS === "ios" && isKeyboardVisible ? ["top", "left", "right"] : ["top", "left", "right", "bottom"]}
+      edges={["top", "left", "right"]}
       style={[styles.page, isWebStandalone && styles.pageWeb]}
     >
       {chatBody}

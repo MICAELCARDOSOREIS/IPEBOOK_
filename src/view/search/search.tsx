@@ -763,17 +763,19 @@ function SearchScrollTopButton({
               : isWeb
                 ? webFabBg
                 : colors.nature.sprout,
+            borderWidth: iosGlass ? 0 : 1,
             borderColor: iosGlass ? "transparent" : colors.m3.outlineVariant,
             shadowColor: isIos ? "#302e24" : colors.m3.shadow,
-            shadowOpacity: iosGlass ? 0.14 : 0.2,
-            overflow: "hidden",
+            shadowOpacity: iosGlass ? 0 : 0.2,
+            elevation: iosGlass ? 0 : 6,
+            ...(iosGlass ? {} : { overflow: "hidden" as const }),
           },
           isHovered && stylesScrollTop.scrollTopFabHovered,
           pressed && stylesScrollTop.scrollTopFabPressed,
         ]}
       >
         {iosGlass ? (
-          <IosGlassBackdrop style={stylesScrollTop.iosGlassShape} />
+          <IosGlassBackdrop isInteractive style={stylesScrollTop.iosGlassShape} />
         ) : null}
         <AppIcon name="chevronUp" size={24} color={isIos ? colors.m3.onSurface : colors.nature.foliage} />
       </Pressable>

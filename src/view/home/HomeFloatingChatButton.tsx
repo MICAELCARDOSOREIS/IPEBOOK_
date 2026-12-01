@@ -9,13 +9,28 @@ import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGla
 
 export type HomeFloatingAddButtonProps = {
   onPress: () => void;
+  testID?: string;
 };
+
+export const FLOATING_ADD_BUTTON_SIZE = 56;
+export const IOS_FLOATING_ADD_BUTTON_SIZE = 54;
+
+export function getFloatingAddButtonBottom(insetBottom: number, isIos: boolean): number {
+  const navBarPaddingBottom = insetBottom > 0 ? insetBottom + tokens.spacing[8] : tokens.spacing[12];
+  const navBarDockHeight = 80;
+  return isIos
+    ? Math.max(tokens.spacing[16], insetBottom - (IOS_FLOATING_ADD_BUTTON_SIZE + 4))
+    : navBarPaddingBottom + navBarDockHeight + tokens.spacing[12];
+}
 
 /**
  * Botão Flutuante de Anunciar Livro (FAB Material 3 - Estilo Ipêbook)
- * Renderizado no canto inferior direito da Home em telas móveis, acima do dock.
+ * Renderizado no canto inferior direito das abas principais (Início, Explorar e Estante) em telas móveis, acima do dock.
  */
-export function HomeFloatingAddButton({ onPress }: HomeFloatingAddButtonProps) {
+export function HomeFloatingAddButton({
+  onPress,
+  testID = "home-floating-add-button",
+}: HomeFloatingAddButtonProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const isIos = Platform.OS === "ios";
@@ -24,17 +39,14 @@ export function HomeFloatingAddButton({ onPress }: HomeFloatingAddButtonProps) {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [isHovered, setIsHovered] = useState(false);
 
-  const navBarPaddingBottom = insets.bottom > 0 ? insets.bottom + tokens.spacing[8] : tokens.spacing[12];
-  const navBarDockHeight = 80;
-  const bottom = isIos
-    ? insets.bottom + tokens.spacing[16]
-    : navBarPaddingBottom + navBarDockHeight + tokens.spacing[12];
+  const bottom = getFloatingAddButtonBottom(insets.bottom, isIos);
 
   return (
     <Pressable
-      testID="home-floating-add-button"
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel="Anunciar livro"
+      android_ripple={Platform.OS === "android" ? { color: colors.m3.onPrimaryContainer, borderless: false } : undefined}
       onHoverIn={() => setIsHovered(true)}
       onHoverOut={() => setIsHovered(false)}
       onPress={() => {
@@ -50,9 +62,9 @@ export function HomeFloatingAddButton({ onPress }: HomeFloatingAddButtonProps) {
       ]}
     >
       {iosGlass ? (
-        <IosGlassBackdrop style={styles.iosGlassShape} />
+        <IosGlassBackdrop isInteractive style={styles.iosGlassShape} />
       ) : null}
-      <AppIcon name="add" size={24} color={isIos ? colors.m3.onSurface : colors.m3.onPrimaryContainer} />
+      <AppIcon name="add" size={isIos ? 26 : 24} color={isIos ? colors.m3.onSurface : colors.m3.onPrimaryContainer} />
     </Pressable>
   );
 }
@@ -65,9 +77,9 @@ function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     floatingChatButton: {
       position: "absolute",
-      right: tokens.spacing[16],
-      width: 56,
-      height: 56,
+      right: Platform.OS === "ios" ? 6 : tokens.spacing[16],
+      width: Platform.OS === "ios" ? IOS_FLOATING_ADD_BUTTON_SIZE : FLOATING_ADD_BUTTON_SIZE,
+      height: Platform.OS === "ios" ? IOS_FLOATING_ADD_BUTTON_SIZE : FLOATING_ADD_BUTTON_SIZE,
       borderRadius: tokens.radius.card,
       backgroundColor: isWeb ? webFabBg : colors.m3.primaryContainer,
       alignItems: "center",
@@ -99,14 +111,10 @@ function createStyles(colors: ColorPalette) {
     },
     iosGlassButton: {
       borderRadius: tokens.radius.full,
-      borderWidth: 1,
+      borderWidth: 0,
       backgroundColor: "transparent",
-      borderColor: "transparent",
-      shadowColor: "#302e24",
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.14,
-      shadowRadius: 10,
-      overflow: "hidden",
+      elevation: 0,
+      shadowOpacity: 0,
     },
     iosOpaqueButton: {
       borderRadius: tokens.radius.full,
