@@ -1,34 +1,40 @@
-import { useCallback, useMemo, useRef, useState } from "react";
 import * as Linking from "expo-linking";
-import { Platform, Pressable, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
-import { iosNeutralCardStyle } from "@/view/components/IosCardSurface";
-import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
-import { triggerHaptic } from "@/view/haptics";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Platform, Pressable, type ScrollViewInstance, Text, View } from "react-native";
 import {
   makeAuthViewModel,
   makeChatWithUser,
   makeProfileSafetyViewModel,
   makePublicProfileViewModel,
+  makeShareListingViewModel,
 } from "@/di/container";
+import { formatRegionalCityState, resolveRegionalCityLabel } from "@/model/entities/location";
+import { buildSeboOpenGraph } from "@/model/formatters/openGraphFormatter";
 import { normalizeInstagramHandle } from "@/model/validators/instagramValidator";
-import { ProfileSafetySheet } from "@/view/listings/profileSafetySheet";
-import { tokens, type ColorPalette, fontFamily } from "@/view/tokens";
-import { useTheme } from "@/view/theme/ThemeProvider";
+import { isVerifiedSeboProfile } from "@/model/validators/storeSlugValidator";
+import { AppIcon } from "@/view/components/AppIcon";
 import { Avatar } from "@/view/components/Avatar";
 import { Breadcrumb } from "@/view/components/Breadcrumb";
-import { AppIcon } from "@/view/components/AppIcon";
 import { FilledButton } from "@/view/components/FilledButton";
+import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
 import { LoadingState } from "@/view/components/LoadingState";
-import { ScrollEdgeScrollView, ScrollEdgeScreen } from "@/view/components/ScrollEdgeScreen";
+import { ScrollEdgeScreen, ScrollEdgeScrollView } from "@/view/components/ScrollEdgeScreen";
 import { TopAppBar } from "@/view/components/TopAppBar";
+import { triggerHaptic } from "@/view/haptics";
 import { OwnerListings } from "@/view/listings/ownerListings";
+import { ProfileSafetySheet } from "@/view/listings/profileSafetySheet";
+import { createPublicProfileStyles } from "@/view/listings/publicProfileStyles";
+import { SeboPartnerBadge, SeboStorefrontActions, SeboStorefrontInfo } from "@/view/listings/SeboStorefrontSection";
 import { UserRatingsPanel } from "@/view/listings/userRatingsPanel";
-import { useIsWideWeb } from "@/view/useIsWideWeb";
-import { WEB_MAX_WIDTH, WEB_GUTTER } from "@/view/webLayout";
-
 import { withPress } from "@/view/pressFeedback";
+import { scrollBottomPadding, standardVerticalScrollProps } from "@/view/scrollProps";
+import { useTheme } from "@/view/theme/ThemeProvider";
+import { tokens } from "@/view/tokens";
 import { useGuardedPress } from "@/view/useGuardedPress";
-import { standardVerticalScrollProps, scrollBottomPadding } from "@/view/scrollProps";
+import { useIsWideWeb } from "@/view/useIsWideWeb";
+import { WEB_MAX_WIDTH } from "@/view/webLayout";
+import { updateWebSocialMeta } from "@/view/webMeta";
+
 function formatJoinedAt(joinedAt: string): string {
   const date = new Date(joinedAt);
   if (Number.isNaN(date.getTime())) return "";
@@ -36,8 +42,11 @@ function formatJoinedAt(joinedAt: string): string {
 }
 
 export type PublicProfileProps = {
-  userId: string;
+  userId?: string;
+  slug?: string;
   onBack?: () => void;
+  /** Encaminha visitante sem sessão para entrar antes de iniciar conversa ou denúncia (Spec 146). */
+  onRequireSignIn?: () => void;
   /** Abre o chat de uma negociação aceita com esta pessoa (Spec 091). */
   onOpenChat?: (requestId: string) => void;
   /** Abre a denúncia de um anúncio desta pessoa (Spec 091). */
@@ -46,31 +55,72 @@ export type PublicProfileProps = {
   onReportUser?: (userId: string, name: string) => void;
   /** Abre um anúncio da pessoa na grade da web larga. */
   onOpenBook?: (bookId: string) => void;
+  /** Abre o perfil completo com reputação, avaliações e segurança (/perfil/[userId]). */
+  onOpenProfile?: (userId: string) => void;
+  /** Abre a vitrine pública do sebo parceiro (/sebo/[slug]). */
+  onOpenSebo?: (storeSlug: string) => void;
+  /** Abre o diretório de sebos parceiros (/sebos). */
+  onOpenSebos?: () => void;
+  /** Atalho para o titular anunciar um novo livro (vitrine de sebo). */
+  onCreateListing?: () => void;
+  /** Atalho para o titular editar os dados da loja/perfil. */
+  onEditProfile?: () => void;
 };
 
 /**
- * Perfil público do membro da comunidade (Figma `03.04 · Perfil de Ana Paula`, nó `19:21`).
+ * Perfil público do membro da comunidade ou vitrine pública de Sebo Parceiro (Spec 018 / Spec 146).
  */
-export function PublicProfile({ userId, onBack, onOpenChat, onReportListing, onReportUser, onOpenBook }: PublicProfileProps) {
+export function PublicProfile({
+  userId,
+  slug,
+  onBack,
+  onRequireSignIn,
+  onOpenChat,
+  onReportListing,
+  onReportUser,
+  onOpenBook,
+  onOpenProfile,
+  onOpenSebo,
+  onOpenSebos,
+  onCreateListing,
+  onEditProfile,
+}: PublicProfileProps) {
   const guardedBack = useGuardedPress(onBack);
+  const guardedOpenSebos = useGuardedPress(onOpenSebos);
+  const guardedRequireSignIn = useGuardedPress(onRequireSignIn);
   const guardedOpenChat = useGuardedPress(onOpenChat);
   const guardedReportListing = useGuardedPress(onReportListing);
   const guardedReportUser = useGuardedPress(onReportUser);
   const guardedOpenBook = useGuardedPress(onOpenBook);
+  const guardedOpenProfile = useGuardedPress(onOpenProfile);
+  const guardedOpenSebo = useGuardedPress(onOpenSebo);
+  const guardedCreateListing = useGuardedPress(onCreateListing);
+  const guardedEditProfile = useGuardedPress(onEditProfile);
   const wideWeb = useIsWideWeb();
   const isIos = Platform.OS === "ios";
   const opaqueIos = useOpaqueIosSurfaces();
   const iosGlass = isIos && !opaqueIos;
-  const [state, actions] = makePublicProfileViewModel(userId);
+  const lookupTarget = useMemo(() => {
+    if (slug?.trim()) return { slug: slug.trim() };
+    return userId ?? "";
+  }, [slug, userId]);
+  const [state, actions] = makePublicProfileViewModel(lookupTarget);
   const [auth] = makeAuthViewModel();
-  // No próprio perfil não faz sentido conversar consigo nem se denunciar
-  const isOwnProfile = Boolean(auth.user?.id) && auth.user?.id === userId;
-  const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors, wideWeb), [colors, wideWeb]);
-  const [safetyOpen, setSafetyOpen] = useState(false);
-  const [safety, safetyActions] = makeProfileSafetyViewModel(auth.user?.id ?? null, userId);
-  const chat = makeChatWithUser(auth.user?.id ?? null, userId, (requestId) => guardedOpenChat(requestId));
+  const [shareState, shareActions] = makeShareListingViewModel();
   const profile = state.profile;
+  const resolvedUserId = profile?.userId ?? userId ?? "";
+  // No próprio perfil não faz sentido conversar consigo nem se denunciar
+  const isOwnProfile = Boolean(auth.user?.id) && Boolean(resolvedUserId) && auth.user?.id === resolvedUserId;
+  const isSebo = isVerifiedSeboProfile(profile);
+  // Rota /sebo/[slug] mostra só a vitrine e o acervo do sebo; métricas sociais e segurança vivem em /perfil/[userId].
+  const isSeboShowcase = Boolean(slug?.trim()) && isSebo;
+  // Quando o sebo já tem vitrine própria acessível por /sebo/[slug], o perfil foca em reputação, avaliações e segurança.
+  const showOwnerListingsInProfile = !isSebo || !profile?.storeSlug || !onOpenSebo;
+  const { colors } = useTheme();
+  const styles = useMemo(() => createPublicProfileStyles(colors, wideWeb), [colors, wideWeb]);
+  const [safetyOpen, setSafetyOpen] = useState(false);
+  const [safety, safetyActions] = makeProfileSafetyViewModel(auth.user?.id ?? null, resolvedUserId);
+  const chat = makeChatWithUser(auth.user?.id ?? null, resolvedUserId, (requestId) => guardedOpenChat(requestId));
   const scrollViewRef = useRef<ScrollViewInstance>(null);
   const ratingsPosY = useRef<number>(0);
   const scrollToRatings = useCallback(() => {
@@ -80,6 +130,23 @@ export function PublicProfile({ userId, onBack, onOpenChat, onReportListing, onR
   }, []);
   // Só exibe o link quando o valor gravado respeita o padrão do Instagram (regra do domínio).
   const instagramHandle = normalizeInstagramHandle(profile?.socialHandle)?.slice(1) ?? null;
+  const profileCityState = formatRegionalCityState(profile?.storeAddress || profile?.storeBio);
+  const profileCityName = resolveRegionalCityLabel(profile?.storeAddress);
+
+  useEffect(() => {
+    if (!profile || (!slug && !isSebo)) return;
+    updateWebSocialMeta(
+      buildSeboOpenGraph({
+        slug: profile.storeSlug ?? slug,
+        userId: profile.userId,
+        name: profile.name,
+        storeBio: profile.storeBio,
+        storeAddress: profile.storeAddress,
+        photoUrl: profile.photoUrl,
+        socialHandle: profile.socialHandle,
+      }),
+    );
+  }, [profile, slug, isSebo]);
 
   const chatButtonLabel = useMemo(() => {
     if (!profile?.name) return "Conversar";
@@ -94,8 +161,27 @@ export function PublicProfile({ userId, onBack, onOpenChat, onReportListing, onR
     return `Conversar com ${trimmed}`;
   }, [profile?.name]);
 
+  const startChatFlow = useCallback(() => {
+    if (Platform.OS === "ios") triggerHaptic("light");
+    if (!auth.user?.id && onRequireSignIn) {
+      guardedRequireSignIn();
+      return;
+    }
+    void chat.start();
+  }, [auth.user?.id, chat, guardedRequireSignIn, onRequireSignIn]);
+
   return (
-    <ScrollEdgeScreen edges={["top", "bottom", "left", "right"]} style={styles.page} header={<TopAppBar contentMaxWidth={wideWeb ? WEB_MAX_WIDTH : undefined} title="Perfil" onBack={guardedBack} />}>
+    <ScrollEdgeScreen
+      edges={["top", "bottom", "left", "right"]}
+      style={styles.page}
+      header={
+        <TopAppBar
+          contentMaxWidth={wideWeb ? WEB_MAX_WIDTH : undefined}
+          title={slug?.trim() ? "Sebo parceiro" : "Perfil"}
+          onBack={guardedBack}
+        />
+      }
+    >
       {/* 1. Barra Superior M3 Oficial com botão voltar e título padronizado */}
 
       <ScrollEdgeScrollView
@@ -118,153 +204,351 @@ export function PublicProfile({ userId, onBack, onOpenChat, onReportListing, onR
               <Breadcrumb
                 items={[
                   { label: "Início", onPress: guardedBack, accessibilityLabel: "Voltar para o início" },
-                  { label: "Comunidade" },
+                  isSeboShowcase && onOpenSebos
+                    ? { label: "Sebos parceiros", onPress: guardedOpenSebos, accessibilityLabel: "Ver sebos parceiros" }
+                    : { label: isSeboShowcase ? "Sebo parceiro" : "Comunidade" },
                   { label: profile.name, isCurrent: true },
                 ]}
                 style={styles.breadcrumb}
               />
             ) : null}
-            {/* 2. Identidade (Avatar 112px + Moldura Ipê + Nome em Serifa + Badges) */}
-            <View style={styles.identitySection}>
-              <View style={[styles.avatarWrapper, isIos && styles.iosAvatarShadow]}>
-                <Avatar name={profile.name} photoUrl={profile.photoUrl} size={112} />
-              </View>
-              <Text accessibilityRole="header" style={styles.name}>{profile.name}</Text>
-              {isOwnProfile ? (
-                <View style={styles.ownProfilePill}>
-                  <AppIcon name="info" size={14} color={colors.nature.foliageDeep} />
-                  <Text style={styles.ownProfilePillText}>Seu perfil público · visível em Piripiri</Text>
-                </View>
-              ) : null}
-              <View style={styles.identityBadgesRow}>
-                <View style={styles.locationBadge}>
-                  <AppIcon name="place" size={13} color={colors.nature.foliage} />
-                  <Text style={styles.locationBadgeText}>Piripiri, PI</Text>
-                </View>
-                {instagramHandle ? (
-                  <Pressable
-                    accessibilityRole="link"
-                    accessibilityLabel={`Abrir Instagram @${instagramHandle}`}
-                    accessibilityHint="Abre o Instagram desta pessoa no aplicativo ou navegador"
-                    hitSlop={8}
-                    onPress={() => void Linking.openURL(`https://instagram.com/${instagramHandle}`).catch(() => {})}
-                    style={({ pressed }) => [styles.socialBadge, pressed && { opacity: 0.6 }]}
-                  >
-                    <Text style={styles.socialHandle}>{`@${instagramHandle}`}</Text>
-                    <AppIcon name="chevronRight" size={12} color={colors.nature.foliage} />
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
+            {isSeboShowcase ? (
+              <>
+                <View style={styles.storeHeroCard} testID="sebo-showcase-header">
+                  <View style={styles.storeIdentityRow}>
+                    <View style={[styles.storeAvatarWrapper, isIos && styles.iosAvatarShadow]}>
+                      <Avatar name={profile.name} photoUrl={profile.photoUrl} size={wideWeb ? 80 : 64} />
+                    </View>
+                    <View style={styles.storeIdentityMeta}>
+                      <Text accessibilityRole="header" aria-level={1} style={styles.storeName}>
+                        {profile.name}
+                      </Text>
+                      <View style={styles.storeBadgesRow}>
+                        <SeboPartnerBadge />
+                        {!profile.storeAddress?.trim() ? (
+                          <View style={styles.storeCityInline}>
+                            <AppIcon name="place" size={13} color={colors.nature.foliageDeep} />
+                            <Text style={styles.storeCityText}>{profileCityState}</Text>
+                          </View>
+                        ) : null}
+                        {instagramHandle ? (
+                          <Pressable
+                            accessibilityRole="link"
+                            accessibilityLabel={`Abrir Instagram @${instagramHandle}`}
+                            accessibilityHint="Abre o Instagram deste sebo no aplicativo ou navegador"
+                            hitSlop={8}
+                            onPress={() => {
+                              if (isIos) triggerHaptic("light");
+                              void Linking.openURL(`https://instagram.com/${instagramHandle}`).catch(() => {});
+                            }}
+                            style={withPress(styles.socialBadge)}
+                          >
+                            <Text style={styles.socialHandle}>{`@${instagramHandle}`}</Text>
+                            <AppIcon name="chevronRight" size={14} color={colors.action} />
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    </View>
+                  </View>
 
-            {/* 3. Métricas Compactas: Avaliação + Negociações lado a lado e Data de entrada em faixa única */}
-            <View style={styles.statsRow}>
-              <View style={styles.metricsPair}>
-                {profile.ratingCount > 0 ? (
+                  <SeboStorefrontInfo profile={profile} wideWeb={wideWeb} />
+
+                  <View style={styles.storeActionsRow} testID="sebo-showcase-actions">
+                    {!isOwnProfile ? (
+                      <View style={styles.storePrimaryAction}>
+                        <FilledButton
+                          label={wideWeb ? chatButtonLabel : "Conversar"}
+                          accessibilityLabel={`Conversar com ${profile.name}`}
+                          accessibilityHint="Abre ou inicia uma conversa sobre os livros deste sebo"
+                          backgroundColor={colors.cover.wine}
+                          textColor={colors.cover.text}
+                          loading={chat.busy}
+                          onPress={startChatFlow}
+                        />
+                      </View>
+                    ) : null}
+                    <SeboStorefrontActions
+                      profile={profile}
+                      resolvedUserId={resolvedUserId}
+                      wideWeb={wideWeb}
+                      isOwnProfile={isOwnProfile}
+                      linkCopied={shareState.linkCopied}
+                      shareError={shareState.error}
+                      manualShareLink={shareState.manualShareLink}
+                      onShareWhatsApp={
+                        shareActions.shareSeboToWhatsApp
+                          ? () =>
+                              void shareActions.shareSeboToWhatsApp?.({
+                                userId: resolvedUserId,
+                                slug: profile.storeSlug,
+                                name: profile.name,
+                                storeAddress: profile.storeAddress,
+                              })
+                          : undefined
+                      }
+                      onCopyLink={
+                        shareActions.copySeboLink
+                          ? () =>
+                              void shareActions.copySeboLink?.({
+                                userId: resolvedUserId,
+                                slug: profile.storeSlug,
+                              })
+                          : undefined
+                      }
+                      onOpenProfile={onOpenProfile ? () => guardedOpenProfile(resolvedUserId) : undefined}
+                      onCreateListing={onCreateListing ? guardedCreateListing : undefined}
+                      onEditProfile={onEditProfile ? guardedEditProfile : undefined}
+                    />
+                  </View>
+
+                  {chat.notice ? (
+                    <Text accessibilityRole="alert" style={styles.feedbackText}>
+                      {chat.notice}
+                    </Text>
+                  ) : null}
+                </View>
+
+                <OwnerListings
+                  ownerId={resolvedUserId}
+                  ownerName={profile.name}
+                  onOpenBook={guardedOpenBook}
+                  wideWeb={wideWeb}
+                  isSebo
+                  isOwnProfile={isOwnProfile}
+                  onCreateListing={onCreateListing ? guardedCreateListing : undefined}
+                  onConsultStock={!isOwnProfile ? startChatFlow : undefined}
+                />
+              </>
+            ) : (
+              (() => {
+                const identityHeaderBlock = (
+                  <View style={styles.identitySection}>
+                    <View style={[styles.avatarWrapper, isSebo && styles.avatarWrapperSebo, isIos && styles.iosAvatarShadow]}>
+                      <Avatar name={profile.name} photoUrl={profile.photoUrl} size={wideWeb ? 104 : 96} />
+                    </View>
+                    <Text accessibilityRole="header" aria-level={1} style={styles.name}>{profile.name}</Text>
+                    {isOwnProfile ? (
+                      <View style={styles.ownProfileNote}>
+                        <AppIcon name="info" size={13} color={colors.nature.foliageDeep} />
+                        <Text style={styles.ownProfileNoteText}>{`Seu perfil público · visível em ${profileCityName}`}</Text>
+                      </View>
+                    ) : null}
+                    <View style={styles.identityBadgesRow}>
+                      {isSebo ? <SeboPartnerBadge /> : null}
+                      <View style={styles.locationInline}>
+                        <AppIcon name="place" size={14} color={colors.nature.foliageDeep} />
+                        <Text style={styles.locationInlineText}>{profileCityState}</Text>
+                      </View>
+                      {instagramHandle ? (
+                        <Pressable
+                          accessibilityRole="link"
+                          accessibilityLabel={`Abrir Instagram @${instagramHandle}`}
+                          accessibilityHint="Abre o Instagram desta pessoa no aplicativo ou navegador"
+                          hitSlop={8}
+                          onPress={() => void Linking.openURL(`https://instagram.com/${instagramHandle}`).catch(() => {})}
+                          style={withPress(styles.socialBadge)}
+                        >
+                          <Text style={styles.socialHandle}>{`@${instagramHandle}`}</Text>
+                          <AppIcon name="chevronRight" size={14} color={colors.action} />
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  </View>
+                );
+
+                const seboShortcutBlock = isSebo && profile.storeSlug && onOpenSebo ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Avaliação média ${profile.averageRating?.toFixed(1)}. Ver avaliações da comunidade`}
-                    accessibilityHint="Rola a tela até as avaliações recebidas por esta pessoa"
-                    onPress={scrollToRatings}
-                    style={withPress(styles.metricCard)}
+                    accessibilityLabel={`Abrir vitrine do sebo ${profile.name}`}
+                    accessibilityHint="Abre o catálogo completo desta livraria parceira"
+                    onPress={() => {
+                      if (isIos) triggerHaptic("light");
+                      guardedOpenSebo(profile.storeSlug ?? "");
+                    }}
+                    style={withPress(styles.seboShortcutCard)}
                   >
-                    <View style={styles.metricTopRow}>
-                      <View style={[styles.cardLeadingBox, styles.cardLeadingBoxRating]}>
-                        <View style={styles.ratingNumberRow}>
-                          <Text style={[styles.statLargeValue, styles.statValueRating]}>
-                            {profile.averageRating?.toFixed(1)}
+                    <View style={styles.seboShortcutIconBox}>
+                      <AppIcon name="shelf" size={18} color={colors.cover.text} />
+                    </View>
+                    <View style={styles.seboShortcutTextCol}>
+                      <Text style={styles.seboShortcutTitle}>Ver vitrine do sebo</Text>
+                      <Text numberOfLines={1} style={styles.seboShortcutSubtitle}>
+                        Confira todo o acervo disponível
+                      </Text>
+                    </View>
+                    <AppIcon name="chevronRight" size={18} color={colors.m3.onSurfaceVariant} />
+                  </Pressable>
+                ) : null;
+
+                const statsBlock = (
+                  <View style={styles.statsRow}>
+                    <View style={styles.metricsPair}>
+                      {profile.ratingCount > 0 ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Avaliação média ${profile.averageRating?.toFixed(1)}. Ver avaliações da comunidade`}
+                          accessibilityHint="Rola a tela até as avaliações recebidas por esta pessoa"
+                          onPress={scrollToRatings}
+                          style={withPress(styles.metricCard)}
+                        >
+                          <View style={styles.metricTopRow}>
+                            <View style={[styles.cardLeadingBox, styles.cardLeadingBoxRating]}>
+                              <View style={styles.ratingNumberRow}>
+                                <Text style={[styles.statLargeValue, styles.statValueRating]}>
+                                  {profile.averageRating?.toFixed(1)}
+                                </Text>
+                                <AppIcon name="star" size={12} color={colors.highlight} />
+                              </View>
+                            </View>
+                            <AppIcon name="chevronDown" size={16} color={colors.m3.onSurfaceVariant} />
+                          </View>
+                          <Text style={styles.metricTitle}>
+                            {`Avaliação média (${profile.ratingCount} ${profile.ratingCount > 1 ? "avaliações" : "avaliação"})`}
                           </Text>
-                          <AppIcon name="star" size={12} color={colors.highlight} />
+                        </Pressable>
+                      ) : (
+                        <View style={styles.metricCard}>
+                          <View style={[styles.cardLeadingBox, styles.cardLeadingBoxRating]}>
+                            <AppIcon name="star" size={20} color={colors.ipe.bloomDeep} />
+                          </View>
+                          <Text style={styles.metricTitle}>Sem avaliações ainda</Text>
+                        </View>
+                      )}
+
+                      <View style={styles.metricCard}>
+                        <View style={[styles.cardLeadingBox, styles.cardLeadingBoxTrades]}>
+                          <Text style={[styles.statLargeValue, styles.statValueTrades]}>
+                            {profile.completedNegotiations}
+                          </Text>
+                        </View>
+                        <Text style={styles.metricTitle}>
+                          {profile.completedNegotiations === 1 ? "Negociação concluída" : "Negociações concluídas"}
+                        </Text>
+                      </View>
+                    </View>
+
+                    {wideWeb ? (
+                      <View style={[styles.metricCard, styles.joinedCardWide]}>
+                        <View style={[styles.cardLeadingBox, styles.cardLeadingBoxCalendar]}>
+                          <AppIcon name="calendar" size={18} color={colors.book.leather} />
+                        </View>
+                        <Text style={styles.metricTitle}>
+                          {`Na comunidade desde ${formatJoinedAt(profile.joinedAt)}`}
+                        </Text>
+                      </View>
+                    ) : (
+                      <View style={styles.joinedStrip}>
+                        <AppIcon name="calendar" size={16} color={colors.book.leather} />
+                        <Text style={styles.joinedStripText}>
+                          {`Na comunidade desde ${formatJoinedAt(profile.joinedAt)}`}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                );
+
+                const profileActionsBlock = !isOwnProfile ? (
+                  <View style={styles.actionsWrapper}>
+                    <View style={styles.actionsSection}>
+                      <FilledButton
+                        label={chatButtonLabel}
+                        accessibilityLabel={`Conversar com ${profile.name}`}
+                        accessibilityHint="Abre ou inicia uma conversa sobre os livros deste perfil"
+                        backgroundColor={isSebo ? colors.cover.wine : undefined}
+                        textColor={isSebo ? colors.cover.text : undefined}
+                        loading={chat.busy}
+                        onPress={startChatFlow}
+                      />
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Denunciar ou bloquear"
+                        accessibilityHint="Abre as opções de denúncia ou bloqueio deste perfil"
+                        onPress={() => {
+                          if (isIos) triggerHaptic("light");
+                          if (!auth.user?.id && onRequireSignIn) {
+                            guardedRequireSignIn();
+                            return;
+                          }
+                          setSafetyOpen(true);
+                        }}
+                        style={withPress([
+                          styles.safetyButton,
+                          isIos && (iosGlass ? styles.iosSafetyGlass : styles.iosSafetyOpaque),
+                        ])}
+                      >
+                        {iosGlass ? <IosGlassBackdrop isInteractive style={{ borderRadius: tokens.radius.full }} /> : null}
+                        <AppIcon name="flag" size={18} color={colors.error} />
+                        <Text style={styles.safetyButtonText}>Denunciar ou bloquear</Text>
+                      </Pressable>
+                    </View>
+
+                    {chat.notice ? (
+                      <Text accessibilityRole="alert" style={styles.feedbackText}>
+                        {chat.notice}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null;
+
+                if (wideWeb) {
+                  return (
+                    <View style={styles.profileWideColumns} testID="profile-wide-columns">
+                      <View style={styles.profileWideLeft} testID="profile-wide-left">
+                        <View style={styles.heroCard}>
+                          {identityHeaderBlock}
+                          {seboShortcutBlock}
+                          {profileActionsBlock}
                         </View>
                       </View>
-                      <AppIcon name="chevronDown" size={16} color={colors.secondaryText} />
+                      <View style={styles.profileWideRight} testID="profile-wide-right">
+                        {statsBlock}
+                        {showOwnerListingsInProfile ? (
+                          <OwnerListings
+                            ownerId={resolvedUserId}
+                            ownerName={profile.name}
+                            onOpenBook={guardedOpenBook}
+                            wideWeb={wideWeb}
+                            isSebo={isSebo}
+                            isOwnProfile={isOwnProfile}
+                            onCreateListing={onCreateListing ? guardedCreateListing : undefined}
+                          />
+                        ) : null}
+                        <View onLayout={(e) => { ratingsPosY.current = e.nativeEvent.layout.y; }}>
+                          <UserRatingsPanel userId={resolvedUserId} wideWeb={wideWeb} />
+                        </View>
+                      </View>
                     </View>
-                    <Text style={styles.metricTitle}>
-                      {`Avaliação média (${profile.ratingCount} ${profile.ratingCount > 1 ? "avaliações" : "avaliação"})`}
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <View style={styles.metricCard}>
-                    <View style={[styles.cardLeadingBox, styles.cardLeadingBoxRating]}>
-                      <AppIcon name="star" size={20} color={colors.ipe.bloomDeep} />
+                  );
+                }
+
+                return (
+                  <>
+                    <View style={styles.heroCard}>
+                      {identityHeaderBlock}
+                      {seboShortcutBlock}
+                      {statsBlock}
+                      {profileActionsBlock}
                     </View>
-                    <Text style={styles.metricTitle}>Sem avaliações ainda</Text>
-                  </View>
-                )}
 
-                <View style={styles.metricCard}>
-                  <View style={[styles.cardLeadingBox, styles.cardLeadingBoxTrades]}>
-                    <Text style={[styles.statLargeValue, styles.statValueTrades]}>
-                      {profile.completedNegotiations}
-                    </Text>
-                  </View>
-                  <Text style={styles.metricTitle}>
-                    {profile.completedNegotiations === 1 ? "Negociação concluída" : "Negociações concluídas"}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.joinedStrip}>
-                <AppIcon name="calendar" size={16} color={colors.book.leather} />
-                <Text style={styles.joinedStripText}>
-                  {`Na comunidade desde ${formatJoinedAt(profile.joinedAt)}`}
-                </Text>
-              </View>
-            </View>
-
-            {/* 4. Ações Principais com Hierarquia M3 e Contraste Acessível */}
-            {!isOwnProfile ? (
-              <View style={styles.actionsSection}>
-                <FilledButton
-                  label={chatButtonLabel}
-                  accessibilityLabel={`Conversar com ${profile.name}`}
-                  loading={chat.busy}
-                  onPress={() => {
-                    if (Platform.OS === "ios") triggerHaptic("light");
-                    void chat.start();
-                  }}
-                />
-                {chat.notice ? (
-                  <Text accessibilityRole="alert" style={styles.cardSubtitle}>
-                    {chat.notice}
-                  </Text>
-                ) : null}
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Denunciar ou bloquear"
-                  onPress={() => {
-                    if (isIos) triggerHaptic("light");
-                    setSafetyOpen(true);
-                  }}
-                  style={withPress([
-                    styles.safetyButton,
-                    isIos && (iosGlass ? styles.iosSafetyGlass : styles.iosSafetyOpaque),
-                  ])}
-                >
-                  {iosGlass ? <IosGlassBackdrop isInteractive style={{ borderRadius: tokens.radius.full }} /> : null}
-                  <AppIcon name="flag" size={18} color={colors.error} />
-                  <Text style={styles.safetyButtonText}>Denunciar ou bloquear</Text>
-                </Pressable>
-              </View>
-            ) : null}
-
-            {wideWeb ? (
-              <View style={styles.wideBelow}>
-                <View style={styles.wideBelowMain}>
-                  <OwnerListings ownerId={userId} ownerName={profile.name} onOpenBook={guardedOpenBook} wideWeb={wideWeb} />
-                </View>
-                <View onLayout={(e) => { ratingsPosY.current = e.nativeEvent.layout.y; }}>
-                  <UserRatingsPanel userId={userId} wideWeb={wideWeb} />
-                </View>
-              </View>
-            ) : (
-              <View style={styles.mobileBelow}>
-                <OwnerListings ownerId={userId} ownerName={profile.name} onOpenBook={guardedOpenBook} wideWeb={wideWeb} />
-                <View onLayout={(e) => { ratingsPosY.current = e.nativeEvent.layout.y; }}>
-                  <UserRatingsPanel userId={userId} wideWeb={wideWeb} />
-                </View>
-              </View>
+                    <View style={styles.mobileBelow}>
+                      {showOwnerListingsInProfile ? (
+                        <OwnerListings
+                          ownerId={resolvedUserId}
+                          ownerName={profile.name}
+                          onOpenBook={guardedOpenBook}
+                          wideWeb={wideWeb}
+                          isSebo={isSebo}
+                          isOwnProfile={isOwnProfile}
+                          onCreateListing={onCreateListing ? guardedCreateListing : undefined}
+                        />
+                      ) : null}
+                      <View onLayout={(e) => { ratingsPosY.current = e.nativeEvent.layout.y; }}>
+                        <UserRatingsPanel userId={resolvedUserId} wideWeb={wideWeb} />
+                      </View>
+                    </View>
+                  </>
+                );
+              })()
             )}
           </View>
         ) : null}
@@ -279,7 +563,7 @@ export function PublicProfile({ userId, onBack, onOpenChat, onReportListing, onR
           error={safety.error}
           onLoadListings={() => void safetyActions.loadListings()}
           onReportListing={(listingId) => guardedReportListing(listingId)}
-          onReportUser={() => guardedReportUser(userId, profile.name)}
+          onReportUser={() => guardedReportUser(resolvedUserId, profile.name)}
           onConfirmBlock={() => {
             void safetyActions.block().then((ok) => {
               if (ok) {
@@ -299,321 +583,3 @@ export function PublicProfile({ userId, onBack, onOpenChat, onReportListing, onR
 }
 
 export default PublicProfile;
-
-function createStyles(colors: ColorPalette, wideWeb: boolean) {
-  return StyleSheet.create({
-    page: { flex: 1, minHeight: 0, backgroundColor: colors.background },
-    scrollContent: {
-      paddingHorizontal: wideWeb ? WEB_GUTTER : tokens.spacing[16],
-      paddingTop: tokens.spacing[8],
-      paddingBottom: tokens.spacing[32],
-      width: "100%",
-      maxWidth: wideWeb ? WEB_MAX_WIDTH : 640,
-      alignSelf: "center",
-    },
-    status: {
-      alignItems: "center",
-      gap: tokens.spacing[16],
-      paddingTop: tokens.spacing[48],
-    },
-    errorText: {
-      ...tokens.typography.bodyMedium,
-      color: colors.error,
-      textAlign: "center",
-    },
-    retryButton: {
-      paddingVertical: tokens.spacing[8],
-      paddingHorizontal: tokens.spacing[24],
-      borderRadius: tokens.radius.full,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.m3.outlineVariant,
-      minHeight: tokens.accessibility.touchTarget,
-      justifyContent: "center",
-    },
-    retryText: {
-      ...tokens.typography.bodyMedium,
-      color: colors.action,
-      fontWeight: tokens.fontWeight.bold,
-    },
-    container: {
-      gap: tokens.spacing[12],
-    },
-    breadcrumb: {
-      marginBottom: tokens.spacing[4],
-    },
-    wideBelow: { flexDirection: "row", alignItems: "flex-start", gap: tokens.spacing[24] },
-    wideBelowMain: { flex: 1 },
-    mobileBelow: {
-      gap: tokens.spacing[16],
-      marginTop: tokens.spacing[4],
-    },
-    identitySection: {
-      alignItems: "center",
-      gap: tokens.spacing[6],
-      paddingVertical: tokens.spacing[6],
-    },
-    avatarWrapper: {
-      padding: 4,
-      borderRadius: tokens.radius.full,
-      backgroundColor: colors.ipe.petalSoft,
-      borderWidth: 2.5,
-      borderColor: colors.ipe.bloom,
-    },
-    iosAvatarShadow: {
-      shadowColor: colors.m3.shadow,
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.14,
-      shadowRadius: 14,
-    },
-    name: {
-      ...tokens.typography.brandTitle,
-      color: colors.text,
-      textAlign: "center",
-      paddingHorizontal: tokens.spacing[8],
-      fontSize: 26,
-      lineHeight: 32,
-    },
-    subtitle: {
-      ...tokens.typography.bodyMedium,
-      color: colors.secondaryText,
-      textAlign: "center",
-    },
-    identityBadgesRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: tokens.spacing[8],
-      marginTop: tokens.spacing[4],
-      flexWrap: "wrap",
-      justifyContent: "center",
-    },
-    locationBadge: {
-      flexDirection: "row",
-      alignItems: "center",
-      minHeight: Platform.OS === "ios" ? 38 : undefined,
-      gap: tokens.spacing[4],
-      paddingHorizontal: tokens.spacing[12],
-      paddingVertical: tokens.spacing[4],
-      borderRadius: tokens.radius.full,
-      backgroundColor: colors.nature.sprout,
-      borderWidth: 1,
-      borderColor: `${colors.nature.foliage}30`,
-    },
-    locationBadgeText: {
-      ...tokens.typography.footnote,
-      fontFamily: fontFamily.medium,
-      color: colors.nature.foliageDeep,
-    },
-    socialBadge: {
-      flexDirection: "row",
-      alignItems: "center",
-      minHeight: Platform.OS === "ios" ? 38 : undefined,
-      gap: tokens.spacing[4],
-      paddingHorizontal: tokens.spacing[12],
-      paddingVertical: tokens.spacing[4],
-      borderRadius: tokens.radius.full,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.book.paperEdge,
-    },
-    socialHandle: {
-      ...tokens.typography.footnote,
-      fontFamily: fontFamily.semiBold,
-      color: colors.action,
-    },
-    statsRow: wideWeb ? { flexDirection: "row", alignItems: "stretch", gap: tokens.spacing[12] } : { gap: tokens.spacing[8] },
-    metricsPair: {
-      flex: wideWeb ? 2 : undefined,
-      flexDirection: "row",
-      gap: tokens.spacing[10],
-    },
-    metricCard: {
-      flex: 1,
-      backgroundColor: colors.surface,
-      borderRadius: tokens.radius.card,
-      borderWidth: 1,
-      borderColor: colors.book.paperEdge,
-      ...iosNeutralCardStyle(colors),
-      padding: tokens.spacing[12],
-      gap: tokens.spacing[8],
-      justifyContent: "space-between",
-      elevation: 1,
-      shadowColor: colors.m3.shadow,
-      shadowOpacity: 0.04,
-      shadowRadius: 3,
-      shadowOffset: { width: 0, height: 1 },
-    },
-    metricTopRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    metricTitle: {
-      ...tokens.typography.labelLarge,
-      fontFamily: fontFamily.semiBold,
-      color: colors.text,
-      lineHeight: 18,
-    },
-    joinedStrip: {
-      flex: wideWeb ? 1 : undefined,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: tokens.spacing[8],
-      backgroundColor: colors.surface,
-      borderRadius: tokens.radius.card,
-      borderWidth: 1,
-      borderColor: colors.book.paperEdge,
-      ...iosNeutralCardStyle(colors),
-      paddingHorizontal: tokens.spacing[12],
-      paddingVertical: tokens.spacing[10],
-    },
-    joinedStripText: {
-      ...tokens.typography.footnote,
-      fontFamily: fontFamily.medium,
-      color: colors.secondaryText,
-      flexShrink: 1,
-    },
-    ownProfilePill: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: tokens.spacing[6],
-      backgroundColor: colors.nature.sprout,
-      borderRadius: tokens.radius.full,
-      paddingHorizontal: tokens.spacing[10],
-      paddingVertical: tokens.spacing[4],
-    },
-    ownProfilePillText: {
-      ...tokens.typography.footnote,
-      fontFamily: fontFamily.medium,
-      color: colors.nature.foliageDeep,
-    },
-    cardLeadingBox: {
-      alignSelf: "flex-start",
-      minWidth: 44,
-      height: 36,
-      paddingHorizontal: tokens.spacing[8],
-      borderRadius: tokens.radius.medium,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    cardLeadingBoxRating: {
-      minWidth: 54,
-      backgroundColor: colors.ipe.container,
-      borderWidth: 1,
-      borderColor: colors.ipe.bloom,
-    },
-    cardLeadingBoxTrades: {
-      backgroundColor: colors.nature.sprout,
-      borderWidth: 1,
-      borderColor: `${colors.nature.foliage}30`,
-    },
-    cardLeadingBoxCalendar: {
-      backgroundColor: colors.book.pageCard,
-      borderWidth: 1,
-      borderColor: colors.book.paperEdge,
-    },
-    ratingNumberRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 3,
-    },
-    statLargeValue: {
-      fontSize: 20,
-      lineHeight: 24,
-      fontFamily: fontFamily.semiBold,
-      fontWeight: tokens.fontWeight.bold,
-      color: colors.text,
-      textAlign: "center",
-    },
-    statValueRating: {
-      fontSize: 15,
-      lineHeight: 18,
-      color: colors.ipe.onContainer,
-    },
-    statValueTrades: {
-      color: colors.nature.foliageDeep,
-    },
-    cardHeaderTextCol: {
-      flex: 1,
-      gap: 2,
-    },
-    cardTitle: {
-      ...tokens.typography.bodyLarge,
-      fontFamily: fontFamily.semiBold,
-      color: colors.text,
-    },
-    cardSubtitle: {
-      ...tokens.typography.footnote,
-      color: colors.secondaryText,
-      lineHeight: 18,
-    },
-    ownProfileNoticeCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: tokens.spacing[10],
-      padding: tokens.spacing[12],
-      borderRadius: tokens.radius.card,
-      backgroundColor: colors.nature.sprout,
-      borderWidth: 1,
-      borderColor: `${colors.nature.foliage}30`,
-      marginTop: tokens.spacing[4],
-    },
-    ownProfileNoticeIcon: {
-      width: 32,
-      height: 32,
-      borderRadius: tokens.radius.full,
-      backgroundColor: colors.surface,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    ownProfileNoticeText: {
-      flex: 1,
-      gap: 2,
-    },
-    ownProfileNoticeTitle: {
-      ...tokens.typography.labelLarge,
-      fontFamily: fontFamily.semiBold,
-      color: colors.nature.foliageDeep,
-    },
-    ownProfileNoticeSubtitle: {
-      ...tokens.typography.footnote,
-      color: colors.nature.foliageDeep,
-      lineHeight: 16,
-    },
-    // Web larga: botões lado a lado com largura do conteúdo, centralizados.
-    actionsSection: {
-      ...(wideWeb ? { flexDirection: "row", justifyContent: "center", alignItems: "center", flexWrap: "wrap" } : null),
-      gap: tokens.spacing[12],
-      paddingTop: tokens.spacing[12],
-    },
-    safetyButton: {
-      minHeight: 52,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: tokens.spacing[8],
-      borderRadius: tokens.radius.full,
-      borderWidth: 1,
-      borderColor: colors.book.paperEdge,
-      backgroundColor: "transparent",
-      paddingHorizontal: tokens.spacing[24],
-    },
-    iosSafetyGlass: {
-      borderColor: "transparent",
-      borderCurve: "continuous",
-      overflow: "hidden",
-    },
-    iosSafetyOpaque: {
-      backgroundColor: colors.m3.surfaceContainer,
-      borderColor: colors.m3.outlineVariant,
-      borderCurve: "continuous",
-    },
-    safetyButtonText: {
-      ...tokens.typography.labelLarge,
-      color: colors.error,
-      fontWeight: tokens.fontWeight.semiBold,
-    },
-  });
-}

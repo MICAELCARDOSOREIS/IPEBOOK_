@@ -28,7 +28,7 @@ export function UserRatingsPanel({ userId, wideWeb = false }: { userId: string; 
     <View style={styles.panel} testID="user-ratings-panel">
       <View style={styles.headerRow}>
         <AppIcon name="star" size={18} color={colors.highlight} />
-        <Text accessibilityRole="header" style={styles.title}>Avaliações</Text>
+        <Text accessibilityRole="header" aria-level={2} style={styles.title}>Avaliações</Text>
         <View style={styles.badgeCount}>
           <Text style={styles.badgeCountText}>{state.ratings.length}</Text>
         </View>
@@ -62,7 +62,7 @@ function createStyles(colors: ColorPalette, wideWeb: boolean) {
   return StyleSheet.create({
     panel: {
       width: "100%",
-      maxWidth: wideWeb ? 380 : "100%",
+      maxWidth: wideWeb ? undefined : "100%",
       flexShrink: 0,
       gap: tokens.spacing[12],
       padding: tokens.spacing[16],

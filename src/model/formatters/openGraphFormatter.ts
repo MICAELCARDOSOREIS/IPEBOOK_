@@ -1,3 +1,5 @@
+import { formatRegionalCityState, resolveRegionalCityLabel } from "@/model/entities/location";
+
 function formatPriceBrl(value: number): string {
   const [integer, cents] = Math.abs(value).toFixed(2).split(".");
   const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -83,6 +85,51 @@ export function buildBookOpenGraph(book: OpenGraphBookInput): OpenGraphMetadata 
     image: validPhoto,
     url: `https://ipebook.app/livro/${book.id}`,
     type: "book",
+    siteName: DEFAULT_SITE_NAME,
+  };
+}
+
+export type OpenGraphSeboInput = {
+  slug?: string | null;
+  userId: string;
+  name: string;
+  storeBio?: string | null;
+  storeAddress?: string | null;
+  photoUrl?: string | null;
+  socialHandle?: string | null;
+};
+
+/**
+ * Constrói os metadados de Open Graph para a vitrine pública de um sebo parceiro (Spec 146).
+ */
+export function buildSeboOpenGraph(sebo: OpenGraphSeboInput): OpenGraphMetadata {
+  const cleanName = sebo.name.trim() || "Sebo Parceiro";
+  const cityLabel = resolveRegionalCityLabel(sebo.storeAddress);
+  const pageTitle = `${cleanName} — Sebo Parceiro em ${cityLabel} | IpêBook`;
+  const addressPart = sebo.storeAddress?.trim()
+    ? `📍 ${sebo.storeAddress.trim()}. `
+    : `📍 ${formatRegionalCityState(sebo.storeAddress)}. `;
+  const bioPart = sebo.storeBio?.trim()
+    ? sebo.storeBio.trim()
+    : "Confira o acervo atualizado para compra, troca e doação de livros no IpêBook.";
+  const description = `${addressPart}${bioPart}`;
+
+  const validPhoto =
+    sebo.photoUrl && /^https:\/\//i.test(sebo.photoUrl)
+      ? sebo.photoUrl
+      : DEFAULT_OG_IMAGE;
+
+  const cleanSlug = sebo.slug?.trim().toLowerCase();
+  const url = cleanSlug
+    ? `https://ipebook.app/sebo/${encodeURIComponent(cleanSlug)}`
+    : `https://ipebook.app/perfil/${encodeURIComponent(sebo.userId)}`;
+
+  return {
+    title: pageTitle,
+    description,
+    image: validPhoto,
+    url,
+    type: "website",
     siteName: DEFAULT_SITE_NAME,
   };
 }

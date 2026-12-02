@@ -53,6 +53,8 @@ export function WebHeader({
   const compact = width < 1280;
   const [searchTerm, setSearchTerm] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
+  const photoError = Boolean(photoUrl) && failedPhotoUrl === photoUrl;
   const guardedNavigate = useGuardedPress(onNavigate);
   const submitSearch = () => {
     const term = searchTerm.trim();
@@ -145,8 +147,15 @@ export function WebHeader({
         ) : null}
 
         <Pressable accessibilityRole="button" accessibilityLabel="Meu perfil" onPress={() => guardedNavigate("profile")} style={withPress(styles.avatar)}>
-          {photoUrl ? (
-            <Image source={{ uri: photoUrl }} accessibilityElementsHidden style={styles.avatarPhoto} />
+          {photoUrl && !photoError ? (
+            <Image
+              testID="web-header-avatar-photo"
+              source={{ uri: photoUrl }}
+              resizeMode="cover"
+              onError={() => setFailedPhotoUrl(photoUrl)}
+              accessibilityElementsHidden
+              style={styles.avatarPhoto}
+            />
           ) : initials ? (
             <Text style={styles.avatarText}>{initials}</Text>
           ) : (
@@ -279,6 +288,7 @@ function createStyles(colors: ColorPalette) {
       backgroundColor: colors.ipe.petalSoft,
       borderWidth: 1.5,
       borderColor: colors.ipe.bloom,
+      overflow: "hidden",
       ...webPointer,
     },
     avatarText: { ...tokens.typography.labelLarge, color: colors.brandBrown, fontWeight: tokens.fontWeight.bold },

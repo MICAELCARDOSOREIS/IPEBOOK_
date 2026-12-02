@@ -23,7 +23,35 @@ const MIME_TYPES = {
 
 const CHROME_STARTUP_TIMEOUT_MS = 60_000;
 
-function resolveStaticFile(distDir, pathname) {
+function loadCloudflareRedirects(distDir) {
+  const redirectsPath = join(distDir, "_redirects");
+  if (!existsSync(redirectsPath)) return [];
+  return readFileSync(redirectsPath, "utf8")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#"))
+    .map((line) => line.split(/\s+/))
+    .filter((parts) => parts.length >= 2)
+    .map(([source, target, statusToken]) => ({
+      source,
+      target,
+      status: Number(statusToken ?? "301"),
+    }));
+}
+
+function matchRedirectPattern(sourcePattern, requestPath) {
+  const regexSource = sourcePattern
+    .split("/")
+    .map((segment) => {
+      if (segment === "*") return ".*";
+      if (segment.startsWith(":")) return "[^/]+";
+      return segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    })
+    .join("/");
+  return new RegExp(`^${regexSource}$`).test(requestPath);
+}
+
+function resolveStaticFile(distDir, pathname, redirects = []) {
   const cleanPath = decodeURIComponent(pathname.split("?")[0]).replace(/^\/+/, "");
   const candidates = [];
 
@@ -43,6 +71,19 @@ function resolveStaticFile(distDir, pathname) {
     }
   }
 
+  // Replica rewrites 200 do Cloudflare Pages (`public/_redirects`) para rotas dinâmicas sem hidratar o `/` em rotas como `/sebo/[slug]`.
+  const normalizedPath = `/${cleanPath}`;
+  for (const rule of redirects) {
+    if (rule.status !== 200) continue;
+    if (!matchRedirectPattern(rule.source, normalizedPath)) continue;
+    const cleanTarget = rule.target.replace(/^\/+/, "");
+    for (const targetCandidate of [join(distDir, `${cleanTarget}.html`), join(distDir, cleanTarget, "index.html")]) {
+      if (existsSync(targetCandidate) && statSync(targetCandidate).isFile()) {
+        return { filePath: targetCandidate, status: 200 };
+      }
+    }
+  }
+
   const fallback = join(distDir, "index.html");
   if (existsSync(fallback)) {
     return { filePath: fallback, status: 200 };
@@ -51,9 +92,10 @@ function resolveStaticFile(distDir, pathname) {
 }
 
 export async function startStaticServer(distDir) {
+  const redirects = loadCloudflareRedirects(distDir);
   const server = createServer((req, res) => {
     const reqUrl = req.url ?? "/";
-    const { filePath, status } = resolveStaticFile(distDir, reqUrl);
+    const { filePath, status } = resolveStaticFile(distDir, reqUrl, redirects);
     if (!filePath) {
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
       res.end("Not Found");

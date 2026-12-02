@@ -52,6 +52,14 @@ describe("Boas-vindas na web larga: página que apresenta o app (Spec 092)", () 
     await act(async () => { fireEvent.press(screen.getByText("Explorar livros")); });
     expect(onExplore).toHaveBeenCalledTimes(1);
   });
+
+  it("usa role banner no topo largo para evitar <h1> contendo <h2> do logotipo", async () => {
+    const screen = await render(<Welcome onStart={jest.fn()} onSignIn={jest.fn()} />);
+    const wideHeader = screen.getByTestId("welcome-wide-header");
+    expect(wideHeader.props.role).toBe("banner");
+    expect(wideHeader.props.accessibilityRole).toBeUndefined();
+    expect(screen.getByRole("header", { name: "Uma boa história" })).toBeDefined();
+  });
 });
 
 describe("Boas-vindas no site como convite do beta (Spec 108)", () => {

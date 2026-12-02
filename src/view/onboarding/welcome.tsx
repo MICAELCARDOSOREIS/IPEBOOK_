@@ -98,7 +98,7 @@ export default function Welcome({ onStart, onSignIn, onHelp, onTerms, onExplore,
         contentContainerStyle={[styles.wideContent, { paddingBottom: scrollBottomPadding.withoutBottomBar }]}
         {...standardVerticalScrollProps}
       >
-        <View style={styles.wideHeader} accessibilityRole="header">
+        <View testID="welcome-wide-header" role="banner" style={styles.wideHeader}>
           <Logotipo />
           <View style={styles.wideHeaderActions}>
             {betaInvite ? null : (

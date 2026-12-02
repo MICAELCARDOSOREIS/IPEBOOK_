@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { Clipboard, Platform, Share } from "react-native";
+import * as Linking from "expo-linking";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { ValidationError } from "@/model/errors";
 import type { IShareUseCases } from "@/usecase/iShareUseCases";
@@ -613,6 +614,66 @@ describe("useShareListingViewModel — copiar link direto", () => {
       linkCopied: false,
       error: null,
       manualShareLink: "https://ipebook.app/livro/b1",
+    });
+    Platform.OS = originalOS;
+  });
+
+  it("compartilha vitrine de sebo parceiro no WhatsApp (Spec 146)", async () => {
+    const originalOS = Platform.OS;
+    Platform.OS = "android";
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    const useCasesWithSebo: IShareUseCases = {
+      ...fakeUseCases,
+      buildSeboSharePath: ({ slug, userId }) => (slug ? `/sebo/${slug}` : `/perfil/${userId}`),
+      buildSeboWhatsAppMessage: ({ name }, url) => `Sebo ${name}: ${url}`,
+    };
+    const hook = await renderHook(useCasesWithSebo);
+
+    await act(async () => {
+      await hook.current[1].shareSeboToWhatsApp?.({
+        userId: "sebo-1",
+        slug: "milenabookss",
+        name: "Milena Books",
+        storeAddress: "Centro",
+      });
+    });
+
+    expect(openURL).toHaveBeenCalledWith(
+      `whatsapp://send?text=${encodeURIComponent("Sebo Milena Books: https://ipebook.app/sebo/milenabookss")}`,
+    );
+    expect(hook.current[0].error).toBeNull();
+    openURL.mockRestore();
+    Platform.OS = originalOS;
+  });
+
+  it("copia o link canônico da vitrine do sebo na web e oferece fallback se clipboard falhar (Spec 146)", async () => {
+    const originalOS = Platform.OS;
+    Platform.OS = "web";
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    stubGlobal("navigator", { clipboard: { writeText } });
+    const useCasesWithSebo: IShareUseCases = {
+      ...fakeUseCases,
+      buildSeboSharePath: ({ slug, userId }) => (slug ? `/sebo/${slug}` : `/perfil/${userId}`),
+    };
+    const hook = await renderHook(useCasesWithSebo);
+
+    await act(async () => {
+      await hook.current[1].copySeboLink?.({ userId: "sebo-1", slug: "milenabookss" });
+    });
+
+    expect(writeText).toHaveBeenCalledWith("https://ipebook.app/sebo/milenabookss");
+    expect(hook.current[0]).toEqual({ sharing: false, linkCopied: true, error: null });
+
+    writeText.mockRejectedValueOnce(new Error("negado"));
+    await act(async () => {
+      await hook.current[1].copySeboLink?.({ userId: "sebo-1", slug: "milenabookss" });
+    });
+
+    expect(hook.current[0]).toEqual({
+      sharing: false,
+      linkCopied: false,
+      error: null,
+      manualShareLink: "https://ipebook.app/sebo/milenabookss",
     });
     Platform.OS = originalOS;
   });

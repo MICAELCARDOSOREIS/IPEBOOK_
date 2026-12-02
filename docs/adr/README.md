@@ -124,5 +124,6 @@
 - [0122 — Web Push no IpêBook instalado](0122-web-push-no-ipebook-instalado.md)
 - [0123 — Liquid Glass nativo no iOS](0123-liquid-glass-nativo-ios.md)
 - [0124 — Remoção do Sentry e manutenção exclusiva de tratamento local de erros](0124-remocao-do-sentry.md)
+- [0125 — Página pública de sebo parceiro e cota diferenciada no catálogo](0125-pagina-sebo-parceiro.md)
 
 Preservar registros aceitos; mudanças relevantes geram novo ADR com vínculos de substituição.

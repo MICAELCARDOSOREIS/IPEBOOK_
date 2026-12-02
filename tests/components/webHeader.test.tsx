@@ -44,4 +44,32 @@ describe("WebHeader (Figma 34:70)", () => {
     await fireEvent(screen.getByLabelText("Buscar título, autor ou categoria"), "submitEditing");
     expect(onSearch).toHaveBeenCalledWith("Dom Casmurro");
   });
+
+  it("mostra iniciais no avatar superior quando a foto falha ao carregar e atualiza quando a URL muda", async () => {
+    const screen = await wrap(
+      <WebHeader
+        onNavigate={jest.fn()}
+        onAnnounce={jest.fn()}
+        initials="MB"
+        photoUrl="https://exemplo.com/invalida.jpg"
+      />,
+    );
+
+    const img = screen.getByTestId("web-header-avatar-photo", { includeHiddenElements: true });
+    await fireEvent(img, "error");
+    expect(screen.getByText("MB")).toBeDefined();
+
+    await screen.rerender(
+      <ThemeProvider>
+        <WebHeader
+          onNavigate={jest.fn()}
+          onAnnounce={jest.fn()}
+          initials="MB"
+          photoUrl="https://exemplo.com/valida.jpg"
+        />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText("MB")).toBeNull();
+    expect(screen.getByTestId("web-header-avatar-photo", { includeHiddenElements: true })).toBeDefined();
+  });
 });

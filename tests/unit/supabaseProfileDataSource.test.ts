@@ -127,4 +127,73 @@ describe("SupabaseProfileDataSource (Spec 006 / Issue #55)", () => {
     const ds = new SupabaseProfileDataSource(client);
     await expect(ds.update("ana", { name: "Ana Paula" })).rejects.toBeInstanceOf(DataSourceError);
   });
+
+  it("findBySlug consulta o perfil pelo store_slug normalizado (Spec 146)", async () => {
+    const seboRow = {
+      ...row,
+      account_type: "sebo",
+      verified_partner: true,
+      store_slug: "milenabookss",
+      store_bio: "Acervo em Piripiri",
+      store_address: "Centro",
+      store_hours: "08h às 18h",
+    };
+    const maybeSingle = jest.fn().mockResolvedValue({ data: seboRow, error: null });
+    const eq = jest.fn().mockReturnValue({ maybeSingle });
+    const select = jest.fn().mockReturnValue({ eq });
+    const client = fakeClient({ select });
+
+    const ds = new SupabaseProfileDataSource(client);
+    const profile = await ds.findBySlug("MilenaBookss");
+    expect(eq).toHaveBeenCalledWith("store_slug", "milenabookss");
+    expect(profile).toMatchObject({
+      userId: "ana",
+      accountType: "sebo",
+      verifiedPartner: true,
+      storeSlug: "milenabookss",
+      storeBio: "Acervo em Piripiri",
+      storeAddress: "Centro",
+      storeHours: "08h às 18h",
+    });
+  });
+
+  it("countCompletedNegotiations consulta a RPC e retorna 0 em falha (Spec 146)", async () => {
+    const rpc = jest.fn().mockResolvedValueOnce({ data: 7, error: null }).mockResolvedValueOnce({ data: null, error: { message: "falhou" } });
+    const client = { from: jest.fn(), rpc } as unknown as SupabaseAppClient;
+
+    const ds = new SupabaseProfileDataSource(client);
+    await expect(ds.countCompletedNegotiations("sebo-1")).resolves.toBe(7);
+    expect(rpc).toHaveBeenCalledWith("count_completed_negotiations", { target_user_id: "sebo-1" });
+    await expect(ds.countCompletedNegotiations("sebo-1")).resolves.toBe(0);
+  });
+
+  it("update inclui campos comerciais do sebo somente quando enviados (Spec 146)", async () => {
+    const updateEq = jest.fn().mockResolvedValue({ error: null });
+    const update = jest.fn().mockReturnValue({ eq: updateEq });
+    const foundSingle = jest.fn().mockResolvedValue({
+      data: { ...row, account_type: "sebo", verified_partner: true, store_slug: "milenabookss", store_bio: "Bio nova" },
+      error: null,
+    });
+    const foundEq = jest.fn().mockReturnValue({ maybeSingle: foundSingle });
+    const selectFound = jest.fn().mockReturnValue({ eq: foundEq });
+
+    const client = fakeClient({ update }, { select: selectFound });
+    const ds = new SupabaseProfileDataSource(client);
+    const updated = await ds.update("ana", {
+      name: "Milena Books",
+      storeBio: "Bio nova",
+      storeAddress: "Centro",
+      storeHours: "08h-18h",
+    });
+
+    expect(update).toHaveBeenCalledWith({
+      name: "Milena Books",
+      photo_url: null,
+      social_handle: null,
+      store_bio: "Bio nova",
+      store_address: "Centro",
+      store_hours: "08h-18h",
+    });
+    expect(updated.storeBio).toBe("Bio nova");
+  });
 });

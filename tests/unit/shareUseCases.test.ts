@@ -108,4 +108,18 @@ describe("ShareUseCases (Spec 019)", () => {
     expect(message).toContain("🎁 Doação gratuita para quem vai ler");
     expect(message).toContain("📖 Literatura · Bom estado");
   });
+
+  it("monta caminho e mensagem de WhatsApp para vitrine de Sebo Parceiro (Spec 146)", () => {
+    expect(useCases.buildSeboSharePath({ slug: "MilenaBookss", userId: "u1" })).toBe("/sebo/milenabookss");
+    expect(useCases.buildSeboSharePath({ userId: "u1" })).toBe("/perfil/u1");
+    expect(() => useCases.buildSeboSharePath({ userId: "" })).toThrow(ValidationError);
+
+    const msg = useCases.buildSeboWhatsAppMessage(
+      { name: "Milena Books", storeAddress: "Centro" },
+      "https://ipebook.app/sebo/milenabookss",
+    );
+    expect(msg).toContain("📚 *Milena Books* no IpêBook");
+    expect(msg).toContain("📍 Centro · Piripiri, PI");
+    expect(msg).toContain("https://ipebook.app/sebo/milenabookss");
+  });
 });

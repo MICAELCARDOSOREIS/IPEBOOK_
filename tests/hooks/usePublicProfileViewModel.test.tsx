@@ -8,11 +8,11 @@ import { usePublicProfileViewModel } from "@/viewmodel/usePublicProfileViewModel
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const mounted: ReactTestRenderer[] = [];
 
-async function renderHook(userId: string, useCases: IPublicProfileUseCases) {
+async function renderHook(target: Parameters<typeof usePublicProfileViewModel>[0], useCases: IPublicProfileUseCases) {
   let result!: ReturnType<typeof usePublicProfileViewModel>;
   const loadingStates: boolean[] = [];
   function HookProbe() {
-    result = usePublicProfileViewModel(userId, useCases);
+    result = usePublicProfileViewModel(target, useCases);
     loadingStates.push(result[0].loading);
     return null;
   }
@@ -80,5 +80,24 @@ describe("testes de hook: usePublicProfileViewModel (spec 018)", () => {
 
     expect(hook.current[0].error).toBe("Não foi possível carregar o perfil. Tente novamente.");
     expect(hook.current[0].loading).toBe(false);
+  });
+
+  it("carrega o perfil de sebo parceiro pelo slug (Spec 146)", async () => {
+    const seboProfile: PublicProfile = {
+      ...fakeProfile,
+      accountType: "sebo",
+      verifiedPartner: true,
+      storeSlug: "milenabookss",
+      name: "Milena Books",
+    };
+    const getPublicProfileBySlug = jest.fn().mockResolvedValue(seboProfile);
+    const hook = await renderHook(
+      { slug: "milenabookss" },
+      { getPublicProfile: jest.fn(), getPublicProfileBySlug, updateProfile: jest.fn() },
+    );
+
+    expect(getPublicProfileBySlug).toHaveBeenCalledWith("milenabookss");
+    expect(hook.current[0].profile?.name).toBe("Milena Books");
+    expect(hook.current[0].error).toBeNull();
   });
 });

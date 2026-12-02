@@ -1,5 +1,5 @@
-import React from "react";
 import { render } from "@testing-library/react-native";
+import React from "react";
 import { Platform } from "react-native";
 
 const mockPushOnce = jest.fn();
@@ -149,6 +149,7 @@ jest.mock("@/view/notifications/notificationsScreen", () => ({ __esModule: true,
 jest.mock("@/view/requests/receivedRequests", () => ({ __esModule: true, default: mockCreateScreenStub("ReceivedRequestsScreenStub") }));
 jest.mock("@/view/profile/profileHub", () => ({ __esModule: true, default: mockCreateScreenStub("ProfileHubStub") }));
 jest.mock("@/view/listings/publicProfile", () => ({ PublicProfile: mockCreateScreenStub("PublicProfileStub") }));
+jest.mock("@/view/listings/seboDirectory", () => ({ SeboDirectory: mockCreateScreenStub("SeboDirectoryStub") }));
 jest.mock("@/view/profile/receivedRatings", () => ({ __esModule: true, default: mockCreateScreenStub("ReceivedRatingsScreenStub") }));
 jest.mock("@/view/profile/blockedUsers", () => ({ BlockedUsers: mockCreateScreenStub("BlockedUsersStub") }));
 jest.mock("@/view/profile/settings", () => ({ Settings: mockCreateScreenStub("SettingsStub") }));
@@ -165,9 +166,13 @@ jest.mock("@/view/listings/drafts", () => ({ __esModule: true, default: mockCrea
 jest.mock("@/view/auth/resetPassword", () => ({ __esModule: true, default: mockCreateScreenStub("ResetPasswordStub") }));
 jest.mock("@/view/legal/termsAndPrivacy", () => ({ __esModule: true, default: mockCreateScreenStub("TermsAndPrivacyStub") }));
 
+import RootLayout, { ErrorBoundary } from "@/app/_layout";
 import RootHtml from "@/app/+html";
 import NaoEncontrado from "@/app/+not-found";
-import RootLayout, { ErrorBoundary } from "@/app/_layout";
+import TabsLayout from "@/app/(tabs)/_layout";
+import Index from "@/app/(tabs)/index";
+import MeusAnunciosRoute from "@/app/(tabs)/meus-anuncios";
+import Pesquisa from "@/app/(tabs)/pesquisa";
 import AjudaRoute from "@/app/ajuda";
 import SearchAlertsRoute from "@/app/alertas";
 import ManageAlertRoute from "@/app/alertas/[id]";
@@ -179,18 +184,15 @@ import Beta from "@/app/beta";
 import ConversaRoute from "@/app/conversa/[id]";
 import ConversasRoute from "@/app/conversas";
 import CriarConta from "@/app/criar-conta";
-import DenunciarPessoa from "@/app/denunciar-pessoa/[userId]";
 import DenunciarLivro from "@/app/denunciar/[id]";
+import DenunciarPessoa from "@/app/denunciar-pessoa/[userId]";
 import EditarAnuncioRoute from "@/app/editar-anuncio/[id]";
 import Entrar from "@/app/entrar";
 import EsqueciSenha from "@/app/esqueci-senha";
 import ExcluirContaRoute from "@/app/excluir-conta";
 import FavoritesRoute from "@/app/favoritos";
 import GerenciarAnuncioRoute from "@/app/gerenciar-anuncio/[id]";
-import Index from "@/app/(tabs)/index";
-import TabsLayout from "@/app/(tabs)/_layout";
 import LivroDetalhe from "@/app/livro/[id]";
-import MeusAnunciosRoute from "@/app/(tabs)/meus-anuncios";
 import MeusPedidosRoute from "@/app/meus-pedidos";
 import ModeracaoRoute from "@/app/moderacao";
 import NegociacaoDetalheRoute from "@/app/negociacao/[id]";
@@ -207,9 +209,10 @@ import ConvidarRoute from "@/app/perfil/convidar";
 import EditarPerfilRoute from "@/app/perfil/editar";
 import EncontrosRoute from "@/app/perfil/encontros";
 import SegurancaRoute from "@/app/perfil/seguranca";
-import Pesquisa from "@/app/(tabs)/pesquisa";
 import RascunhosRoute from "@/app/rascunhos";
 import RedefinirSenhaRoute from "@/app/redefinir-senha";
+import SeboPublico from "@/app/sebo/[slug]";
+import SebosRoute from "@/app/sebos";
 import Sobre from "@/app/sobre";
 import TermosRoute from "@/app/termos";
 
@@ -297,6 +300,34 @@ describe("Rotas em src/app/** — contratos de parâmetros, guards e navegação
     await renderRoute(<Pesquisa />);
     expect(getStub("SearchStub").initialCategory).toBeUndefined();
     expect(getStub("SearchStub").currentNeighborhood).toBeUndefined();
+  });
+
+  it("na Web, Index (/) exige sessão e leva visitante a /bem-vindo enquanto /pesquisa segue pública", async () => {
+    const originalOS = Platform.OS;
+    try {
+      Platform.OS = "web";
+      await renderRoute(<Index />);
+      getStub("RequireAuthStub").onRequireSignIn();
+      expect(mockReplaceOnce).toHaveBeenCalledWith("/bem-vindo");
+
+      delete mockRenderedProps.RequireAuthStub;
+      await renderRoute(<Pesquisa />);
+      expect(mockRenderedProps.RequireAuthStub).toBeUndefined();
+      const searchWeb = getStub("SearchStub");
+      expect(searchWeb).toBeTruthy();
+      searchWeb.onNavigateToWelcome();
+      expect(mockReplaceOnce).toHaveBeenCalledWith("/bem-vindo");
+      searchWeb.onNavigateToSignIn();
+      expect(mockPushOnce).toHaveBeenCalledWith("/entrar");
+      searchWeb.onNavigateToSignUp();
+      expect(mockPushOnce).toHaveBeenCalledWith("/criar-conta");
+
+      await renderRoute(<BemVindo />);
+      getStub("WelcomeRouteStub").onExplore();
+      expect(mockPushOnce).toHaveBeenCalledWith("/pesquisa");
+    } finally {
+      Platform.OS = originalOS;
+    }
   });
 
   it("LivroDetalhe (/livro/[id]) repassa bookId e todos os destinos de navegação", async () => {
@@ -519,6 +550,38 @@ describe("Rotas em src/app/** — contratos de parâmetros, guards e navegação
     expect(getStub("PublicProfileStub").userId).toBe("pub-1");
     invokeAllCallbacks("RequireAuthStub");
     invokeAllCallbacks("PublicProfileStub");
+    expect(mockReplaceOnce).toHaveBeenCalledWith("/sebo/arg-1");
+
+    mockParamsState.current = { ...mockParamsState.current, slug: "milenabookss" };
+    await renderRoute(<SeboPublico />);
+    expect(getStub("PublicProfileStub").slug).toBe("milenabookss");
+    invokeAllCallbacks("RequireAuthStub");
+    invokeAllCallbacks("PublicProfileStub");
+    expect(mockReplaceOnce).toHaveBeenCalledWith("/perfil/arg-1");
+
+    await renderRoute(<SebosRoute />);
+    invokeAllCallbacks("RequireAuthStub");
+    invokeAllCallbacks("SeboDirectoryStub");
+    expect(mockPushOnce).toHaveBeenCalledWith("/sebo/arg-1");
+
+    const prevOS = Platform.OS;
+    try {
+      Platform.OS = "web";
+      mockRenderedProps.RequireAuthStub = {};
+      mockParamsState.current = { ...mockParamsState.current, userId: "pub-web", slug: "milenabookss" };
+      await renderRoute(<PerfilPublico />);
+      expect(mockRenderedProps.RequireAuthStub).toEqual({});
+      expect(getStub("PublicProfileStub").userId).toBe("pub-web");
+      await renderRoute(<SeboPublico />);
+      expect(mockRenderedProps.RequireAuthStub).toEqual({});
+      expect(getStub("PublicProfileStub").slug).toBe("milenabookss");
+      mockRenderedProps.RequireAuthStub = {};
+      await renderRoute(<SebosRoute />);
+      expect(mockRenderedProps.RequireAuthStub).toEqual({});
+      expect(getStub("SeboDirectoryStub")).toBeDefined();
+    } finally {
+      Platform.OS = prevOS;
+    }
 
     await renderRoute(<AvaliacoesRoute />);
     invokeAllCallbacks("ReceivedRatingsScreenStub");

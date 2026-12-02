@@ -1,5 +1,5 @@
 
-import { render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 import { Avatar } from "@/view/components/Avatar";
 
 describe("Avatar (design-system/04-componentes/avatar.md, Spec 078)", () => {
@@ -16,5 +16,14 @@ describe("Avatar (design-system/04-componentes/avatar.md, Spec 078)", () => {
     );
     expect(getByLabelText("Ana Paula")).toBeDefined();
     expect(queryByTestId("avatar-ipe", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("volta ao ipê da marca quando a foto falha ao carregar e limpa erro ao trocar URL", async () => {
+    const screen = await render(<Avatar name="Milena Books" photoUrl="https://exemplo.com/quebrada.jpg" />);
+    await fireEvent(screen.getByLabelText("Milena Books"), "error");
+    expect(screen.getByTestId("avatar-ipe", { includeHiddenElements: true })).toBeDefined();
+
+    await screen.rerender(<Avatar name="Milena Books" photoUrl="https://exemplo.com/nova.jpg" />);
+    expect(screen.queryByTestId("avatar-ipe", { includeHiddenElements: true })).toBeNull();
   });
 });

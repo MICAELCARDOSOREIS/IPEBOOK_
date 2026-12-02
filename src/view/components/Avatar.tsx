@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { tokens, type ColorPalette } from "@/view/tokens";
 import { IpeMark } from "@/view/components/IpeMark";
@@ -14,11 +14,16 @@ export type AvatarProps = {
 export function Avatar({ name, photoUrl, size = 40 }: AvatarProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null);
+  const photoError = Boolean(photoUrl) && failedPhotoUrl === photoUrl;
+
   const dimension = { width: size, height: size, borderRadius: tokens.radius.full };
-  if (photoUrl) {
+  if (photoUrl && !photoError) {
     return (
       <Image
         source={{ uri: photoUrl }}
+        resizeMode="cover"
+        onError={() => setFailedPhotoUrl(photoUrl)}
         accessibilityLabel={name}
         style={dimension}
       />
