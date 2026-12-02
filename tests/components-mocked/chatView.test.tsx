@@ -301,6 +301,25 @@ describe("Chat em tela cheia (Spec 082)", () => {
       expect(screen.getByText("Não foi possível recusar a proposta.")).toBeDefined();
     });
 
+    it("oculta o campo de mensagem e avisa quando a negociação foi cancelada", async () => {
+      setup(
+        {},
+        {
+          isOwner: false,
+          request: {
+            id: "r1",
+            listingId: "b1",
+            requesterId: "ana",
+            status: "cancelled",
+          },
+        },
+      );
+      const screen = await renderChat();
+      expect(screen.getByText("Negociação cancelada")).toBeDefined();
+      expect(screen.getByText("Negociação cancelada. A conversa ficou só para consulta.")).toBeDefined();
+      expect(screen.queryByPlaceholderText("Escreva uma mensagem")).toBeNull();
+    });
+
     it("interessado vê banner informativo de proposta enviada com sua mensagem e livro", async () => {
       setup(
         {},

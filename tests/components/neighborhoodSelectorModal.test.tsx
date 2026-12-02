@@ -1,7 +1,7 @@
-import React from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react-native";
+import React from "react";
 // @ts-expect-error Exportado pelo mock de react-native
-import { Platform, StyleSheet, __emitKeyboardEvent } from "react-native";
+import { __emitKeyboardEvent, Platform, StyleSheet } from "react-native";
 import { NeighborhoodSelectorModal } from "@/view/components/NeighborhoodSelectorModal";
 
 describe("NeighborhoodSelectorModal (Spec 067 / ADR 0050)", () => {
@@ -18,10 +18,10 @@ describe("NeighborhoodSelectorModal (Spec 067 / ADR 0050)", () => {
         onClose={jest.fn()}
       />,
     );
-    expect(queryByText("Locais em Piripiri")).toBeNull();
+    expect(queryByText("Filtrar por cidade")).toBeNull();
   });
 
-  it("renderiza os pontos de encontro e a opção 'Todos os locais' quando visível", async () => {
+  it("renderiza as cidades atendidas (Piripiri e Batalha) e a opção 'Todas as cidades' quando visível", async () => {
     const { getByText, getByLabelText } = await render(
       <NeighborhoodSelectorModal
         visible={true}
@@ -31,15 +31,13 @@ describe("NeighborhoodSelectorModal (Spec 067 / ADR 0050)", () => {
       />,
     );
 
-    expect(getByText("Locais em Piripiri")).toBeDefined();
-    expect(getByLabelText("Selecionar todos os locais de Piripiri")).toBeDefined();
-    expect(getByLabelText("Selecionar ponto de encontro Campus IFPI Piripiri")).toBeDefined();
-    expect(getByLabelText("Selecionar ponto de encontro Praça da Bandeira")).toBeDefined();
-    expect(getByLabelText("Selecionar ponto de encontro Museu de Piripiri")).toBeDefined();
-    expect(getByLabelText("Selecionar ponto de encontro Praça de Eventos")).toBeDefined();
+    expect(getByText("Filtrar por cidade")).toBeDefined();
+    expect(getByLabelText("Selecionar todas as cidades")).toBeDefined();
+    expect(getByLabelText("Selecionar cidade Piripiri")).toBeDefined();
+    expect(getByLabelText("Selecionar cidade Batalha")).toBeDefined();
   });
 
-  it("filtra a lista de locais ao digitar no campo de busca", async () => {
+  it("filtra a lista de cidades ao digitar no campo de busca", async () => {
     const { getByPlaceholderText, getByLabelText, queryByLabelText } = await render(
       <NeighborhoodSelectorModal
         visible={true}
@@ -49,16 +47,16 @@ describe("NeighborhoodSelectorModal (Spec 067 / ADR 0050)", () => {
       />,
     );
 
-    const input = getByPlaceholderText("Buscar ponto de encontro");
+    const input = getByPlaceholderText("Buscar cidade");
     await React.act(async () => {
-      fireEvent.changeText(input, "bandeira");
+      fireEvent.changeText(input, "batalha");
     });
 
-    expect(getByLabelText("Selecionar ponto de encontro Praça da Bandeira")).toBeDefined();
-    expect(queryByLabelText("Selecionar ponto de encontro Campus IFPI Piripiri")).toBeNull();
+    expect(getByLabelText("Selecionar cidade Batalha")).toBeDefined();
+    expect(queryByLabelText("Selecionar cidade Piripiri")).toBeNull();
   });
 
-  it("chama onSelect ao tocar em um ponto de encontro", async () => {
+  it("chama onSelect ao tocar em uma cidade", async () => {
     const onSelect = jest.fn();
     const onClose = jest.fn();
     const { getByLabelText } = await render(
@@ -70,10 +68,10 @@ describe("NeighborhoodSelectorModal (Spec 067 / ADR 0050)", () => {
       />,
     );
 
-    const bandeiraBtn = getByLabelText("Selecionar ponto de encontro Praça da Bandeira");
-    fireEvent.press(bandeiraBtn);
+    const batalhaBtn = getByLabelText("Selecionar cidade Batalha");
+    fireEvent.press(batalhaBtn);
 
-    expect(onSelect).toHaveBeenCalledWith("Praça da Bandeira");
+    expect(onSelect).toHaveBeenCalledWith("Batalha");
   });
 
   it("chama onClose ao tocar no botão fechar", async () => {

@@ -55,6 +55,19 @@ function NegotiationRatingModalContent({
 }: NegotiationRatingModalProps) {
   const { colors } = useTheme();
   const styles = getRatingModalStyles(colors);
+  const isIos = Platform.OS === "ios";
+
+  const handleClose = () => {
+    if (isSubmitting) return;
+    if (isIos) triggerHaptic("light");
+    onClose();
+  };
+
+  const handleSubmit = async () => {
+    if (isIos) triggerHaptic("light");
+    const ok = await onSubmit();
+    if (ok && isIos) triggerHaptic("success");
+  };
 
   return (
     <Modal
@@ -64,10 +77,21 @@ function NegotiationRatingModalContent({
       accessibilityViewIsModal={visible}
       animationType="fade"
       transparent
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
       <View style={styles.backdrop}>
-        <ModalGlassSurface radius={Platform.OS === "ios" ? tokens.radius.xl : tokens.radius.large} style={styles.card} accessibilityViewIsModal>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Fechar avaliação ao tocar fora"
+          style={StyleSheet.absoluteFill}
+          disabled={isSubmitting}
+          onPress={handleClose}
+        />
+        <ModalGlassSurface
+          radius={isIos ? tokens.radius.xl : tokens.radius.large}
+          style={[styles.card, isIos && styles.cardIos]}
+          accessibilityViewIsModal
+        >
           {isSuccess ? (
             <View style={styles.successContent}>
               <View style={styles.successIconBox}>
@@ -96,7 +120,7 @@ function NegotiationRatingModalContent({
                 <FilledButton
                   label="Concluir"
                   accessibilityLabel="Fechar diálogo de avaliação"
-                  onPress={onClose}
+                  onPress={handleClose}
                 />
               </View>
             </View>
@@ -157,21 +181,21 @@ function NegotiationRatingModalContent({
                 </Text>
               ) : null}
 
-              <View style={styles.actionRow}>
-                <View style={styles.actionSlot}>
-                  <OutlinedButton
-                    label="Agora não"
-                    accessibilityLabel="Fechar diálogo sem avaliar agora"
-                    disabled={isSubmitting}
-                    onPress={onClose}
-                  />
-                </View>
-                <View style={styles.actionSlot}>
+              <View style={[styles.actionRow, isIos && styles.actionRowIos]}>
+                <View style={isIos ? styles.actionSlotIos : styles.actionSlot}>
                   <FilledButton
                     label={isSubmitting ? "Enviando…" : "Enviar avaliação"}
                     accessibilityLabel="Confirmar e enviar avaliação"
                     loading={isSubmitting}
-                    onPress={() => void onSubmit()}
+                    onPress={() => void handleSubmit()}
+                  />
+                </View>
+                <View style={isIos ? styles.actionSlotIos : styles.actionSlot}>
+                  <OutlinedButton
+                    label="Agora não"
+                    accessibilityLabel="Fechar diálogo sem avaliar agora"
+                    disabled={isSubmitting}
+                    onPress={handleClose}
                   />
                 </View>
               </View>
@@ -202,6 +226,11 @@ function createStyles(colors: ColorPalette) {
       borderColor: colors.border,
       ...iosNeutralCardStyle(colors),
       gap: tokens.spacing[16],
+    },
+    cardIos: {
+      borderRadius: tokens.radius.xl,
+      borderCurve: "continuous",
+      overflow: "hidden",
     },
     formContent: {
       gap: tokens.spacing[16],
@@ -284,14 +313,21 @@ function createStyles(colors: ColorPalette) {
       textAlign: "center",
     },
     actionRow: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       justifyContent: "space-between",
       width: "100%",
       gap: tokens.spacing[12],
       marginTop: tokens.spacing[8],
     },
+    actionRowIos: {
+      flexDirection: "column",
+      gap: tokens.spacing[10],
+    },
     actionSlot: {
       flex: 1,
+    },
+    actionSlotIos: {
+      width: "100%",
     },
     buttonContainer: {
       width: "100%",

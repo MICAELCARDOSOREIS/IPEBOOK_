@@ -17,11 +17,9 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import {
-  ALL_PIRIPIRI_LOCATIONS_LABEL,
-  PIRIPIRI_MEETING_POINT_NAMES,
-  type PiripiriMeetingPointName,
+  DEFAULT_BATALHA_CITY,
+  DEFAULT_BETA_CITY,
 } from "@/model/entities/location";
-import { PIRIPIRI_MEETING_POINTS } from "@/model/entities/meetingPoint";
 import { AppIcon } from "@/view/components/AppIcon";
 import { type FocusableElement, useModalFocusTrap } from "@/view/components/Dialog";
 import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
@@ -51,29 +49,19 @@ export type NeighborhoodSelectorModalProps = {
 const PIRIPIRI_LOCATIONS: readonly LocationItem[] = [
   {
     id: "all",
-    name: ALL_PIRIPIRI_LOCATIONS_LABEL,
-    subtitle: "Ver livros de toda a cidade de Piripiri",
+    name: "Todas as cidades",
+    subtitle: "Ver livros de Piripiri e Batalha, PI",
     isAll: true,
   },
   {
-    id: "ifpi",
-    name: "Campus IFPI Piripiri",
-    subtitle: "Recepção ou Biblioteca · Rodovia PI-112",
+    id: "piripiri",
+    name: DEFAULT_BETA_CITY,
+    subtitle: "Piripiri, PI · Pontos públicos e sebos da cidade",
   },
   {
-    id: "bandeira",
-    name: "Praça da Bandeira",
-    subtitle: "Centro de Piripiri · Diariamente das 8h às 18h",
-  },
-  {
-    id: "museu",
-    name: "Museu de Piripiri",
-    subtitle: "Museu de Perypery · Rua Leônidas Melo, Centro",
-  },
-  {
-    id: "eventos",
-    name: "Praça de Eventos",
-    subtitle: "Centro de Piripiri · Espaço público",
+    id: "batalha",
+    name: DEFAULT_BATALHA_CITY,
+    subtitle: "Batalha, PI · Retirada na cidade e sebos parceiros",
   },
 ];
 
@@ -207,9 +195,9 @@ function NeighborhoodSelectorModalContent({
           <View style={styles.header}>
             <View style={styles.headerTitles}>
               <Text accessibilityRole="header" style={styles.title}>
-                Locais em Piripiri
+                Filtrar por cidade
               </Text>
-              <Text style={styles.subtitle}>Pontos de encontro para entrega e retirada · PI</Text>
+              <Text style={styles.subtitle}>Piripiri e Batalha · Piauí</Text>
             </View>
             <Pressable
               ref={closeRef as never}
@@ -235,9 +223,9 @@ function NeighborhoodSelectorModalContent({
             <TextInput
               ref={searchInputRef as never}
               style={styles.searchInput}
-              placeholder="Buscar ponto de encontro"
+              placeholder="Buscar cidade"
               placeholderTextColor={colors.m3.onSurfaceVariant}
-              accessibilityLabel="Buscar ponto de encontro em Piripiri"
+              accessibilityLabel="Buscar cidade"
               value={filterText}
               onChangeText={setFilterText}
               onFocus={() => setSearchFocused(true)}
@@ -285,12 +273,16 @@ function NeighborhoodSelectorModalContent({
               const currentNorm = (currentNeighborhood || "").toLowerCase();
               const isAll = item.isAll;
               const isSelected =
-                (isAll && (currentNorm === "all" || currentNorm === "" || currentNorm.includes("todos") || currentNorm === "piripiri")) ||
-                (!isAll && (currentNorm === item.name.toLowerCase() || (item.name.toLowerCase().includes(currentNorm) && currentNorm.length > 3)));
+                (isAll &&
+                  (currentNorm === "all" ||
+                    currentNorm === "" ||
+                    currentNorm.includes("todos") ||
+                    currentNorm.includes("todas"))) ||
+                (!isAll && currentNorm === item.name.toLowerCase());
 
               const label = isAll
-                ? "Selecionar todos os locais de Piripiri"
-                : `Selecionar ponto de encontro ${item.name}`;
+                ? "Selecionar todas as cidades"
+                : `Selecionar cidade ${item.name}`;
 
               return (
                 <Pressable

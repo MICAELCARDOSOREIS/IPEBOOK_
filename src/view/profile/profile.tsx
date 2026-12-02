@@ -5,7 +5,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from "react-native";
 import { type EdgeInsets, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,23 +14,34 @@ import {
   makeProfileViewModel,
   makeUserPreferencesViewModel,
 } from "@/di/container";
+import {
+  formatProfileLocation,
+  REGIONAL_BETA_CITIES,
+  type RegionalBetaCity,
+  resolveRegionalCityLabel,
+} from "@/model/entities/location";
 import type { ImageSource } from "@/model/services/iImagePickerService";
 import { normalizeInstagramHandle } from "@/model/validators/instagramValidator";
+import {
+  isVerifiedSeboProfile,
+  MAX_STORE_ADDRESS_LENGTH,
+  MAX_STORE_BIO_LENGTH,
+  MAX_STORE_HOURS_LENGTH,
+} from "@/model/validators/storeSlugValidator";
 import { sanitizeTextInput } from "@/model/validators/textSanitizer";
 import { AppIcon, type AppIconName } from "@/view/components/AppIcon";
+import { Chip } from "@/view/components/Chip";
 import { Dialog } from "@/view/components/Dialog";
 import { ErrorState } from "@/view/components/ErrorState";
 import { FilledButton } from "@/view/components/FilledButton";
 import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
 import { LoadingState } from "@/view/components/LoadingState";
-import { OutlinedButton } from "@/view/components/OutlinedButton";
 import { ReaderCard } from "@/view/components/ReaderCard";
 import { ScreenContainer } from "@/view/components/ScreenContainer";
 import { Snackbar } from "@/view/components/Snackbar";
 import { TextButton } from "@/view/components/TextButton";
 import { TextField } from "@/view/components/TextField";
 import { TopAppBar } from "@/view/components/TopAppBar";
-import { withPress } from "@/view/pressFeedback";
 import { useTheme } from "@/view/theme/ThemeProvider";
 import { type ColorPalette, tokens } from "@/view/tokens";
 import { useGuardedPress } from "@/view/useGuardedPress";
@@ -47,7 +57,7 @@ export type ProfileProps = {
 const MAX_NAME_LENGTH = 60;
 const MAX_SOCIAL_HANDLE_LENGTH = 60;
 
-type FieldErrors = Partial<Record<"name" | "photoUrl" | "socialHandle", string>>;
+type FieldErrors = Partial<Record<"name" | "photoUrl" | "socialHandle" | "storeBio" | "storeAddress" | "storeHours", string>>;
 
 /**
  * Validação preventiva espelhando as regras do domínio (`PublicProfileUseCases.updateProfile`
@@ -59,6 +69,10 @@ function validateProfileFields(values: {
   name: string;
   photoUrl: string;
   socialHandle: string;
+  isSebo?: boolean;
+  storeBio?: string;
+  storeAddress?: string;
+  storeHours?: string;
 }): FieldErrors {
   const errors: FieldErrors = {};
   const name = sanitizeTextInput(values.name);
@@ -75,6 +89,18 @@ function validateProfileFields(values: {
 
   if (values.socialHandle.trim() && !normalizeInstagramHandle(values.socialHandle)) {
     errors.socialHandle = "Use só letras, números, ponto e _ (até 30), sem link.";
+  }
+
+  if (values.isSebo) {
+    if (sanitizeTextInput(values.storeBio ?? "").length > MAX_STORE_BIO_LENGTH) {
+      errors.storeBio = `A descrição do sebo deve ter até ${MAX_STORE_BIO_LENGTH} caracteres.`;
+    }
+    if (sanitizeTextInput(values.storeAddress ?? "").length > MAX_STORE_ADDRESS_LENGTH) {
+      errors.storeAddress = `O endereço ou ponto de retirada deve ter até ${MAX_STORE_ADDRESS_LENGTH} caracteres.`;
+    }
+    if (sanitizeTextInput(values.storeHours ?? "").length > MAX_STORE_HOURS_LENGTH) {
+      errors.storeHours = `O horário de atendimento deve ter até ${MAX_STORE_HOURS_LENGTH} caracteres.`;
+    }
   }
 
   return errors;
@@ -105,6 +131,15 @@ export default function Profile({ onNavigateToSignIn, onBack }: ProfileProps) {
   const [name, setName] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
   const [socialHandle, setSocialHandle] = useState("");
+  const [storeBio, setStoreBio] = useState("");
+  const [storeAddress, setStoreAddress] = useState("");
+  const [storeHours, setStoreHours] = useState("");
+  const savedCity: RegionalBetaCity =
+    resolveRegionalCityLabel(preferencesState.preferences?.neighborhood) === "Batalha"
+      ? "Batalha"
+      : "Piripiri";
+  const [city, setCity] = useState<RegionalBetaCity>(savedCity);
+  const isSebo = isVerifiedSeboProfile(state.profile);
   const [saved, setSaved] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -128,20 +163,34 @@ export default function Profile({ onNavigateToSignIn, onBack }: ProfileProps) {
     setName(state.profile.name);
     setPhotoUrl(state.profile.photoUrl ?? "");
     setSocialHandle(state.profile.socialHandle ?? "");
+    setStoreBio(state.profile.storeBio ?? "");
+    setStoreAddress(state.profile.storeAddress ?? "");
+    setStoreHours(state.profile.storeHours ?? "");
   }, [state.profile]);
 
   useEffect(() => {
     if (!authState.loading && !userId) onNavigateToSignIn?.();
   }, [authState.loading, userId, onNavigateToSignIn]);
 
+  useEffect(() => {
+    setCity(savedCity);
+  }, [savedCity]);
+
   /**
    * Valores carregados servem de linha de base: depois de salvar, os casos de uso devolvem
    * perfil atualizado e `dirty` volta a ser falso sem código extra.
    */
+  const cityDirty = !isSebo && city !== savedCity;
   const dirty =
     name !== (state.profile?.name ?? "") ||
     photoUrl !== (state.profile?.photoUrl ?? "") ||
-    socialHandle !== (state.profile?.socialHandle ?? "");
+    socialHandle !== (state.profile?.socialHandle ?? "") ||
+    cityDirty ||
+    (isSebo && (
+      storeBio !== (state.profile?.storeBio ?? "") ||
+      storeAddress !== (state.profile?.storeAddress ?? "") ||
+      storeHours !== (state.profile?.storeHours ?? "")
+    ));
 
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
@@ -200,7 +249,15 @@ export default function Profile({ onNavigateToSignIn, onBack }: ProfileProps) {
   const error = state.error ?? preferencesState.error;
 
   async function handleSave() {
-    const errors = validateProfileFields({ name, photoUrl, socialHandle });
+    const errors = validateProfileFields({
+      name,
+      photoUrl,
+      socialHandle,
+      isSebo,
+      storeBio,
+      storeAddress,
+      storeHours,
+    });
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       setBlockedSave(true);
@@ -213,8 +270,20 @@ export default function Profile({ onNavigateToSignIn, onBack }: ProfileProps) {
       name: trimmedName,
       photoUrl: photoUrl.trim() || undefined,
       socialHandle: normalizeInstagramHandle(socialHandle) ?? undefined,
+      ...(isSebo
+        ? {
+            storeBio: storeBio.trim() || undefined,
+            storeAddress: storeAddress.trim() || undefined,
+            storeHours: storeHours.trim() || undefined,
+          }
+        : {}),
     });
-    if (profileOk) setSaved(true);
+    if (!profileOk) return;
+    if (cityDirty) {
+      const prefsOk = await preferencesActions.update({ neighborhood: city });
+      if (!prefsOk) return;
+    }
+    setSaved(true);
   }
 
   function handleRetryLoad() {
@@ -227,7 +296,7 @@ export default function Profile({ onNavigateToSignIn, onBack }: ProfileProps) {
       maxWidth={contentMaxWidth}
       paddingHorizontal={wide ? WEB_GUTTER : undefined}
       paddingTop={tokens.spacing[12]}
-      paddingBottom={!wide && state.profile ? tokens.spacing[96] + insets.bottom : tokens.spacing[32]}
+      paddingBottom={!wide && state.profile ? tokens.spacing[96] + insets.bottom : tokens.spacing[64]}
       header={<TopAppBar contentMaxWidth={contentMaxWidth} title="Editar perfil" onBack={guardedBack} />}
       overlay={
         <>
@@ -264,11 +333,19 @@ export default function Profile({ onNavigateToSignIn, onBack }: ProfileProps) {
               </View>
             </View>
           ) : null}
-          <Snackbar
-            visible={saved}
-            message="Perfil atualizado"
-            onDismiss={() => setSaved(false)}
-          />
+          <View
+            pointerEvents="box-none"
+            style={[
+              styles.snackbarOverlay,
+              { bottom: !wide && state.profile && !isKeyboardVisible ? tokens.spacing[96] + insets.bottom : tokens.spacing[20] + insets.bottom },
+            ]}
+          >
+            <Snackbar
+              visible={saved}
+              message="Perfil atualizado"
+              onDismiss={() => setSaved(false)}
+            />
+          </View>
         </>
       }
     >
@@ -310,7 +387,10 @@ export default function Profile({ onNavigateToSignIn, onBack }: ProfileProps) {
                       <ReaderCard
                         name={name.trim() || "Você"}
                         photoUrl={photoUrl.trim() || undefined}
-                        subtitle={preferencesState.preferences?.neighborhood ? `${preferencesState.preferences.neighborhood}, Piripiri` : "Piripiri, PI"}
+                        subtitle={formatProfileLocation(
+                          isSebo ? preferencesState.preferences?.neighborhood : city,
+                          isSebo ? (storeAddress.trim() || storeBio.trim()) : undefined,
+                        )}
                       />
                     </View>
                   </View>
@@ -413,7 +493,73 @@ export default function Profile({ onNavigateToSignIn, onBack }: ProfileProps) {
                     error={fieldErrors.socialHandle}
                     helperText={fieldErrors.socialHandle ? undefined : "Opcional. Informe seu usuário, com ou sem @."}
                   />
+
+                  {!isSebo ? (
+                    <View style={styles.cityFieldBlock}>
+                      <Text style={styles.cityFieldLabel}>De onde você é</Text>
+                      <View style={styles.cityChipsRow} accessibilityLabel="Selecionar sua cidade">
+                        {REGIONAL_BETA_CITIES.map((option) => (
+                          <Chip
+                            key={option}
+                            size="regular"
+                            label={option}
+                            accessibilityLabel={`Cidade ${option}`}
+                            selected={city === option}
+                            disabled={saving}
+                            onPress={() => {
+                              setCity(option);
+                              setSaved(false);
+                            }}
+                          />
+                        ))}
+                      </View>
+                      <Text style={styles.cityFieldHint}>
+                        Define sua cidade no perfil e o local padrão ao anunciar livros.
+                      </Text>
+                    </View>
+                  ) : null}
                 </FormSection>
+
+                {isSebo ? (
+                  <FormSection
+                    icon="place"
+                    title="Vitrine do sebo"
+                    caption="Apresentação, local de retirada e horário exibidos na página pública do sebo."
+                  >
+                    <TextField
+                      label="Sobre o sebo"
+                      accessibilityLabel="Sobre o sebo"
+                      value={storeBio}
+                      onChangeText={(value) => editField("storeBio", value, setStoreBio)}
+                      placeholder="Ex.: Acervo de literatura, acadêmicos e usados em Piripiri."
+                      maxLength={MAX_STORE_BIO_LENGTH}
+                      editable={!saving}
+                      error={fieldErrors.storeBio}
+                      helperText={fieldErrors.storeBio ? undefined : `${storeBio.trim().length}/${MAX_STORE_BIO_LENGTH}`}
+                      helperTextAlign="right"
+                    />
+                    <TextField
+                      label="Endereço ou ponto de retirada"
+                      accessibilityLabel="Endereço ou ponto de retirada"
+                      value={storeAddress}
+                      onChangeText={(value) => editField("storeAddress", value, setStoreAddress)}
+                      placeholder="Ex.: Centro, Piripiri ou Batalha - PI"
+                      maxLength={MAX_STORE_ADDRESS_LENGTH}
+                      editable={!saving}
+                      error={fieldErrors.storeAddress}
+                    />
+                    <TextField
+                      label="Horário de atendimento"
+                      accessibilityLabel="Horário de atendimento"
+                      value={storeHours}
+                      onChangeText={(value) => editField("storeHours", value, setStoreHours)}
+                      placeholder="Ex.: Seg a Sáb, 08h às 18h"
+                      maxLength={MAX_STORE_HOURS_LENGTH}
+                      editable={!saving}
+                      error={fieldErrors.storeHours}
+                    />
+                  </FormSection>
+                ) : null}
               </View>
             </View>
 
@@ -440,7 +586,7 @@ export default function Profile({ onNavigateToSignIn, onBack }: ProfileProps) {
 
             {/* Na web larga ou no celular com teclado ativo, a ação fica no fluxo do formulário. */}
             {wide || isKeyboardVisible ? (
-              <View style={styles.actionContainer}>
+              <View style={[styles.actionContainer, wide && styles.actionContainerWide]}>
                 <FilledButton
                   label="Salvar alterações"
                   loading={saving}
@@ -567,6 +713,24 @@ function createStyles(colors: ColorPalette, insets?: EdgeInsets) {
       alignSelf: "flex-start",
       paddingTop: tokens.spacing[2],
     },
+    cityFieldBlock: {
+      gap: tokens.spacing[8],
+      paddingTop: tokens.spacing[4],
+    },
+    cityFieldLabel: {
+      ...tokens.typography.labelLarge,
+      color: colors.m3.onSurface,
+      fontWeight: tokens.fontWeight.medium,
+    },
+    cityChipsRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: tokens.spacing[8],
+    },
+    cityFieldHint: {
+      ...tokens.typography.footnote,
+      color: colors.m3.onSurfaceVariant,
+    },
     formSection: {
       gap: tokens.spacing[12],
       padding: tokens.spacing[16],
@@ -673,6 +837,17 @@ function createStyles(colors: ColorPalette, insets?: EdgeInsets) {
     actionContainer: {
       marginTop: tokens.spacing[8],
       width: "100%",
+    },
+    actionContainerWide: {
+      maxWidth: 360,
+      alignSelf: "center",
+    },
+    snackbarOverlay: {
+      position: "absolute",
+      left: tokens.spacing[16],
+      right: tokens.spacing[16],
+      alignItems: "center",
+      zIndex: 20,
     },
     stickyActionContainer: {
       position: "absolute",

@@ -1,5 +1,5 @@
 import { MEETING_MAX_DAYS_AHEAD, MEETING_TIME_SLOTS, type MeetingProposal } from "@/model/entities/meeting";
-import { PIRIPIRI_MEETING_POINTS } from "@/model/entities/meetingPoint";
+import { ALL_MEETING_POINTS } from "@/model/entities/meetingPoint";
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
@@ -12,7 +12,7 @@ function startOfDay(date: Date): number {
  * faixas de `06.04` (Spec 052, RN-02 e RN-03). Retorna a mensagem do primeiro problema ou `null`.
  */
 export function validateMeetingProposal(proposal: MeetingProposal, now: Date = new Date()): string | null {
-  if (!PIRIPIRI_MEETING_POINTS.some((point) => point.name === proposal.pointName)) {
+  if (!ALL_MEETING_POINTS.some((point) => point.name === proposal.pointName)) {
     return "Escolha um dos pontos de encontro sugeridos.";
   }
   const scheduled = new Date(proposal.scheduledAt);

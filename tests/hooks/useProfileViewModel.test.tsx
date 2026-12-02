@@ -162,4 +162,20 @@ describe("testes de hook: useProfileViewModel (Spec 006 / Issue #55)", () => {
     });
     expect(getPublicProfile).not.toHaveBeenCalled();
   });
+
+  it("notifica outras instâncias ativas do mesmo perfil após update", async () => {
+    const updated = { ...profile, name: "Milena Books", photoUrl: "https://exemplo.com/avatar.jpg" };
+    const useCases: IPublicProfileUseCases = {
+      getPublicProfile: async () => profile,
+      updateProfile: jest.fn().mockResolvedValue(updated),
+    };
+    const headerHook = await renderHook("ana", useCases);
+    const editorHook = await renderHook("ana", useCases);
+
+    await act(async () => {
+      await editorHook.current[1].update({ name: "Milena Books", photoUrl: "https://exemplo.com/avatar.jpg" });
+    });
+
+    expect(headerHook.current[0].profile).toEqual(updated);
+  });
 });

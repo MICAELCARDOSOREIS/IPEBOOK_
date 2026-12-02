@@ -174,11 +174,35 @@ function withBuildMemory(config) {
   });
 }
 
+const MLKIT_PORTRAIT_LOCKED_ACTIVITIES = [
+  "com.google.mlkit.vision.codescanner.internal.GmsBarcodeScanningDelegateActivity",
+  "com.google.mlkit.vision.documentscanner.internal.GmsDocumentScanningDelegateActivity",
+];
+
 function withAdaptiveAndroidWindow(config) {
   config = withAndroidManifest(config, (manifest) => {
     // Remove também a trava gravada por versões anteriores do prebuild.
     const activity = AndroidConfig.Manifest.getMainActivityOrThrow(manifest.modResults);
     delete activity.$["android:screenOrientation"];
+
+    // Remove android:screenOrientation="portrait" herdado de atividades delegadas do Google ML Kit.
+    manifest.modResults.manifest.$["xmlns:tools"] ??= "http://schemas.android.com/tools";
+    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest.modResults);
+    application.activity ??= [];
+    for (const name of MLKIT_PORTRAIT_LOCKED_ACTIVITIES) {
+      const existing = application.activity.find((item) => item.$?.["android:name"] === name);
+      if (existing) {
+        delete existing.$["android:screenOrientation"];
+        existing.$["tools:remove"] = "android:screenOrientation";
+      } else {
+        application.activity.push({
+          $: {
+            "android:name": name,
+            "tools:remove": "android:screenOrientation",
+          },
+        });
+      }
+    }
     return manifest;
   });
 

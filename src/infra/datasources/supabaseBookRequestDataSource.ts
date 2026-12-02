@@ -73,6 +73,16 @@ export class SupabaseBookRequestDataSource implements IBookRequestDataSource {
     return mapRequest(data as RequestRow);
   }
 
+  async cancelAtomically(id: string): Promise<BookRequest> {
+    const { data, error } = await this.client.rpc("cancel_book_request", { target_request_id: id });
+    if (error || !data) {
+      throw new DataSourceError(
+        error?.message ? `Não foi possível cancelar a negociação: ${error.message}` : "Não foi possível cancelar a negociação.",
+      );
+    }
+    return mapRequest(data as RequestRow);
+  }
+
   subscribeToRequest(requestId: string, onChange: () => void): () => void {
     return subscribePostgresChanges(this.client, {
       channelPrefix: `book-requests:${requestId}`,

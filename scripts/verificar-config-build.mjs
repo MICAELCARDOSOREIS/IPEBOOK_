@@ -42,14 +42,29 @@ const { _internal } = await configPlugins.compileModsAsync(exp, { projectRoot: r
 const configNativa = _internal.modResults;
 const appAndroid = configNativa.android.manifest.manifest.application[0];
 const mainActivity = appAndroid.activity.find((activity) => activity.$["android:name"] === ".MainActivity");
+const atividadesMlKitSemOrientacao = [
+  "com.google.mlkit.vision.codescanner.internal.GmsBarcodeScanningDelegateActivity",
+  "com.google.mlkit.vision.documentscanner.internal.GmsDocumentScanningDelegateActivity",
+].every((nome) =>
+  appAndroid.activity.some(
+    ({ $ }) =>
+      $["android:name"] === nome &&
+      !$["android:screenOrientation"] &&
+      String($["tools:remove"] ?? "")
+        .split(",")
+        .map((item) => item.trim())
+        .includes("android:screenOrientation"),
+  ),
+);
 conferir(
-  "Atividade principal Android redimensionável e sem orientação fixa",
+  "Atividade principal e atividades delegadas do ML Kit sem orientação fixa no Android",
   (!app.orientation || app.orientation === "default") && mainActivity &&
     !mainActivity.$["android:screenOrientation"] &&
     [appAndroid, mainActivity].every(({ $ }) =>
       $["android:resizeableActivity"] !== "false" && !$["android:minAspectRatio"] && !$["android:maxAspectRatio"],
-    ),
-  "o manifesto gerado deve permitir rotação, tela dividida e redimensionamento.",
+    ) &&
+    atividadesMlKitSemOrientacao,
+  "o manifesto gerado deve permitir rotação, tela dividida e redimensionamento, inclusive removendo a trava das atividades do ML Kit.",
 );
 const atributosDeJanelaLegados = new Set([
   "android:statusBarColor",

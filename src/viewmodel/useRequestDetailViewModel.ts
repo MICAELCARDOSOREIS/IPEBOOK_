@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 import { DomainError } from "@/model/errors";
 import type { IBookRequestUseCases, NegotiationDetail } from "@/usecase/iBookRequestUseCases";
 import { useAppForegroundRefresh, useDebouncedRealtimeCallback } from "@/viewmodel/useRealtimeSync";
+import { notifyBooksCatalogMutated } from "@/viewmodel/sessionCacheRegistry";
 
 export type RequestDetailState = {
   detail: NegotiationDetail | null;
@@ -70,6 +71,7 @@ export function useRequestDetailViewModel(
     async (response: "accept" | "reject") => {
       if (!sessionUserId) return;
       await useCases.respondToRequest(requestId, response, sessionUserId);
+      notifyBooksCatalogMutated();
       await refresh();
     },
     [useCases, requestId, sessionUserId, refresh],
@@ -78,6 +80,7 @@ export function useRequestDetailViewModel(
   const cancelRequest = useCallback(async () => {
     if (!sessionUserId) return;
     await useCases.cancelRequest(requestId, sessionUserId);
+    notifyBooksCatalogMutated();
     await refresh();
   }, [useCases, requestId, sessionUserId, refresh]);
 

@@ -21,10 +21,20 @@ const GENERIC_ERROR = "Não foi possível carregar o perfil. Tente novamente.";
 const GENERIC_SAVE_ERROR = "Não foi possível salvar o perfil. Tente novamente.";
 
 const sessionProfileCache = new Map<string, PublicProfile>();
+const profileSubscribers = new Map<string, Set<(profile: PublicProfile) => void>>();
 
 registerSessionMemoryCache(() => {
   sessionProfileCache.clear();
+  profileSubscribers.clear();
 });
+
+function notifyProfileUpdate(userId: string, profile: PublicProfile) {
+  const listeners = profileSubscribers.get(userId);
+  if (!listeners) return;
+  for (const listener of listeners) {
+    listener(profile);
+  }
+}
 
 export function useProfileViewModel(
   userId: string | null,
@@ -59,6 +69,18 @@ export function useProfileViewModel(
       loading: (previous.profile ?? cached) === null,
       error: null,
     }));
+    const onProfileChange = (nextProfile: PublicProfile) => {
+      if (active.current) {
+        setState({ profile: nextProfile, loading: false, saving: false, error: null });
+      }
+    };
+    let listeners = profileSubscribers.get(userId);
+    if (!listeners) {
+      listeners = new Set();
+      profileSubscribers.set(userId, listeners);
+    }
+    listeners.add(onProfileChange);
+
     void (async () => {
       try {
         const profile = await useCases.getPublicProfile(userId);
@@ -75,6 +97,13 @@ export function useProfileViewModel(
         }
       }
     })();
+
+    return () => {
+      listeners.delete(onProfileChange);
+      if (listeners.size === 0) {
+        profileSubscribers.delete(userId);
+      }
+    };
   }, [userId, useCases, isTest]);
 
   const update = useCallback(
@@ -84,6 +113,7 @@ export function useProfileViewModel(
       try {
         const profile = await useCases.updateProfile(userId, edits);
         if (!isTest) sessionProfileCache.set(userId, profile);
+        notifyProfileUpdate(userId, profile);
         if (active.current) setState({ profile, loading: false, saving: false, error: null });
         return true;
       } catch (error) {

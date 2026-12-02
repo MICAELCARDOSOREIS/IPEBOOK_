@@ -1,3 +1,9 @@
+import {
+  BATALHA_MEETING_POINT_ADDRESS,
+  DEFAULT_BATALHA_CITY,
+  resolveRegionalCityLabel,
+} from "@/model/entities/location";
+
 export type MeetingPoint = Readonly<{
   name: string;
   address: string;
@@ -41,3 +47,33 @@ export const PIRIPIRI_MEETING_POINTS: readonly MeetingPoint[] = [
     longitude: -41.785176,
   },
 ];
+
+/** Ponto público de retirada e entrega em Batalha, PI. */
+export const BATALHA_MEETING_POINTS: readonly MeetingPoint[] = [
+  {
+    name: "Praça da Matriz (Batalha)",
+    address: BATALHA_MEETING_POINT_ADDRESS,
+    recommendedTime: "Diariamente, das 8h às 18h",
+    latitude: -4.0258,
+    longitude: -42.0752,
+  },
+];
+
+/** Todos os pontos de encontro públicos aceitos na região atendida (Piripiri e Batalha, PI). */
+export const ALL_MEETING_POINTS: readonly MeetingPoint[] = [
+  ...PIRIPIRI_MEETING_POINTS,
+  ...BATALHA_MEETING_POINTS,
+];
+
+/** Retorna os pontos de encontro compatíveis com a cidade do livro anunciado. */
+export function getMeetingPointsForCity(cityOrLocation?: string | null): readonly MeetingPoint[] {
+  return resolveRegionalCityLabel(cityOrLocation) === DEFAULT_BATALHA_CITY
+    ? BATALHA_MEETING_POINTS
+    : PIRIPIRI_MEETING_POINTS;
+}
+
+/** Localiza um ponto de encontro pelo nome oficial em qualquer cidade atendida. */
+export function findMeetingPointByName(pointName?: string | null): MeetingPoint | undefined {
+  if (!pointName) return undefined;
+  return ALL_MEETING_POINTS.find((point) => point.name === pointName);
+}

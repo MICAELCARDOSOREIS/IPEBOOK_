@@ -521,6 +521,20 @@ export function Chat({
                   : "Sua solicitação foi enviada. Assim que o anunciante aceitar, o canal de mensagens será liberado para vocês combinarem o encontro."}
               </Text>
             </View>
+          ) : detail?.request.status === "cancelled" || detail?.request.status === "rejected" ? (
+            <View style={styles.empty}>
+              <View style={styles.emptyIcon}>
+                <AppIcon name="close" size={28} color={colors.m3.onSurfaceVariant} />
+              </View>
+              <Text style={styles.emptyTitle}>
+                {detail.request.status === "cancelled" ? "Negociação cancelada" : "Pedido recusado"}
+              </Text>
+              <Text style={styles.emptyBody}>
+                {detail.request.status === "cancelled"
+                  ? "Esta negociação foi cancelada e o livro voltou a ficar disponível."
+                  : "Este pedido não seguiu adiante."}
+              </Text>
+            </View>
           ) : state.error ? (
             <View style={styles.loadingContainer}>
               <ErrorState message={state.error} onRetry={() => void actions.reload()} />
@@ -592,6 +606,20 @@ export function Chat({
                 {detail.isOwner
                   ? "Aceite a proposta acima para liberar o bate-papo e combinar o encontro."
                   : "Aguardando o anunciante aceitar a proposta para liberar o bate-papo."}
+              </Text>
+            </View>
+          ) : detail?.request.status === "cancelled" || detail?.request.status === "rejected" ? (
+            <View
+              style={[
+                styles.closedNotice,
+                !embedded && insets.bottom > 0 && { paddingBottom: tokens.spacing[16] + insets.bottom },
+              ]}
+              accessibilityLiveRegion="polite"
+            >
+              <Text style={styles.closedNoticeText}>
+                {detail.request.status === "cancelled"
+                  ? "Negociação cancelada. A conversa ficou só para consulta."
+                  : "Pedido recusado. A conversa ficou só para consulta."}
               </Text>
             </View>
           ) : (

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { PIRIPIRI_MEETING_POINTS } from "@/model/entities/meetingPoint";
+import { findMeetingPointByName } from "@/model/entities/meetingPoint";
 import type { Meeting } from "@/model/entities/meeting";
 import { makeAuthViewModel, makeNetworkStatus, makeUserMeetingsViewModel } from "@/di/container";
 import { fontFamily, tokens, type ColorPalette } from "@/view/tokens";
@@ -126,7 +126,7 @@ export default function MeetingHistory({ focusKey, onBack, onNavigateToNegotiati
           }
           ItemSeparatorComponent={() => <View style={{ height: tokens.spacing[16] }} />}
           renderItem={({ item: meeting }) => {
-            const point = PIRIPIRI_MEETING_POINTS.find((p) => p.name === meeting.pointName);
+            const point = findMeetingPointByName(meeting.pointName);
             const statusInfo = getStatusLabel(meeting);
             return (
               <Pressable

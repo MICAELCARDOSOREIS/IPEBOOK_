@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { makeAuthViewModel, makeScheduleMeetingViewModel } from "@/di/container";
-import { PIRIPIRI_MEETING_POINTS } from "@/model/entities/meetingPoint";
+import {
+  makeAuthViewModel,
+  makeProfileViewModel,
+  makeRequestDetailViewModel,
+  makeScheduleMeetingViewModel,
+} from "@/di/container";
+import { resolveBookRegionalCity } from "@/model/entities/location";
+import { findMeetingPointByName, getMeetingPointsForCity } from "@/model/entities/meetingPoint";
 import { fontFamily, tokens, type ColorPalette } from "@/view/tokens";
 import { useTheme } from "@/view/theme/ThemeProvider";
 import { formatMeetingDay, spokenMeetingDay } from "@/view/meetingFormat";
@@ -38,6 +44,14 @@ export type ScheduleMeetingProps = {
 export function ScheduleMeeting({ requestId, sessionUserId, onBack, onSent }: ScheduleMeetingProps) {
   const guardedBack = useGuardedPress(onBack);
   const [state, actions] = makeScheduleMeetingViewModel(requestId, sessionUserId);
+  const [detailState] = makeRequestDetailViewModel(requestId, sessionUserId);
+  const [ownerProfileState] = makeProfileViewModel(detailState.detail?.book.ownerId ?? null);
+  const meetingCity = resolveBookRegionalCity(
+    detailState.detail?.book.city,
+    detailState.detail?.book.neighborhood,
+    ownerProfileState.profile?.storeAddress,
+  );
+  const meetingPoints = useMemo(() => getMeetingPointsForCity(meetingCity), [meetingCity]);
   const errorRef = useFormErrorAnnouncer(state.error);
   const rescheduling = state.mode === "reschedule";
   const { colors } = useTheme();
@@ -56,7 +70,7 @@ export function ScheduleMeeting({ requestId, sessionUserId, onBack, onSent }: Sc
     if (state.pointName && state.dayIndex === null) scrollRef.current?.scrollTo({ y: Math.max(0, dayY.current - 8), animated: true });
   }, [state.pointName, state.dayIndex]);
 
-  const selectedPoint = PIRIPIRI_MEETING_POINTS.find((item) => item.name === state.pointName) ?? null;
+  const selectedPoint = findMeetingPointByName(state.pointName) ?? null;
 
   const summary = (() => {
     if (!state.isPointOpenOnDay && state.dayIndex !== null) {
@@ -68,7 +82,7 @@ export function ScheduleMeeting({ requestId, sessionUserId, onBack, onSent }: Sc
       state.hour === null ? "o horário" : null,
     ].filter(Boolean);
     if (missing.length > 0) return { complete: false, text: `Falta escolher ${missing.join(", ").replace(/, ([^,]*)$/, " e $1")}.` };
-    const point = PIRIPIRI_MEETING_POINTS.find((item) => item.name === state.pointName);
+    const point = findMeetingPointByName(state.pointName);
     return { complete: true, text: `${point?.name.replace(/ \(.*\)$/, "")} · ${formatMeetingDay(state.dayOptions[state.dayIndex as number])} · ${state.hour}h` };
   })();
 
@@ -79,6 +93,8 @@ export function ScheduleMeeting({ requestId, sessionUserId, onBack, onSent }: Sc
         windowWidth={windowWidth}
         windowHeight={windowHeight}
         pointName={state.pointName}
+        meetingPoints={meetingPoints}
+        meetingCity={meetingCity}
         dayOptions={state.dayOptions}
         dayIndex={state.dayIndex}
         isPointOpenOnDay={state.isPointOpenOnDay}
@@ -131,10 +147,12 @@ export function ScheduleMeeting({ requestId, sessionUserId, onBack, onSent }: Sc
 
               <View style={styles.whereHeader}>
                 <Text accessibilityRole="header" style={styles.sectionLabel}>Onde</Text>
-                <Text style={styles.whereHint}>Escolha um dos pontos públicos recomendados.</Text>
+                <Text style={styles.whereHint}>
+                  {`Escolha um dos pontos públicos recomendados em ${meetingCity}.`}
+                </Text>
               </View>
               <View accessibilityRole="radiogroup" accessibilityLabel="Local do encontro" style={styles.places}>
-                {PIRIPIRI_MEETING_POINTS.map((point, index) => {
+                {meetingPoints.map((point, index) => {
                   const selected = state.pointName === point.name;
                   return (
                     <Pressable

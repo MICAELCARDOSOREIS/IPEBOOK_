@@ -3,7 +3,7 @@ import type { IBookRequestDataSource } from "@/model/datasources/iBookRequestDat
 import type { IProfileDataSource } from "@/model/datasources/iProfileDataSource";
 import type { Book } from "@/model/entities/book";
 import type { BookRequest } from "@/model/entities/bookRequest";
-import { PIRIPIRI_MEETING_POINTS, type MeetingPoint } from "@/model/entities/meetingPoint";
+import { ALL_MEETING_POINTS, type MeetingPoint } from "@/model/entities/meetingPoint";
 import { AuthError, ValidationError } from "@/model/errors";
 import { sanitizeTextInput } from "@/model/validators/textSanitizer";
 import type {
@@ -212,13 +212,26 @@ export class BookRequestUseCases implements IBookRequestUseCases {
     if (!request) {
       throw new ValidationError("Pedido não encontrado.");
     }
-    if (request.requesterId !== userId) {
-      throw new AuthError("Somente quem fez o pedido pode cancelá-lo.");
+    const listing = await this.books.findById(request.listingId);
+    const isOwner = listing?.ownerId === userId;
+    const isRequester = request.requesterId === userId;
+    if (!isRequester && !isOwner) {
+      throw new AuthError("Somente os participantes da negociação podem cancelá-la.");
     }
-    if (request.status !== "pending") {
-      throw new ValidationError("Este pedido já foi respondido.");
+    if (request.status === "rejected" || request.status === "cancelled") {
+      throw new ValidationError("Esta negociação já foi encerrada.");
     }
-    return this.requests.respond(request.id, "cancelled");
+    if (listing?.status === "delivered") {
+      throw new ValidationError("Não é possível cancelar após a entrega do livro.");
+    }
+    if (this.requests.cancelAtomically) {
+      return this.requests.cancelAtomically(request.id);
+    }
+    const cancelled = await this.requests.respond(request.id, "cancelled");
+    if (request.status === "accepted" && listing && listing.status === "reserved") {
+      await this.books.updateStatus(listing.id, "available");
+    }
+    return cancelled;
   }
 
   async getRequestDetail(
@@ -242,7 +255,7 @@ export class BookRequestUseCases implements IBookRequestUseCases {
       throw new AuthError("Você não tem permissão para acessar esta negociação.");
     }
 
-    const safeMeetingPoints: readonly MeetingPoint[] = PIRIPIRI_MEETING_POINTS;
+    const safeMeetingPoints: readonly MeetingPoint[] = ALL_MEETING_POINTS;
 
     const counterpartId = isOwner ? request.requesterId : book.ownerId;
     const offeredBook = request.offeredBookId ? await this.books.findById(request.offeredBookId) : null;

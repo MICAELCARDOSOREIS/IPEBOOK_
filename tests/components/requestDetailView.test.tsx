@@ -138,6 +138,42 @@ describe("tela de Detalhes da Negociação (ISO/IEC 25010 - Usabilidade e Acessi
     expect(screen.getByText("Pedido recusado")).toBeDefined();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByText("Combine o encontro")).toBeNull();
+    expect(screen.queryByText("Cancelar negociação")).toBeNull();
+    expect(screen.queryByText("Desistir deste pedido")).toBeNull();
+  });
+
+  it("permite ao vendedor e ao comprador cancelar a negociação em andamento com confirmação", async () => {
+    const cancelRequest = jest.fn().mockResolvedValue(undefined);
+    const onCancelSuccess = jest.fn();
+    mockViewModel({ detail: { ...fakeDetail, isOwner: true }, loading: false, error: null }, { cancelRequest });
+    let sellerScreen!: Awaited<ReturnType<typeof render>>;
+    await act(async () => {
+      sellerScreen = await render(<RequestDetail requestId="req-1" sessionUserId="vendedor-1" onCancelSuccess={onCancelSuccess} />);
+    });
+    await act(async () => {
+      fireEvent.press(sellerScreen.getByLabelText("Cancelar negociação"));
+    });
+    expect(sellerScreen.getByText("Cancelar negociação?")).toBeDefined();
+    await act(async () => {
+      fireEvent.press(sellerScreen.getByText("Sim, cancelar"));
+    });
+    expect(cancelRequest).toHaveBeenCalledTimes(1);
+    expect(onCancelSuccess).toHaveBeenCalledWith(true, "b1");
+
+    mockViewModel({ detail: { ...fakeDetail, isOwner: false }, loading: false, error: null }, { cancelRequest });
+    let buyerScreen!: Awaited<ReturnType<typeof render>>;
+    await act(async () => {
+      buyerScreen = await render(<RequestDetail requestId="req-1" sessionUserId="comprador-1" onCancelSuccess={onCancelSuccess} />);
+    });
+    await act(async () => {
+      fireEvent.press(buyerScreen.getByLabelText("Desistir deste pedido"));
+    });
+    expect(buyerScreen.getByText("Desistir da negociação?")).toBeDefined();
+    await act(async () => {
+      fireEvent.press(buyerScreen.getByText("Sim, desistir"));
+    });
+    expect(cancelRequest).toHaveBeenCalledTimes(2);
+    expect(onCancelSuccess).toHaveBeenCalledWith(false, "b1");
   });
 
   it("destaca a etapa atual e mostra o encontro antes da pessoa (Spec 083, CA2/CA4)", async () => {

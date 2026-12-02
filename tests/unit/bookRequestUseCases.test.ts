@@ -191,16 +191,37 @@ describe("negociação simples (spec 004)", () => {
       await expect(useCases.requestNegotiation("listing-1", "alice")).resolves.toMatchObject({ status: "pending" });
     });
 
-    it("só quem pediu pode cancelar", async () => {
+    it("comprador e vendedor podem cancelar negociação aceita, liberando o livro reservado", async () => {
+      const req1 = await useCases.requestNegotiation("listing-1", "alice");
+      await useCases.respondToRequest(req1.id, "accept", "owner");
+      expect((await books.findById("listing-1"))?.status).toBe("reserved");
+
+      await expect(useCases.cancelRequest(req1.id, "alice")).resolves.toMatchObject({ status: "cancelled" });
+      expect((await books.findById("listing-1"))?.status).toBe("available");
+
+      const req2 = await useCases.requestNegotiation("listing-1", "alice");
+      await useCases.respondToRequest(req2.id, "accept", "owner");
+      expect((await books.findById("listing-1"))?.status).toBe("reserved");
+
+      await expect(useCases.cancelRequest(req2.id, "owner")).resolves.toMatchObject({ status: "cancelled" });
+      expect((await books.findById("listing-1"))?.status).toBe("available");
+    });
+
+    it("bloqueia quem não participa da negociação", async () => {
       const req = await useCases.requestNegotiation("listing-1", "alice");
-      await expect(useCases.cancelRequest(req.id, "owner")).rejects.toBeInstanceOf(AuthError);
+      await expect(useCases.cancelRequest(req.id, "terceiro")).rejects.toBeInstanceOf(AuthError);
       expect((await requests.findById(req.id))?.status).toBe("pending");
     });
 
-    it("não cancela pedido já respondido", async () => {
+    it("não cancela negociação já encerrada ou já entregue", async () => {
       const req = await useCases.requestNegotiation("listing-1", "alice");
-      await useCases.respondToRequest(req.id, "accept", "owner");
-      await expect(useCases.cancelRequest(req.id, "alice")).rejects.toThrow(/já foi respondido/);
+      await useCases.respondToRequest(req.id, "reject", "owner");
+      await expect(useCases.cancelRequest(req.id, "alice")).rejects.toThrow(/já foi encerrada/);
+
+      const req2 = await useCases.requestNegotiation("listing-1", "alice");
+      await useCases.respondToRequest(req2.id, "accept", "owner");
+      await books.updateStatus("listing-1", "delivered");
+      await expect(useCases.cancelRequest(req2.id, "owner")).rejects.toThrow(/após a entrega/);
     });
 
     it("exige sessão e pedido existente", async () => {
