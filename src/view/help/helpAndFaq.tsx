@@ -138,21 +138,18 @@ export default function HelpAndFaq({ onBack, onOpenConversations }: HelpAndFaqPr
                 />
               </View>
             ) : (
-              filteredItems.map((item, index) => {
-                const isOddLast = wide && index === filteredItems.length - 1 && filteredItems.length % 2 === 1;
-                return (
-                  <View key={item.id} style={[styles.faqCard, wide && (isOddLast ? styles.fullRow : columnWidth)]}>
-                    <Text style={styles.question}>{item.question}</Text>
-                    <Text style={styles.answer}>{item.answer}</Text>
-                    {item.links ? <HelpContactLinks links={item.links} /> : null}
-                  </View>
-                );
-              })
+              filteredItems.map((item) => (
+                <View key={item.id} style={[styles.faqCard, wide && columnWidth]}>
+                  <Text style={styles.question}>{item.question}</Text>
+                  <Text style={styles.answer}>{item.answer}</Text>
+                  {item.links ? <HelpContactLinks links={item.links} /> : null}
+                </View>
+              ))
             )}
           </View>
 
           {onOpenConversations ? (
-            <View style={styles.footerAction}>
+            <View style={[styles.footerAction, wide && styles.footerActionWide]}>
               <OutlinedButton
                 label="Abrir conversas"
                 accessibilityLabel="Abrir conversas: suas negociações em andamento"
@@ -223,10 +220,14 @@ function createStyles(colors: ColorPalette) {
     gap: tokens.spacing[12],
   },
   contentWide: { maxWidth: WIDE_CONTENT_MAX_WIDTH, alignSelf: "center", paddingHorizontal: WEB_GUTTER },
-  listWide: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", columnGap: tokens.spacing[16], rowGap: tokens.spacing[16] },
+  listWide: { flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", columnGap: tokens.spacing[16], rowGap: tokens.spacing[16] },
   fullRow: { width: "100%" },
   footerAction: {
     paddingTop: tokens.spacing[24],
+  },
+  footerActionWide: {
+    alignSelf: "flex-start",
+    minWidth: 240,
   },
   emptyCard: {
     backgroundColor: colors.m3.surfaceContainerLow,
