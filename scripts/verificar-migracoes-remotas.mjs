@@ -158,8 +158,20 @@ export const TABELAS_CRITICAS = {
   },
   v2_profiles: {
     nome: 'v2_profiles',
-    descricao: 'Perfis de usuários, foto e redes sociais',
-    colunas: ['id', 'name', 'created_at', 'photo_url', 'social_handle'],
+    descricao: 'Perfis de usuários, foto, redes sociais e sebo parceiro',
+    colunas: [
+      'id',
+      'name',
+      'created_at',
+      'photo_url',
+      'social_handle',
+      'account_type',
+      'verified_partner',
+      'store_slug',
+      'store_bio',
+      'store_address',
+      'store_hours',
+    ],
   },
   v2_book_requests: {
     nome: 'v2_book_requests',
@@ -441,6 +453,11 @@ export async function verificarFuncoesRpc(supabaseUrl, supabaseKey, fetchFn = fe
       nome: 'accept_book_request',
       descricao: 'Aceite atômico de pedido com bloqueio de concorrência e reserva do livro',
       params: { target_request_id: '00000000-0000-0000-0000-000000000000' },
+    },
+    count_completed_negotiations: {
+      nome: 'count_completed_negotiations',
+      descricao: 'Contagem agregada pública de negociações concluídas por perfil (Spec 146)',
+      params: { target_user_id: '00000000-0000-0000-0000-000000000000' },
     },
   };
 
@@ -761,6 +778,30 @@ export const MAPEAMENTO_MIGRACOES = {
     titulo: 'Inscrições Web Push do iPhone',
     validar: (ctx) => Boolean(ctx.tabelas.v2_web_push_subscriptions?.existe),
     detalhe: 'v2_web_push_subscriptions com acesso privado por conta (Spec 136)',
+  },
+  '202612020001_sebo_parceiro.sql': {
+    titulo: 'Página pública de sebo parceiro e RPC de negociações',
+    validar: (ctx) =>
+      ctx.tabelas.v2_profiles?.existe &&
+      ctx.tabelas.v2_profiles?.colunasValidas.includes('store_slug') &&
+      ctx.tabelas.v2_profiles?.colunasValidas.includes('verified_partner') &&
+      ctx.rpc.funcoes?.count_completed_negotiations?.existe,
+    detalhe: 'Colunas de sebo em v2_profiles, gatilho de proteção e RPC public.count_completed_negotiations (Spec 146 / ADR 0125)',
+  },
+  '202612020002_ponto_encontro_batalha.sql': {
+    titulo: 'Ponto de encontro Praça da Matriz (Batalha)',
+    validar: (ctx) => Boolean(ctx.tabelas.v2_meetings?.existe),
+    detalhe: 'Amplia pontos de encontro permitidos em v2_meetings para incluir Praça da Matriz (Batalha)',
+  },
+  '202612020003_cancelar_negociacao_aceita.sql': {
+    titulo: 'Cancelamento de negociação aceita antes da entrega',
+    validar: (ctx) => Boolean(ctx.tabelas.v2_book_requests?.existe),
+    detalhe: 'Atualiza guard_v2_book_request_update e RPC cancel_book_request para cancelamento após aceite',
+  },
+  '202612020004_permitir_excluir_anuncio_proprio.sql': {
+    titulo: 'Política de exclusão do próprio anúncio',
+    validar: (ctx) => Boolean(ctx.tabelas.v2_books?.existe),
+    detalhe: 'Permite ao dono excluir v2_books próprios nos status draft, available ou paused',
   },
 };
 

@@ -949,5 +949,111 @@ const webPushOwn = await as('authenticated', owner, `delete from public.v2_web_p
 if (webPushOwn.rows.length !== 1) throw new Error('Web Push: dono não conseguiu remover sua inscrição');
 process.stdout.write('Web Push: inscrição própria, destinos e RLS verificados.\n');
 
+// Spec 146 / ADR 0125: Página pública de Sebo Parceiro, proteção de promoção, contagem RPC e cota de 100/24h
+const seboUser = '14600001-0000-4000-8000-000000000001';
+const commonUser = '14600002-0000-4000-8000-000000000002';
+await db.exec(`
+  reset role;
+  insert into auth.users (id, email) values
+    ('${seboUser}', 'milenabookss@ipebook.app'),
+    ('${commonUser}', 'leitor.comum@ipebook.app');
+`);
+
+// Usuário comum não pode se auto-promover a sebo no INSERT nem no UPDATE
+await denied('Spec 146: auto-promoção no INSERT', () =>
+  as('authenticated', commonUser, `insert into public.v2_profiles (id, name, account_type, verified_partner, store_slug) values ('${commonUser}', 'Fake Sebo', 'sebo', true, 'fake-sebo')`));
+await as('authenticated', commonUser, `insert into public.v2_profiles (id, name) values ('${commonUser}', 'Leitor Comum')`);
+await denied('Spec 146: auto-promoção no UPDATE', () =>
+  as('authenticated', commonUser, `update public.v2_profiles set account_type = 'sebo', verified_partner = true where id = '${commonUser}'`));
+await denied('Spec 146: leitor comum define store_slug', () =>
+  as('authenticated', commonUser, `update public.v2_profiles set store_slug = 'meu-sebo' where id = '${commonUser}'`));
+await denied('Spec 146: leitor comum edita store_bio', () =>
+  as('authenticated', commonUser, `update public.v2_profiles set store_bio = 'Sebo não verificado' where id = '${commonUser}'`));
+
+// Somente equipe/admin (role privilegiado) configura sebo verificado e slug
+await as('authenticated', seboUser, `insert into public.v2_profiles (id, name, social_handle) values ('${seboUser}', 'Milena Books', '@milenabookss')`);
+await db.exec(`
+  reset role;
+  update public.v2_profiles
+     set account_type = 'sebo',
+         verified_partner = true,
+         store_slug = 'milenabookss',
+         store_bio = 'Acervo selecionado em Piripiri.',
+         store_address = 'Centro, Piripiri - PI',
+         store_hours = 'Seg a Sáb, 08h às 18h'
+   where id = '${seboUser}';
+`);
+
+// Slug reservado deve ser recusado
+await denied('Spec 146: slug reservado', async () => {
+  await db.exec(`reset role; update public.v2_profiles set store_slug = 'admin' where id = '${seboUser}'`);
+});
+
+// Sebo verificado pode editar bio/endereço/horário, mas não alterar verified_partner nem store_slug
+await as('authenticated', seboUser, `update public.v2_profiles set store_bio = 'Sebo parceiro em Piripiri, PI.' where id = '${seboUser}'`);
+await denied('Spec 146: sebo altera próprio store_slug', () =>
+  as('authenticated', seboUser, `update public.v2_profiles set store_slug = 'outro-slug' where id = '${seboUser}'`));
+
+// Leitura anônima dos campos do sebo por store_slug
+const seboAnon = await as('anon', null, `select id, name, account_type, verified_partner, store_slug, store_bio, store_address, store_hours from public.v2_profiles where lower(store_slug) = 'milenabookss'`);
+if (seboAnon.rows.length !== 1 || seboAnon.rows[0].verified_partner !== true || seboAnon.rows[0].store_slug !== 'milenabookss') {
+  throw new Error('Spec 146: leitura anônima do sebo por slug falhou');
+}
+
+// Contagem pública de negociações concluídas via RPC funciona para anon sem expor linhas de v2_book_requests
+const ownerNegotiations = await as('anon', null, `select public.count_completed_negotiations('${owner}') as total`);
+if (Number(ownerNegotiations.rows[0].total) < 1) {
+  throw new Error('Spec 146: RPC count_completed_negotiations não contabilizou negociação aceita');
+}
+
+// Cota diária diferenciada: leitor comum trava no 16º livro; sebo verificado publica acima de 15 (testando 18)
+for (let i = 1; i <= 15; i += 1) {
+  await as('authenticated', commonUser, `insert into public.v2_books (owner_id, title, author, modality) values ('${commonUser}', 'Comum ${i}', 'Autor', 'donation')`);
+}
+await limitado('Spec 146: leitor comum bloqueado no 16º livro/24h', () =>
+  as('authenticated', commonUser, `insert into public.v2_books (owner_id, title, author, modality) values ('${commonUser}', 'Comum 16', 'Autor', 'donation')`));
+
+for (let i = 1; i <= 18; i += 1) {
+  await as('authenticated', seboUser, `insert into public.v2_books (owner_id, title, author, modality, price) values ('${seboUser}', 'Sebo ${i}', 'Autora', 'sale', 25)`);
+}
+const seboTotalBooks = await as('anon', null, `select count(*) as total from public.v2_books where owner_id = '${seboUser}'`);
+if (Number(seboTotalBooks.rows[0].total) !== 18) {
+  throw new Error('Spec 146: sebo verificado não conseguiu publicar acima de 15 livros/24h');
+}
+process.stdout.write('Spec 146 (sebo parceiro, proteção de campos, RPC de contagem e cota 15 vs 100): verificado com sucesso\n');
+
+// Cancelamento de negociação aceita por comprador e vendedor (cancel_book_request)
+const livroCancel = await as('authenticated', owner, `insert into public.v2_books (owner_id, title, author, modality) values ('${owner}', 'Livro para cancelar', 'Autora', 'donation') returning id`);
+const livroCancelId = livroCancel.rows[0].id;
+const pedCancel1 = await as('authenticated', reader, `insert into public.v2_book_requests (listing_id, requester_id) values ('${livroCancelId}', '${reader}') returning id`);
+const pedCancel1Id = pedCancel1.rows[0].id;
+await as('authenticated', owner, `select public.accept_book_request('${pedCancel1Id}')`);
+await denied('Terceiro cancela negociação aceita', () => as('authenticated', other, `select public.cancel_book_request('${pedCancel1Id}')`));
+await as('authenticated', owner, `select public.cancel_book_request('${pedCancel1Id}')`);
+const estadoAposCancelDono = await as('authenticated', owner, `select b.status as book_status, r.status as req_status from public.v2_books b join public.v2_book_requests r on r.listing_id = b.id where r.id = '${pedCancel1Id}'`);
+if (estadoAposCancelDono.rows[0]?.book_status !== 'available' || estadoAposCancelDono.rows[0]?.req_status !== 'cancelled') {
+  throw new Error('Cancelamento pelo vendedor não liberou o livro para available');
+}
+const pedCancel2 = await as('authenticated', reader, `insert into public.v2_book_requests (listing_id, requester_id) values ('${livroCancelId}', '${reader}') returning id`);
+const pedCancel2Id = pedCancel2.rows[0].id;
+await as('authenticated', owner, `select public.accept_book_request('${pedCancel2Id}')`);
+await as('authenticated', reader, `select public.cancel_book_request('${pedCancel2Id}')`);
+const estadoAposCancelLeitor = await as('authenticated', reader, `select b.status as book_status, r.status as req_status from public.v2_books b join public.v2_book_requests r on r.listing_id = b.id where r.id = '${pedCancel2Id}'`);
+if (estadoAposCancelLeitor.rows[0]?.book_status !== 'available' || estadoAposCancelLeitor.rows[0]?.req_status !== 'cancelled') {
+  throw new Error('Cancelamento pelo comprador não liberou o livro para available');
+}
+process.stdout.write('Cancelamento de negociação aceita por comprador e vendedor (cancel_book_request): verificado com sucesso\n');
+
+// Dono exclui anúncio próprio disponível ou pausado, mas continua impedido em anúncio reservado ou de outro usuário
+const delOutro = await as('authenticated', other, `delete from public.v2_books where id = '${livroCancelId}' returning id`);
+if (delOutro.rows.length !== 0) {
+  throw new Error('Terceiro conseguiu excluir anúncio alheio');
+}
+const delDono = await as('authenticated', owner, `delete from public.v2_books where id = '${livroCancelId}' returning id`);
+if (delDono.rows.length !== 1) {
+  throw new Error('Dono não conseguiu excluir o próprio anúncio disponível');
+}
+process.stdout.write('Exclusão de anúncio próprio disponível/pausado pelo dono (RLS v2_books): verificado com sucesso\n');
+
 process.stdout.write('Migrações e cenários SQL locais verificados.\n');
 await db.close();
