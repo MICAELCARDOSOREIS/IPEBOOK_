@@ -10,6 +10,7 @@ import {
   makeUserPreferencesViewModel,
 } from "@/di/container";
 import { normalizeInstagramHandle } from "@/model/validators/instagramValidator";
+import { isVerifiedSeboProfile } from "@/model/validators/storeSlugValidator";
 import { AppIcon } from "@/view/components/AppIcon";
 import { Dialog } from "@/view/components/Dialog";
 import { ErrorState } from "@/view/components/ErrorState";
@@ -126,6 +127,9 @@ export default function ProfileHub({
     socialHandle: state.profile?.socialHandle,
     // Bairro real da pessoa, quando ela escolheu um; sem isso o cartão mostra só a cidade.
     neighborhood: preferencesState.preferences?.neighborhood,
+    storeAddress: isVerifiedSeboProfile(state.profile)
+      ? (state.profile?.storeAddress ?? state.profile?.storeBio)
+      : undefined,
     averageRating: state.profile?.averageRating ?? 0,
     ratingCount: state.profile?.ratingCount ?? 0,
     completedNegotiations: state.profile?.completedNegotiations ?? 0,
@@ -320,6 +324,7 @@ export default function ProfileHub({
                     name={profile.name}
                     photoUrl={profile.photoUrl}
                     neighborhood={profile.neighborhood}
+                    storeAddress={profile.storeAddress}
                     instagramHandle={instagramHandle}
                     totalPublications={totalPublications}
                     completedTrocas={completedTrocas}
@@ -348,6 +353,7 @@ export default function ProfileHub({
                   name={profile.name}
                   photoUrl={profile.photoUrl}
                   neighborhood={profile.neighborhood}
+                  storeAddress={profile.storeAddress}
                   instagramHandle={instagramHandle}
                   totalPublications={totalPublications}
                   completedTrocas={completedTrocas}

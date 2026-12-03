@@ -4,14 +4,8 @@ import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ScrollEdgeScreen, ScrollEdgeScrollView } from "@/view/components/ScrollEdgeScreen";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  makeAuthViewModel,
-  makeDraftsViewModel,
-  makeMyListingsViewModel,
-  makeNetworkStatus,
-  makeReceivedRequestsViewModel,
-  makeShareListingViewModel,
-} from "@/di/container";
+import { makeAuthViewModel, makeDraftsViewModel, makeMyListingsViewModel, makeNetworkStatus, makeProfileViewModel, makeReceivedRequestsViewModel, makeShareListingViewModel, makeUserPreferencesViewModel } from "@/di/container";
+import { resolveRegionalCityLabel } from "@/model/entities/location";
 import type { BookModality } from "@/model/entities/book";
 import { AppIcon, type AppIconName } from "@/view/components/AppIcon";
 import { BottomSheet } from "@/view/components/BottomSheet";
@@ -91,6 +85,11 @@ export function MyListings({
   const iosGlass = isIos && !reduceTransparency;
   const styles = useMemo(() => createMyListingsStyles(colors), [colors]);
   const [state, actions] = makeMyListingsViewModel(sessionUserId);
+  const [profileState] = makeProfileViewModel(sessionUserId);
+  const [preferencesState] = makeUserPreferencesViewModel(sessionUserId);
+  const shelfCity = resolveRegionalCityLabel(
+    profileState.profile?.storeAddress ?? preferencesState.preferences?.neighborhood,
+  );
   const [received, receivedActions] = makeReceivedRequestsViewModel(sessionUserId);
   useOnRefocus(focusKey, () => {
     void actions.reload();
@@ -301,7 +300,7 @@ export function MyListings({
         <Text accessibilityRole="header" style={styles.heroTitle}>
           Estante
         </Text>
-        <Text style={styles.heroSubtitle}>Seus livros em Piripiri</Text>
+        <Text style={styles.heroSubtitle}>{`Seus livros em ${shelfCity}`}</Text>
       </View>
       <View style={styles.headerActions}>
         {/* Botão Rascunhos no topo ao lado do título da Estante */}
@@ -634,6 +633,8 @@ export function MyListings({
                   onStatusFilterChange={setStatusFilter}
                   onNavigateToManageListing={guardedManageListing}
                   onShareWhatsApp={handleShareBook}
+                  onCreateListing={guardedCreateListing}
+                  hasActiveFilter={modalityFilter !== "all"}
                   hideFilterBar
                   onNavigateToNegotiationForBook={(bookId) => {
                     const item = proposals.find((p) => p.listing.id === bookId);

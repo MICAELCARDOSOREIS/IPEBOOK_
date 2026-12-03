@@ -1,6 +1,7 @@
 import * as Linking from "expo-linking";
 import { useMemo } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { formatProfileLocation } from "@/model/entities/location";
 import { AppIcon, type AppIconName } from "@/view/components/AppIcon";
 import { Avatar } from "@/view/components/Avatar";
 import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
@@ -23,6 +24,7 @@ export type ProfileIdentityCardProps = {
   name: string;
   photoUrl?: string | null;
   neighborhood?: string | null;
+  storeAddress?: string | null;
   instagramHandle: string | null;
   totalPublications: number;
   completedTrocas: number;
@@ -42,6 +44,7 @@ export function ProfileIdentityCard({
   name,
   photoUrl,
   neighborhood,
+  storeAddress,
   instagramHandle,
   totalPublications,
   completedTrocas,
@@ -97,7 +100,7 @@ export function ProfileIdentityCard({
             <View style={styles.locationRow}>
               <AppIcon name="place" size={16} color={colors.m3.onSurfaceVariant} />
               <Text style={styles.locationText}>
-                {neighborhood ? `${neighborhood}, Piripiri` : "Piripiri, PI"}
+                {formatProfileLocation(neighborhood, storeAddress)}
               </Text>
             </View>
           </View>
@@ -359,13 +362,11 @@ function createStyles(colors: ColorPalette) {
     },
     iosGlassButton: {
       minHeight: 49,
+      borderRadius: tokens.radius.full,
       borderCurve: "continuous",
+      overflow: "hidden",
       backgroundColor: "transparent",
       borderColor: "transparent",
-      shadowColor: "#2e2b21",
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.12,
-      shadowRadius: 8,
     },
     iosPublishButton: {
       minHeight: 49,
@@ -384,6 +385,9 @@ function createStyles(colors: ColorPalette) {
       overflow: "hidden",
     },
     iosOpaqueButton: {
+      minHeight: 49,
+      borderRadius: tokens.radius.full,
+      borderCurve: "continuous",
       backgroundColor: colors.m3.surfaceContainer,
       borderColor: tokens.ios.separator,
     },

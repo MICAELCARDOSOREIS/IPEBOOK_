@@ -330,7 +330,8 @@ export function createMyListingsStyles(colors: ColorPalette) {
     segmentRowAndroid: {
       flexDirection: "row",
       alignItems: "center",
-      gap: tokens.spacing[4],
+      justifyContent: "center",
+      gap: tokens.spacing[8],
     },
     summaryRow: {
       flexDirection: "row",
@@ -422,6 +423,7 @@ export function createMyListingsStyles(colors: ColorPalette) {
     segmentTrackIOS: {
       flexDirection: "row",
       alignItems: "center",
+      justifyContent: "center",
       gap: tokens.spacing[8],
       borderRadius: tokens.radius.segmentOuter,
       backgroundColor: "transparent",

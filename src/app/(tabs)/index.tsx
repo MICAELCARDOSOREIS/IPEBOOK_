@@ -1,13 +1,13 @@
+import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Platform } from "react-native";
-import { useFocusEffect } from "expo-router";
-import { pushOnce, replaceOnce } from "@/view/pushOnce";
-import { RequireAuth } from "@/view/components/RequireAuth";
 import { MainTabsPager } from "@/view/components/MainTabsPager";
-import { useMainTabsState } from "@/view/mainTabsState";
+import { RequireAuth } from "@/view/components/RequireAuth";
 import Home from "@/view/home";
-import Search from "@/view/search/search";
 import MyListingsScreen from "@/view/listings/myListings";
+import { useMainTabsState } from "@/view/mainTabsState";
+import { pushOnce, replaceOnce } from "@/view/pushOnce";
+import Search from "@/view/search/search";
 
 export default function Index() {
   const [focusKey, setFocusKey] = useState(0);
@@ -43,13 +43,9 @@ export default function Index() {
     />
   );
 
-  // Na Web, o catálogo comunitário é livre para qualquer visitante navegar sem exigir login prévio.
-  if (Platform.OS === "web") {
-    return homeContent;
-  }
-
-  // No iOS, `NativeTabs` (`src/app/(tabs)/_layout.tsx`) gerencia as 3 abas nativas com Liquid Glass.
-  if (Platform.OS === "ios") {
+  // Na Web e no iOS (`NativeTabs` em `src/app/(tabs)/_layout.tsx`), a Home em `/` exige sessão;
+  // sem conta ativa, leva para `/bem-vindo`, de onde é possível entrar, criar conta ou explorar `/pesquisa`.
+  if (Platform.OS === "web" || Platform.OS === "ios") {
     return (
       <RequireAuth onRequireSignIn={() => replaceOnce("/bem-vindo")}>
         {homeContent}
@@ -63,6 +59,7 @@ export default function Index() {
       scrollToTopTick={scrollToTopTicks.search}
       onNavigateToBookDetail={(bookId) => pushOnce(`/livro/${bookId}`)}
       onNavigateToFavorites={() => pushOnce("/favoritos")}
+      onNavigateToSebos={() => pushOnce("/sebos" as never)}
     />
   );
 

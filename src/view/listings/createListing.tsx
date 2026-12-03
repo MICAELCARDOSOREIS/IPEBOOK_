@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { BackHandler, Keyboard, Platform, type ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { makeCreateListingViewModel, makeListingPhotoViewModel, makeNetworkStatus } from "@/di/container";
+import { makeCreateListingViewModel, makeListingPhotoViewModel, makeNetworkStatus, makeProfileViewModel, makeUserPreferencesViewModel } from "@/di/container";
 import type { Book } from "@/model/entities/book";
 import { BOOK_CONDITION_LABELS } from "@/model/entities/book";
+import { BATALHA_MEETING_POINT_NAME, DEFAULT_BATALHA_CITY, formatListingPreviewLocation, resolveRegionalCityLabel } from "@/model/entities/location";
 import { AppIcon } from "@/view/components/AppIcon";
 import { BookCover } from "@/view/components/BookCover";
-import { ModalityCoverArea } from "@/view/components/ModalityCoverArea";
-import { FilledButton } from "@/view/components/FilledButton";
 import { Dialog } from "@/view/components/Dialog";
+import { FilledButton } from "@/view/components/FilledButton";
 import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
+import { ModalityCoverArea } from "@/view/components/ModalityCoverArea";
+import { ScrollEdgeScreen, ScrollEdgeScrollView } from "@/view/components/ScrollEdgeScreen";
 import { StepProgress } from "@/view/components/StepProgress";
 import { Tag } from "@/view/components/Tag";
 import { TextButton } from "@/view/components/TextButton";
-import { ScrollEdgeScrollView, ScrollEdgeScreen } from "@/view/components/ScrollEdgeScreen";
 import { TopAppBar } from "@/view/components/TopAppBar";
 import { CreateListingStep1 } from "@/view/listings/createListingStep1";
 import { CreateListingStep2 } from "@/view/listings/createListingStep2";
@@ -70,6 +71,11 @@ export default function CreateListing({
   const guardedGoHome = useGuardedPress(onGoHome);
   const guardedCreated = useGuardedPress(onCreated);
   const [state, actions] = makeCreateListingViewModel();
+  const [profileState] = makeProfileViewModel(sessionUserId);
+  const [preferencesState] = makeUserPreferencesViewModel(sessionUserId);
+  const userCity = resolveRegionalCityLabel(
+    profileState.profile?.storeAddress ?? preferencesState.preferences?.neighborhood,
+  );
   const { isOnline } = makeNetworkStatus();
   const [photoState, photoActions] = makeListingPhotoViewModel(sessionUserId);
   const { colors } = useTheme();
@@ -157,6 +163,12 @@ export default function CreateListing({
   useEffect(() => {
     scrollRef.current?.scrollTo?.({ y: 0, animated: false });
   }, [step]);
+
+  useEffect(() => {
+    if (userCity === DEFAULT_BATALHA_CITY && !state.neighborhood.trim() && !initialDraftId) {
+      actions.setNeighborhood(BATALHA_MEETING_POINT_NAME);
+    }
+  }, [userCity, state.neighborhood, initialDraftId, actions]);
 
   // No Android, o botão/gesto Voltar recua uma etapa em vez de abandonar o anúncio.
   useEffect(() => {
@@ -465,7 +477,9 @@ export default function CreateListing({
                 condition={state.condition}
                 category={state.category}
                 description={state.description}
+                synopsis={state.edition.synopsis}
                 neighborhood={state.neighborhood}
+                userCity={userCity}
                 isBox={state.isBox}
                 boxVolumesCount={state.boxVolumesCount}
                 loading={state.loading}
@@ -488,7 +502,7 @@ export default function CreateListing({
               <Text style={styles.previewLiveText}>Prévia</Text>
               <Text style={styles.previewHint}>
                 {state.title.trim()
-                  ? "Como os leitores em Piripiri verão seu anúncio"
+                  ? `Como os leitores em ${resolveRegionalCityLabel(state.neighborhood)} verão seu anúncio`
                   : "Preencha o título para ver o anúncio como os leitores verão"}
               </Text>
             </View>
@@ -533,7 +547,7 @@ export default function CreateListing({
               <View style={styles.previewLocationRow}>
                 <AppIcon name="place" size={14} color={colors.secondaryText} />
                 <Text style={styles.previewLocationText}>
-                  {state.neighborhood.trim() ? `${state.neighborhood.trim()}, Piripiri` : "Piripiri (retirada local)"}
+                  {formatListingPreviewLocation(state.neighborhood)}
                 </Text>
               </View>
               {state.condition ? (

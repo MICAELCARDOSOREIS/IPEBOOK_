@@ -1,14 +1,14 @@
-import type React from "react";
 import { act, cleanup, fireEvent, render } from "@testing-library/react-native";
 import * as Linking from "expo-linking";
+import type React from "react";
 import { Settings } from "@/view/profile/settings";
 import { ThemeProvider } from "@/view/theme/ThemeProvider";
 import { useAuthViewModel } from "@/viewmodel/useAuthViewModel";
-import { useSettingsViewModel } from "@/viewmodel/useSettingsViewModel";
 import {
   NOTIFICATION_PREFERENCE_CATEGORIES,
   useNotificationPreferencesViewModel,
 } from "@/viewmodel/useNotificationPreferencesViewModel";
+import { useSettingsViewModel } from "@/viewmodel/useSettingsViewModel";
 
 jest.mock("@/viewmodel/useSettingsViewModel", () => ({ useSettingsViewModel: jest.fn() }));
 jest.mock("@/viewmodel/useAuthViewModel", () => ({ useAuthViewModel: jest.fn() }));
@@ -476,10 +476,10 @@ describe("Configurações — tela dedicada (Spec 073, ADR 0036)", () => {
       fireEvent.press(screen.getByRole("button", { name: "Local padrão: Todos os locais de Piripiri" }));
     });
     await act(async () => {
-      fireEvent.press(screen.getByLabelText("Selecionar ponto de encontro Praça da Bandeira"));
+      fireEvent.press(screen.getByLabelText("Selecionar cidade Batalha"));
     });
-    expect(screen.getByText("Praça da Bandeira")).toBeDefined();
-    expect(screen.getByRole("button", { name: "Local padrão: Praça da Bandeira" })).toBeDefined();
+    expect(screen.getByText("Batalha")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Local padrão: Batalha" })).toBeDefined();
 
     await act(async () => {
       fireEvent.press(screen.getByText("Sair da conta"));

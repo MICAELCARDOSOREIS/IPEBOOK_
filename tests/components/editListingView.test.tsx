@@ -1,5 +1,5 @@
 
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import * as container from "@/di/container";
 import type { EditListingState, EditListingActions } from "@/viewmodel/useEditListingViewModel";
@@ -384,5 +384,56 @@ describe("Spec 030 — edição alinhada ao Figma 04.09", () => {
     expect(screen.getByText("Retirada presencial em Piripiri, PI")).toBeDefined();
     expect(screen.queryByText("Localidade da beta")).toBeNull();
     expect(screen.queryByText(/Beta exclusiva/i)).toBeNull();
+  });
+
+  it("organiza a edição na Web larga com metadados à esquerda, fotos horizontais e ações à direita", async () => {
+    const useIsWideWebModule = await import("@/view/useIsWideWeb");
+    const wideSpy = jest.spyOn(useIsWideWebModule, "useIsWideWeb").mockReturnValue(true);
+
+    try {
+      const onSaved = jest.fn();
+      const onCancel = jest.fn();
+      const actions = mockViewModel(loadedState, {
+        submit: jest.fn().mockResolvedValue(loadedState.book),
+      });
+
+      const screen = await render(
+        <EditListing
+          bookId="b1"
+          sessionUserId="user-1"
+          onSaved={onSaved}
+          onCancel={onCancel}
+        />,
+      );
+
+      expect(screen.getByTestId("edit-listing-wide-columns")).toBeDefined();
+      expect(screen.getByTestId("edit-listing-title-author-row")).toBeDefined();
+      expect(screen.getByTestId("edit-listing-wide-actions")).toBeDefined();
+      expect(screen.queryByTestId("edit-listing-action-bar")).toBeNull();
+
+      const photoGridStyle = StyleSheet.flatten(
+        screen.getByTestId("edit-listing-photo-grid").props.style,
+      );
+      expect(photoGridStyle.flexDirection).toBe("row");
+
+      const leftColumn = within(screen.getByTestId("edit-listing-wide-left"));
+      expect(leftColumn.getByText("Sobre o livro")).toBeDefined();
+      expect(leftColumn.getByText("Descrição e detalhes")).toBeDefined();
+
+      const rightColumn = within(screen.getByTestId("edit-listing-wide-right"));
+      expect(rightColumn.getByText("Fotos do livro")).toBeDefined();
+      expect(rightColumn.getByText("Negociação e retirada")).toBeDefined();
+      expect(rightColumn.getByRole("button", { name: "Salvar alterações" })).toBeDefined();
+
+      await act(async () => {
+        fireEvent.press(screen.getByRole("button", { name: "Cancelar" }));
+        fireEvent.press(screen.getByRole("button", { name: "Salvar alterações" }));
+      });
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(actions.submit).toHaveBeenCalledTimes(1);
+      expect(onSaved).toHaveBeenCalledTimes(1);
+    } finally {
+      wideSpy.mockRestore();
+    }
   });
 });

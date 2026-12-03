@@ -1,46 +1,52 @@
-import { CachedBookNotice } from "@/view/components/CachedBookNotice";
-import { useReloadOnReconnect } from "@/viewmodel/useReloadOnReconnect";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, FlatList, Keyboard, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import type { Book } from "@/model/entities/book";
+import { Animated, type FlatList, Keyboard, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { makeAuthViewModel, makeNetworkStatus, makeSearchViewModel, makeVerifiedSeboIds } from "@/di/container";
+import type { Book } from "@/model/entities/book";
+import { AppIcon } from "@/view/components/AppIcon";
+import { CachedBookNotice } from "@/view/components/CachedBookNotice";
+import { Chip } from "@/view/components/Chip";
+import { Dialog } from "@/view/components/Dialog";
+import { ErrorState } from "@/view/components/ErrorState";
+import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
+import { LoadingState } from "@/view/components/LoadingState";
+import { NeighborhoodSelectorModal } from "@/view/components/NeighborhoodSelectorModal";
+import { OfflineState } from "@/view/components/OfflineState";
 import { ScreenContainer } from "@/view/components/ScreenContainer";
 import { ScrollEdgeFlatList } from "@/view/components/ScrollEdgeScreen";
-import { makeAuthViewModel, makeNetworkStatus, makeSearchViewModel } from "@/di/container";
-import type { SearchModalityFilter, SearchFilters, SearchSortOption } from "@/viewmodel/useSearchViewModel";
-import { SORT_LABELS } from "@/viewmodel/searchFilters";
-import { FilterSheet } from "@/view/search/FilterSheet";
-import { WebFilterSidebar } from "@/view/search/WebFilterSidebar";
-import { useHydratedWindowWidth, WIDE_WEB_MIN_WIDTH } from "@/view/useIsWideWeb";
-import { SortSheet } from "@/view/search/SortSheet";
-import { tokens, type ColorPalette } from "@/view/tokens";
-import { useTheme } from "@/view/theme/ThemeProvider";
-import { ErrorState } from "@/view/components/ErrorState";
 import { SearchField } from "@/view/components/SearchField";
-import { Dialog } from "@/view/components/Dialog";
-import { Chip } from "@/view/components/Chip";
-import { LoadingState } from "@/view/components/LoadingState";
-import { OfflineState } from "@/view/components/OfflineState";
-import { SearchBookCard } from "@/view/search/SearchBookCard";
-import { getSearchStyles } from "@/view/search/searchStyles";
-import { AppIcon } from "@/view/components/AppIcon";
 import { Snackbar } from "@/view/components/Snackbar";
-import { NeighborhoodSelectorModal } from "@/view/components/NeighborhoodSelectorModal";
+import { triggerHaptic } from "@/view/haptics";
+import { withPress } from "@/view/pressFeedback";
+import { scrollBottomPadding, standardVerticalScrollProps } from "@/view/scrollProps";
+import { FilterSheet } from "@/view/search/FilterSheet";
+import { SearchBookCard } from "@/view/search/SearchBookCard";
+import { SortSheet } from "@/view/search/SortSheet";
+import { getSearchStyles } from "@/view/search/searchStyles";
+import { WebFilterSidebar } from "@/view/search/WebFilterSidebar";
+import { WebVisitorHeader } from "@/view/search/WebVisitorHeader";
+import { useTheme } from "@/view/theme/ThemeProvider";
+import { type ColorPalette, tokens } from "@/view/tokens";
+import { useGuardedPress } from "@/view/useGuardedPress";
+import { useHydrated } from "@/view/useHydrated";
+import { useHydratedWindowWidth, WIDE_WEB_MIN_WIDTH } from "@/view/useIsWideWeb";
+import { useOnRefocus } from "@/view/useRefocusKey";
+import { useWebGridColumns, WEB_MAX_WIDTH } from "@/view/webLayout";
+import { SORT_LABELS } from "@/viewmodel/searchFilters";
 import { useActiveNeighborhood } from "@/viewmodel/useActiveNeighborhood";
 import { usePersistedSearchFilters } from "@/viewmodel/usePersistedSearchFilters";
-import { WEB_MAX_WIDTH, useWebGridColumns } from "@/view/webLayout";
-import { useGuardedPress } from "@/view/useGuardedPress";
-import { useOnRefocus } from "@/view/useRefocusKey";
-import { standardVerticalScrollProps, scrollBottomPadding } from "@/view/scrollProps";
-import { withPress } from "@/view/pressFeedback";
-import { triggerHaptic } from "@/view/haptics";
-import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
+import { useReloadOnReconnect } from "@/viewmodel/useReloadOnReconnect";
+import type { SearchFilters, SearchModalityFilter, SearchSortOption } from "@/viewmodel/useSearchViewModel";
 
 export type SearchProps = {
   currentNeighborhood?: string;
   onSelectNeighborhood?: () => void;
   onNavigateToBookDetail?: (bookId: string) => void;
   onNavigateToFavorites?: () => void;
+  onNavigateToSebos?: () => void;
+  onNavigateToWelcome?: () => void;
+  onNavigateToSignIn?: () => void;
+  onNavigateToSignUp?: () => void;
   /** Pré-aplica um filtro de modalidade ao abrir, vindo do "Ver mais" da Home (Issue #146). */
   initialModality?: SearchModalityFilter;
   /** Pré-aplica uma categoria ao abrir, vindo de atalhos e recomendações. */
@@ -60,9 +66,12 @@ export function parseInitialModality(value: string | string[] | undefined): Sear
   return VALID_INITIAL_MODALITIES.find((modality) => modality === raw);
 }
 
-/** Preposição gramaticalmente correta em português para locais e bairros de Piripiri ("no" vs "na"). */
-export function getNeighborhoodPreposition(location: string): "na" | "no" {
+/** Preposição gramaticalmente correta em português para cidades e locais ("em" vs "na" vs "no"). */
+export function getNeighborhoodPreposition(location: string): "em" | "na" | "no" {
   const lower = location.trim().toLowerCase();
+  if (lower === "batalha" || lower === "piripiri") {
+    return "em";
+  }
   if (
     lower.startsWith("praça") ||
     lower.startsWith("floresta") ||
@@ -87,6 +96,10 @@ export default function Search({
   onSelectNeighborhood,
   onNavigateToBookDetail,
   onNavigateToFavorites,
+  onNavigateToSebos,
+  onNavigateToWelcome,
+  onNavigateToSignIn,
+  onNavigateToSignUp,
   initialModality,
   initialCategory,
   initialTerm,
@@ -106,12 +119,14 @@ export default function Search({
         : neighborhoodHook.activeNeighborhood;
   const handleSelectNeighborhood = onSelectNeighborhood ?? neighborhoodHook.openSelector;
   const [auth] = makeAuthViewModel();
+  const hydrated = useHydrated();
   const { colors } = useTheme();
   const isIos = Platform.OS === "ios";
   const reduceTransparency = useOpaqueIosSurfaces();
   const iosGlass = isIos && !reduceTransparency;
   const styles = getSearchStyles(colors);
   const [state, actions] = makeSearchViewModel(auth.user?.id ?? null);
+  const verifiedSeboIds = makeVerifiedSeboIds();
   useOnRefocus(focusKey, () => {
     void actions.reload();
   });
@@ -148,6 +163,7 @@ export default function Search({
     onNavigateToBookDetail?.(bookId);
   });
   const guardedNavigateToFavorites = useGuardedPress(onNavigateToFavorites);
+  const guardedNavigateToSebos = useGuardedPress(onNavigateToSebos);
   const navigateToBookDetailRef = useRef(guardedNavigateToBookDetail);
   navigateToBookDetailRef.current = guardedNavigateToBookDetail;
   const navigateToFavoritesRef = useRef(guardedNavigateToFavorites);
@@ -187,13 +203,14 @@ export default function Search({
         item={item}
         wideWeb={wideWeb}
         compactWeb={compactWeb}
+        isSebo={verifiedSeboIds.has(item.ownerId)}
         gridColumns={gridColumns}
         userId={sessionUserId}
         onPress={handleOpenBookDetail}
         onFavoriteToggle={handleFavoriteToggle}
       />
     ),
-    [wideWeb, compactWeb, gridColumns, sessionUserId, handleOpenBookDetail, handleFavoriteToggle],
+    [wideWeb, compactWeb, verifiedSeboIds, gridColumns, sessionUserId, handleOpenBookDetail, handleFavoriteToggle],
   );
 
   const undoClear = () => {
@@ -298,10 +315,10 @@ export default function Search({
   const isAll =
     !effectiveNeighborhood ||
     effectiveNeighborhood === "all" ||
+    effectiveNeighborhood === "Todas as cidades" ||
     effectiveNeighborhood === "Todos os bairros (Piripiri)" ||
     effectiveNeighborhood === "Piripiri (Todos os locais)" ||
-    effectiveNeighborhood === "Piripiri (Todos)" ||
-    effectiveNeighborhood === "Piripiri";
+    effectiveNeighborhood === "Piripiri (Todos)";
 
   const displayNeighborhood = isAll ? "Piripiri" : effectiveNeighborhood;
 
@@ -310,10 +327,10 @@ export default function Search({
     void neighborhoodHook.selectNeighborhood(local);
     if (typeof actions.setNeighborhood === "function") {
       const isSelectedAll =
+        local === "Todas as cidades" ||
         local === "Todos os bairros (Piripiri)" ||
         local === "Piripiri (Todos os locais)" ||
         local === "Piripiri (Todos)" ||
-        local === "Piripiri" ||
         local === "all";
       actions.setNeighborhood(isSelectedAll ? "all" : local);
     }
@@ -329,27 +346,53 @@ export default function Search({
   const listHeader = (
     <View style={[styles.filters, wideWeb && styles.filtersWide]}>
       <CachedBookNotice cachedAt={state.cachedAt} variant="catalog" />
-      {/* 1. Barra de Topo: Bairro (Pill) e Ações (Limpar filtros / Tune) (Figma nós 137:2457 e 137:2461) */}
+      {/* 1. Barra de Topo: Local (Pill), Sebos Parceiros e Ações (Figma nós 137:2457 e 137:2461) */}
       <View style={styles.topBar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Selecionar local em Piripiri: ${displayNeighborhood}`}
-          onPress={() => {
-            if (isIos) triggerHaptic("light");
-            handleSelectNeighborhood();
-          }}
-          style={withPress([styles.neighborhoodPill, isIos && (iosGlass ? styles.iosGlassPill : styles.iosOpaquePill)])}
-        >
-          {iosGlass ? (
-            <IosGlassBackdrop style={styles.iosGlassShape} />
+        <View style={styles.topLeftActions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Selecionar local em Piripiri: ${displayNeighborhood}`}
+            hitSlop={{ top: tokens.spacing[4], bottom: tokens.spacing[4] }}
+            onPress={() => {
+              if (isIos) triggerHaptic("light");
+              handleSelectNeighborhood();
+            }}
+            style={withPress([styles.neighborhoodPill, isIos && (iosGlass ? styles.iosGlassPill : styles.iosOpaquePill)])}
+          >
+            {iosGlass ? (
+              <IosGlassBackdrop style={styles.iosGlassShape} />
+            ) : null}
+            <AppIcon name="place" size={20} color={colors.m3.primary} />
+            <Text numberOfLines={1} style={styles.neighborhoodText}>{displayNeighborhood}</Text>
+            <AppIcon name="chevronDown" size={20} color={colors.m3.onSurfaceVariant} />
+          </Pressable>
+
+          {onNavigateToSebos ? (
+            <Pressable
+              testID="search-sebos-button"
+              accessibilityRole="button"
+              accessibilityLabel="Sebos parceiros"
+              accessibilityHint="Abre a lista de sebos parceiros verificados da região"
+              hitSlop={{ top: tokens.spacing[4], bottom: tokens.spacing[4] }}
+              onPress={() => {
+                if (isIos) triggerHaptic("light");
+                guardedNavigateToSebos();
+              }}
+              style={withPress([styles.sebosPill, isIos && (iosGlass ? styles.iosGlassPill : styles.iosOpaquePill)])}
+            >
+              {iosGlass ? (
+                <IosGlassBackdrop style={styles.iosGlassShape} />
+              ) : null}
+              <AppIcon name="shelf" size={18} color={colors.cover.wine} />
+              <Text numberOfLines={1} style={styles.sebosPillText}>
+                {wideWeb ? "Sebos parceiros" : "Sebos"}
+              </Text>
+            </Pressable>
           ) : null}
-          <AppIcon name="place" size={20} color={colors.m3.primary} />
-          <Text numberOfLines={1} style={styles.neighborhoodText}>{displayNeighborhood}</Text>
-          <AppIcon name="chevronDown" size={20} color={colors.m3.onSurfaceVariant} />
-        </Pressable>
+        </View>
 
         <View style={styles.topRightActions}>
-          {state.hasActiveFilters ? (
+          {wideWeb && state.hasActiveFilters ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Limpar todos os filtros de busca"
@@ -460,7 +503,7 @@ export default function Search({
       )}
 
       {/* 5. Filtros aplicados como chips removíveis (Figma `02.04 · Explorar com filtro`) */}
-      {visibleActiveFilters.length > 0 ? (
+      {visibleActiveFilters.length > 0 || (!wideWeb && state.hasActiveFilters) ? (
         <View style={styles.activeFiltersRow}>
           {visibleActiveFilters.map((filter) => (
             <Pressable
@@ -475,6 +518,16 @@ export default function Search({
               <AppIcon name="close" size={16} color={colors.nature.onFoliage} />
             </Pressable>
           ))}
+          {!wideWeb && state.hasActiveFilters ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Limpar todos os filtros de busca"
+              onPress={handleResetFilters}
+              style={withPress(styles.clearFiltersInlineChip)}
+            >
+              <Text style={styles.clearFiltersText}>Limpar filtros</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 
@@ -537,6 +590,9 @@ export default function Search({
 
   const neighborhoodApplied = !isAll;
   const onlyNeighborhoodBlocks = neighborhoodApplied && state.matchesInOtherNeighborhoods > 0;
+  const isCityFilter =
+    displayNeighborhood.trim().toLowerCase() === "batalha" ||
+    displayNeighborhood.trim().toLowerCase() === "piripiri";
   const hasOtherActiveFilters = Boolean(state.term.trim()) || state.activeFilters.length > 0;
   const prep = getNeighborhoodPreposition(displayNeighborhood);
 
@@ -562,7 +618,9 @@ export default function Search({
       </Text>
       <Text style={styles.body}>
         {onlyNeighborhoodBlocks
-          ? `Há ${state.matchesInOtherNeighborhoods} ${state.matchesInOtherNeighborhoods === 1 ? "livro" : "livros"} em outros bairros de Piripiri.`
+          ? isCityFilter
+            ? `Há ${state.matchesInOtherNeighborhoods} ${state.matchesInOtherNeighborhoods === 1 ? "livro disponível" : "livros disponíveis"} na região (Piripiri e Batalha).`
+            : `Há ${state.matchesInOtherNeighborhoods} ${state.matchesInOtherNeighborhoods === 1 ? "livro" : "livros"} em outros bairros de Piripiri.`
           : state.activeFilterCount > 0
           ? "Nenhum livro corresponde aos filtros selecionados."
           : state.term.trim()
@@ -573,11 +631,17 @@ export default function Search({
         {onlyNeighborhoodBlocks ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Ver em toda Piripiri"
-            onPress={() => handleSelectNeighborhoodOption("Todos os bairros (Piripiri)")}
+            accessibilityLabel={isCityFilter ? "Ver em todas as cidades" : "Ver em toda Piripiri"}
+            onPress={() =>
+              handleSelectNeighborhoodOption(
+                isCityFilter ? "Todas as cidades" : "Todos os bairros (Piripiri)",
+              )
+            }
             style={withPress(styles.emptyPrimaryButton)}
           >
-            <Text style={styles.emptyPrimaryButtonText}>Ver em toda Piripiri</Text>
+            <Text style={styles.emptyPrimaryButtonText}>
+              {isCityFilter ? "Ver em todas as cidades" : "Ver em toda Piripiri"}
+            </Text>
           </Pressable>
         ) : null}
         {(onlyNeighborhoodBlocks ? hasOtherActiveFilters : state.hasActiveFilters) ? (
@@ -596,6 +660,16 @@ export default function Search({
     </View>
   );
 
+  const visitorHeader =
+    Platform.OS === "web" && hydrated && !auth.loading && !auth.user && onNavigateToWelcome ? (
+      <WebVisitorHeader
+        wideWeb={wideWeb}
+        onBackToWelcome={onNavigateToWelcome}
+        onSignIn={onNavigateToSignIn}
+        onSignUp={onNavigateToSignUp}
+      />
+    ) : undefined;
+
   return (
     <ScreenContainer
       edges={["top", "left", "right"]}
@@ -605,6 +679,7 @@ export default function Search({
       paddingHorizontal={0}
       paddingTop={0}
       paddingBottom={0}
+      header={visitorHeader}
       overlay={
         <>
           {showScrollTop ? (

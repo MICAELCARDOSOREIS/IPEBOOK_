@@ -1,5 +1,6 @@
-import type React from "react";
 import { act, fireEvent, render } from "@testing-library/react-native";
+import type React from "react";
+import { Platform } from "react-native";
 import type { Book } from "@/model/entities/book";
 import Search, { getNeighborhoodPreposition, parseInitialModality } from "@/view/search/search";
 
@@ -13,6 +14,8 @@ jest.mock("@/viewmodel/usePersistedSearchFilters", () => ({
   })),
 }));
 
+import { activeFilters as deriveActiveFilters, describeResults, type SearchFilters } from "@/viewmodel/searchFilters";
+import { useNetworkStatus } from "@/viewmodel/useNetworkStatus";
 import {
   type SearchConditionFilter,
   type SearchModalityFilter,
@@ -20,8 +23,6 @@ import {
   type SearchSortOption,
   useSearchViewModel,
 } from "@/viewmodel/useSearchViewModel";
-import { describeResults, activeFilters as deriveActiveFilters, type SearchFilters } from "@/viewmodel/searchFilters";
-import { useNetworkStatus } from "@/viewmodel/useNetworkStatus";
 
 jest.mocked(useNetworkStatus).mockReturnValue({ isOnline: true });
 
@@ -426,6 +427,7 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
     expect(parseInitialModality(undefined)).toBeUndefined();
     expect(getNeighborhoodPreposition("Praça da Bandeira")).toBe("na");
     expect(getNeighborhoodPreposition("Centro")).toBe("no");
+    expect(getNeighborhoodPreposition("Batalha")).toBe("em");
 
     const { setModality, registerSearch, clearHistory, reload } = setup([], "", {
       history: ["Iracema"],
@@ -442,7 +444,7 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
       fireEvent.press(screen.getByLabelText(/Selecionar local em Piripiri/));
     });
     await act(async () => {
-      fireEvent.press(screen.getByLabelText("Selecionar ponto de encontro Praça da Bandeira"));
+      fireEvent.press(screen.getByLabelText("Selecionar cidade Batalha"));
     });
 
     await act(async () => {
@@ -468,5 +470,41 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
       fireEvent.press(screen.getByLabelText("Tentar novamente"));
     });
     expect(reload).toHaveBeenCalled();
+  });
+
+  it("exibe cabeçalho de visitante na Web sem sessão para voltar às boas-vindas e acessar conta", async () => {
+    const originalOS = Platform.OS;
+    try {
+      Object.defineProperty(Platform, "OS", { value: "web", configurable: true });
+      setup([book({})]);
+      const onNavigateToWelcome = jest.fn();
+      const onNavigateToSignIn = jest.fn();
+      const onNavigateToSignUp = jest.fn();
+      const screen = await renderSearch({
+        onNavigateToWelcome,
+        onNavigateToSignIn,
+        onNavigateToSignUp,
+      });
+
+      const backButton = screen.getByRole("button", { name: "Voltar para boas-vindas" });
+      await act(async () => {
+        fireEvent.press(backButton);
+        fireEvent.press(screen.getByRole("button", { name: "Entrar" }));
+      });
+      expect(onNavigateToWelcome).toHaveBeenCalledTimes(1);
+      expect(onNavigateToSignIn).toHaveBeenCalledTimes(1);
+      expect(onNavigateToSignUp).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(Platform, "OS", { value: originalOS, configurable: true });
+    }
+  });
+
+  it("exibe atalho Sebos parceiros ao lado do local e navega para /sebos", async () => {
+    setup([book({})]);
+    const onNavigateToSebos = jest.fn();
+    const screen = await renderSearch({ onNavigateToSebos });
+
+    await fireEvent.press(screen.getByTestId("search-sebos-button"));
+    expect(onNavigateToSebos).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,17 +1,17 @@
 import React, { useRef, useState } from "react";
 import { type GestureResponderEvent, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { Book } from "@/model/entities/book";
+import { formatBookLocation } from "@/model/entities/location";
+import { AppIcon } from "@/view/components/AppIcon";
 import { BookCover } from "@/view/components/BookCover";
+import { FavoriteButton } from "@/view/components/FavoriteButton";
 import { ModalityCoverArea } from "@/view/components/ModalityCoverArea";
 import { Tag } from "@/view/components/Tag";
-import { AppIcon } from "@/view/components/AppIcon";
-import { FavoriteButton } from "@/view/components/FavoriteButton";
-import { triggerHaptic } from "@/view/haptics";
 import { formatPrice } from "@/view/formatPrice";
+import { triggerHaptic } from "@/view/haptics";
 import { isMainTabsSwipeActive } from "@/view/mainTabsState";
-import { tokens, fontFamily, type ColorPalette } from "@/view/tokens";
-import { formatBookLocation } from "@/model/entities/location";
 import { useTheme } from "@/view/theme/ThemeProvider";
+import { type ColorPalette, fontFamily, tokens } from "@/view/tokens";
 import { getTouchOrigin, isDragPressRelease, type TouchOrigin } from "@/view/useGuardedPress";
 import { webColumnWidth } from "@/view/webLayout";
 
@@ -19,6 +19,8 @@ export type SearchBookCardProps = {
   item: Book;
   wideWeb: boolean;
   compactWeb?: boolean;
+  /** Destaca livros publicados por um sebo parceiro verificado (Spec 146). */
+  isSebo?: boolean;
   gridColumns: number;
   userId: string | null;
   onPress: (bookId: string) => void;
@@ -39,6 +41,7 @@ function SearchBookCardComponent({
   item,
   wideWeb,
   compactWeb,
+  isSebo = false,
   gridColumns,
   userId,
   onPress,
@@ -95,7 +98,7 @@ function SearchBookCardComponent({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Ver detalhe de ${item.title}, ${item.author}${item.neighborhood ? ` em ${item.neighborhood}` : ""}`}
+        accessibilityLabel={`Ver detalhe de ${item.title}, ${item.author}${item.neighborhood ? ` em ${item.neighborhood}` : ""}${isSebo ? ", de sebo parceiro" : ""}`}
         onPressIn={handlePressIn}
         onPress={(event) => handleCardPress(event, true)}
         onHoverIn={() => setIsHovered(true)}
@@ -106,21 +109,31 @@ function SearchBookCardComponent({
           pressed && styles.cardMainPressed,
         ]}
       >
-        <ModalityCoverArea modality={item.modality}>
-          <View style={styles.coverShadowWrap}>
-            <BookCover
-              id={item.id}
-              title={item.title}
-              photoUrl={item.photoUrl}
-              variant={wideWeb ? "card" : "list"}
-            />
-          </View>
-        </ModalityCoverArea>
+        <View style={styles.coverWrap}>
+          <ModalityCoverArea modality={item.modality}>
+            <View style={styles.coverShadowWrap}>
+              <BookCover
+                id={item.id}
+                title={item.title}
+                photoUrl={item.photoUrl}
+                variant={wideWeb ? "card" : "list"}
+              />
+            </View>
+          </ModalityCoverArea>
+        </View>
         <View style={[styles.cardInfo, wideWeb && styles.cardInfoWide]}>
           <View style={styles.cardTopGroup}>
             <View style={[styles.cardMetaRow, wideWeb && styles.cardMetaRowWide]}>
               <View style={styles.cardBadgesGroup}>
                 <Tag variant={item.modality} />
+                {isSebo ? (
+                  <View testID="search-book-sebo-badge" style={styles.seboPill}>
+                    <AppIcon name="shelf" size={11} color={colors.cover.text} />
+                    <Text numberOfLines={1} style={styles.seboPillText}>
+                      Sebo
+                    </Text>
+                  </View>
+                ) : null}
                 {item.isBox ? (
                   <Tag
                     variant="box"
@@ -140,7 +153,7 @@ function SearchBookCardComponent({
             <View style={styles.cardLocationBadge}>
               <AppIcon name="place" size={13} color={colors.nature.foliageDeep} />
               <Text numberOfLines={compactWeb ? undefined : 1} style={styles.cardLocationText}>
-                {formatBookLocation(item.neighborhood)}
+                {formatBookLocation(item.neighborhood, item.city)}
               </Text>
             </View>
             <View style={[styles.cardStatusPill, { backgroundColor: statusTone.background }]}>
@@ -297,6 +310,24 @@ function createCardStyles(colors: ColorPalette) {
       alignItems: "center",
       flexWrap: "wrap",
       gap: tokens.spacing[6],
+    },
+    coverWrap: {
+      position: "relative",
+      gap: tokens.spacing[6],
+    },
+    seboPill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: tokens.spacing[8],
+      paddingVertical: 3,
+      borderRadius: tokens.radius.full,
+      backgroundColor: colors.cover.wine,
+    },
+    seboPillText: {
+      ...tokens.typography.labelSmall,
+      fontWeight: tokens.fontWeight.bold,
+      color: colors.cover.text,
     },
     cardFooterRow: {
       flexDirection: "row",

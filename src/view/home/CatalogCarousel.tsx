@@ -1,19 +1,15 @@
 import { memo, useRef, useState } from "react";
-import { type FlatList, type GestureResponderEvent, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { type FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { Book, BookModality } from "@/model/entities/book";
-import { formatBookLocation } from "@/model/entities/location";
 import { AppIcon } from "@/view/components/AppIcon";
-import { BookCover } from "@/view/components/BookCover";
+import { CatalogBookCard } from "@/view/components/CatalogBookCard";
 import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
 import { IpeMark } from "@/view/components/IpeMark";
-import { formatPrice } from "@/view/formatPrice";
 import { triggerHaptic } from "@/view/haptics";
-import { isMainTabsSwipeActive } from "@/view/mainTabsState";
 import { withPress } from "@/view/pressFeedback";
-import { standardHorizontalScrollProps } from "@/view/scrollProps";
 import { useTheme } from "@/view/theme/ThemeProvider";
 import { type ColorPalette, fontFamily, tokens } from "@/view/tokens";
-import { getTouchOrigin, isDragPressRelease, type TouchOrigin, useGuardedPress } from "@/view/useGuardedPress";
+import { useGuardedPress } from "@/view/useGuardedPress";
 import { useHydratedWindowWidth, WIDE_WEB_MIN_WIDTH } from "@/view/useIsWideWeb";
 
 export const MODALITY_PLURAL = {
@@ -22,30 +18,12 @@ export const MODALITY_PLURAL = {
   donation: "livros para doação",
 } as const;
 
-function createModalityTag(colors: ColorPalette): Record<BookModality, { background: string; text: string; label: string }> {
-  return {
-    sale: { ...colors.badge.sale, label: "Venda" },
-    trade: { ...colors.badge.trade, label: "Troca" },
-    donation: { ...colors.badge.donation, label: "Doação" },
-  };
-}
-
 const carouselStylesCache = new WeakMap<ColorPalette, ReturnType<typeof createStyles>>();
 function getCarouselStyles(colors: ColorPalette) {
   let cached = carouselStylesCache.get(colors);
   if (!cached) {
     cached = createStyles(colors);
     carouselStylesCache.set(colors, cached);
-  }
-  return cached;
-}
-
-const modalityTagCache = new WeakMap<ColorPalette, ReturnType<typeof createModalityTag>>();
-function getModalityTag(colors: ColorPalette) {
-  let cached = modalityTagCache.get(colors);
-  if (!cached) {
-    cached = createModalityTag(colors);
-    modalityTagCache.set(colors, cached);
   }
   return cached;
 }
@@ -64,6 +42,7 @@ export type CatalogCarouselProps = {
   displayTitle?: string;
   badgeText?: string;
   books: readonly Book[];
+  verifiedSeboIds?: ReadonlySet<string>;
   onNavigateToBookDetail?: (bookId: string) => void;
   onViewMore: () => void;
   viewMoreLabel: string;
@@ -78,6 +57,7 @@ function CatalogCarouselComponent({
   displayTitle,
   badgeText,
   books,
+  verifiedSeboIds,
   onNavigateToBookDetail,
   onViewMore,
   viewMoreLabel,
@@ -91,138 +71,10 @@ function CatalogCarouselComponent({
   const opaqueIos = useOpaqueIosSurfaces();
   const iosGlass = isIos && !opaqueIos;
   const styles = getCarouselStyles(colors);
-  const modalityTag = getModalityTag(colors);
   const windowWidth = useHydratedWindowWidth();
   const wideWeb = Platform.OS === "web" && windowWidth >= WIDE_WEB_MIN_WIDTH;
   const compactWeb = Platform.OS === "web" && windowWidth > 0 && windowWidth <= 390;
   const guardedNavigateToBookDetail = useGuardedPress((id: string) => onNavigateToBookDetail?.(id));
-  const cardPressOriginRef = useRef<TouchOrigin | null>(null);
-
-  const handleCardPressIn = (event?: GestureResponderEvent) => {
-    cardPressOriginRef.current = getTouchOrigin(event);
-  };
-
-  const renderCard = (item: Book, wide = false) => {
-    const tag = modalityTag[item.modality];
-    const priceText =
-      item.modality === "sale" && item.price != null
-        ? formatPrice(item.price)
-        : item.modality === "donation"
-          ? "Gratuito"
-          : "Para troca";
-
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Ver detalhe de ${item.title}, ${item.author}${item.neighborhood ? ` em ${item.neighborhood}` : ""}`}
-        onPressIn={handleCardPressIn}
-        onPress={(event) => {
-          const origin = cardPressOriginRef.current;
-          cardPressOriginRef.current = null;
-          if (isMainTabsSwipeActive() || isDragPressRelease(origin, event)) {
-            return;
-          }
-          if (isIos) triggerHaptic("light");
-          guardedNavigateToBookDetail(item.id);
-        }}
-        style={({ pressed }) => [
-          styles.carouselCard,
-          isIos && (iosGlass ? styles.iosGlassCard : styles.iosOpaqueCard),
-          wide && styles.carouselCardWide,
-          pressed && styles.carouselCardPressed,
-        ]}
-      >
-        {iosGlass ? <IosGlassBackdrop isInteractive style={styles.iosGlassCardShape} /> : null}
-        <View
-          style={[
-            styles.carouselCardCoverArea,
-            isIos && styles.iosCoverArea,
-            wide && styles.carouselCardCoverAreaWide,
-            { backgroundColor: tag.background },
-          ]}
-        >
-          <View style={styles.coverShadowWrap}>
-            <BookCover
-              id={item.id}
-              title={item.title}
-              photoUrl={item.photoUrl}
-              variant="card"
-              width={wide ? 112 : undefined}
-            />
-          </View>
-        </View>
-        <View style={[styles.carouselCardMeta, wide && styles.carouselCardMetaWide]}>
-          <View style={styles.carouselCardTopGroup}>
-            <View style={styles.carouselCardModalityRow}>
-              <View style={styles.carouselCardPillsGroup}>
-                <View style={[styles.carouselCardModalityPill, { backgroundColor: tag.background }]}>
-                  <Text numberOfLines={1} style={[styles.carouselCardModality, { color: tag.text }]}>
-                    {tag.label}
-                  </Text>
-                </View>
-                {item.isBox ? (
-                  <View
-                    style={[
-                      styles.carouselCardModalityPill,
-                      { backgroundColor: colors.m3.secondaryContainer },
-                    ]}
-                  >
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.carouselCardModality,
-                        { color: colors.m3.onSecondaryContainer },
-                      ]}
-                    >
-                      {item.boxVolumesCount ? `Box (${item.boxVolumesCount} vols)` : "Box"}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              <Text numberOfLines={1} style={styles.carouselCardPrice}>
-                {priceText}
-              </Text>
-            </View>
-            <View style={styles.carouselCardTitleBlock}>
-              <Text numberOfLines={2} style={styles.carouselCardTitle}>{item.title}</Text>
-              <Text numberOfLines={1} style={styles.carouselCardAuthor}>{item.author}</Text>
-            </View>
-          </View>
-          <View style={[styles.carouselCardFooterRow, compactWeb && styles.carouselCardFooterCompact]}>
-            <View style={styles.carouselCardLocationRow}>
-              <AppIcon name="place" size={13} color={colors.nature.foliageDeep} />
-              <Text numberOfLines={compactWeb ? undefined : 1} style={styles.carouselCardNeighborhood}>
-                {formatBookLocation(item.neighborhood)}
-              </Text>
-            </View>
-            {item.status === "reserved" ? (
-              <View
-                style={[
-                  styles.carouselCardReservedPill,
-                  { backgroundColor: colors.badge.reserved.background },
-                ]}
-              >
-                <Text style={[styles.carouselCardReservedText, { color: colors.badge.reserved.text }]}>
-                  Reservado
-                </Text>
-              </View>
-            ) : (
-              <View
-                style={[
-                  styles.carouselCardReservedPill,
-                  { backgroundColor: colors.nature.sprout },
-                ]}
-              >
-                <Text style={[styles.carouselCardReservedText, { color: colors.nature.foliageDeep }]}>
-                  Disponível
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-      </Pressable>
-    );
-  };
 
   function goTo(nextIndex: number) {
     const clamped = Math.max(0, Math.min(nextIndex, lastIndex));
@@ -275,19 +127,28 @@ function CatalogCarouselComponent({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={viewMoreLabel}
-          onPress={onViewMore}
+          onPress={() => {
+            if (isIos) triggerHaptic("light");
+            onViewMore();
+          }}
           style={withPress([styles.viewMoreButton, isIos && (iosGlass ? styles.iosViewMoreGlass : styles.iosViewMoreOpaque)])}
         >
-          {iosGlass ? <IosGlassBackdrop style={{ borderRadius: tokens.radius.full }} /> : null}
+          {iosGlass ? <IosGlassBackdrop isInteractive style={{ borderRadius: tokens.radius.full }} /> : null}
           <Text style={[styles.viewMoreText, isIos && styles.iosViewMoreText]}>{viewMoreButtonText}</Text>
-          <AppIcon name="chevronRight" size={16} color={isIos ? colors.m3.onSurface : colors.m3.primary} />
+          <AppIcon name="chevronRight" size={16} color={isIos ? colors.action : colors.m3.primary} />
         </Pressable>
       </View>
       {wideWeb ? (
         <View style={styles.booksGridContainerWide}>
           {books.map((item) => (
             <View key={item.id} style={styles.booksGridCellWide}>
-              {renderCard(item, true)}
+              <CatalogBookCard
+                book={item}
+                wide
+                compactWeb={compactWeb}
+                isSebo={Boolean(verifiedSeboIds?.has(item.ownerId))}
+                onPress={guardedNavigateToBookDetail}
+              />
             </View>
           ))}
         </View>
@@ -299,7 +160,12 @@ function CatalogCarouselComponent({
               <View key={pair.map((b) => b.id).join("-")} style={styles.booksGridRow}>
                 {pair.map((item) => (
                   <View key={item.id} style={styles.booksGridCell}>
-                    {renderCard(item, false)}
+                    <CatalogBookCard
+                      book={item}
+                      compactWeb={compactWeb}
+                      isSebo={Boolean(verifiedSeboIds?.has(item.ownerId))}
+                      onPress={guardedNavigateToBookDetail}
+                    />
                   </View>
                 ))}
               </View>
@@ -634,23 +500,35 @@ function createStyles(colors: ColorPalette) {
     iosViewMoreGlass: {
       minHeight: 44,
       paddingHorizontal: tokens.spacing[12],
+      borderCurve: "continuous",
+      overflow: "hidden",
       backgroundColor: "transparent",
       borderColor: "transparent",
-      shadowColor: "#302e24",
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.1,
-      shadowRadius: 10,
     },
     iosViewMoreOpaque: {
       minHeight: 44,
       paddingHorizontal: tokens.spacing[12],
+      borderCurve: "continuous",
       backgroundColor: colors.m3.surfaceContainerLowest,
       borderColor: colors.m3.outlineVariant,
     },
     iosViewMoreText: {
-      color: colors.m3.onSurface,
+      color: colors.action,
     },
     carouselRow: { position: "relative", marginHorizontal: -tokens.spacing[16], },
+    carouselNavButton: {
+      position: "absolute",
+      top: 0,
+      zIndex: 2,
+      width: tokens.accessibility.touchTarget,
+      height: tokens.accessibility.touchTarget,
+      alignItems: "center",
+      justifyContent: "center",
+      opacity: 0,
+    },
+    carouselNavButtonLeft: { left: 0 },
+    carouselNavButtonRight: { left: tokens.accessibility.touchTarget },
+    carouselNavText: { ...tokens.typography.titleBar, color: colors.action, fontWeight: tokens.fontWeight.bold },
     shortcuts: { flexDirection: "row", gap: tokens.spacing[24] },
     shortcut: {
       flex: 1,
@@ -674,46 +552,6 @@ function createStyles(colors: ColorPalette) {
     shortcutText: { flex: 1, gap: tokens.spacing[4] },
     shortcutTitle: { ...tokens.typography.brandCardTitle, color: colors.brandBrown },
     shortcutBody: { ...tokens.typography.bodyMedium, color: colors.m3.onSurfaceVariant },
-    carouselGrid: { flexDirection: "row", flexWrap: "wrap", gap: tokens.spacing[24], alignItems: "stretch", width: "100%" },
-    carouselGridCell: { flexGrow: 1, flexBasis: 220, minWidth: 180, maxWidth: 320, flexDirection: "column" },
-    carouselCardCoverAreaWide: { paddingVertical: tokens.spacing[16], borderRadius: tokens.radius.card },
-    carouselCardWide: {
-      flex: 1,
-      width: "100%",
-      padding: tokens.spacing[14],
-      gap: tokens.spacing[12],
-      borderRadius: tokens.radius.xl,
-      backgroundColor: colors.surface,
-    },
-    carouselList: { flexGrow: 0 },
-    carouselListContent: { paddingHorizontal: tokens.spacing[16], gap: CAROUSEL_ITEM_GAP, alignItems: "stretch", },
-    carouselNavButton: {
-      position: "absolute",
-      top: 0,
-      zIndex: 2,
-      width: tokens.accessibility.touchTarget,
-      height: tokens.accessibility.touchTarget,
-      alignItems: "center",
-      justifyContent: "center",
-      opacity: 0,
-    },
-    carouselNavButtonLeft: { left: 0 },
-    carouselNavButtonRight: { left: tokens.accessibility.touchTarget },
-    carouselNavText: { ...tokens.typography.titleBar, color: colors.action, fontWeight: tokens.fontWeight.bold },
-    carouselCard: {
-      flex: 1,
-      width: "100%",
-      backgroundColor: colors.m3.surfaceContainerLowest,
-      borderRadius: tokens.radius.large,
-      overflow: "hidden",
-      borderWidth: 1,
-      borderColor: colors.book.paperEdge,
-      elevation: 2,
-      shadowColor: colors.ipe.trunk,
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.08,
-      shadowRadius: 6,
-    },
     iosOpaqueCard: {
       borderRadius: tokens.radius.xl,
       borderCurve: "continuous",
@@ -739,66 +577,9 @@ function createStyles(colors: ColorPalette) {
       borderRadius: tokens.radius.xl,
       overflow: "hidden",
     },
-    iosCoverArea: {
-      borderTopLeftRadius: tokens.radius.xl,
-      borderTopRightRadius: tokens.radius.xl,
-    },
-    carouselCardPressed: { borderRadius: tokens.shapeMorph.cardPressed, transform: [{ scale: 0.96 }], },
-    carouselCardCoverArea: {
-      alignItems: "center",
-      justifyContent: "center",
-      paddingVertical: tokens.spacing[10],
-      minHeight: 114,
-      borderTopLeftRadius: tokens.radius.large,
-      borderTopRightRadius: tokens.radius.large,
-      overflow: "hidden",
-    },
-    coverShadowWrap: { borderRadius: tokens.radius.cardSmall, elevation: 6, shadowColor: "#000000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 6, },
-    carouselCardMeta: {
-      flex: 1,
-      justifyContent: "space-between",
-      paddingHorizontal: tokens.spacing[12],
-      paddingTop: tokens.spacing[12],
-      paddingBottom: tokens.spacing[10],
-      gap: tokens.spacing[8],
-      backgroundColor: "transparent",
-      borderBottomLeftRadius: tokens.radius.large,
-      borderBottomRightRadius: tokens.radius.large,
-    },
-    carouselCardMetaWide: {
-      paddingHorizontal: tokens.spacing[2],
-      paddingTop: tokens.spacing[2],
-      paddingBottom: tokens.spacing[2],
-    },
-    carouselCardTopGroup: { gap: tokens.spacing[8], },
-    carouselCardTitleBlock: { gap: 3, },
-    carouselCardModalityRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: tokens.spacing[6], },
-    carouselCardPillsGroup: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: tokens.spacing[6], },
-    carouselCardModalityPill: { paddingHorizontal: tokens.spacing[8], paddingVertical: 3, borderRadius: tokens.radius.full, },
-    carouselCardModality: { ...tokens.typography.labelSmall, fontWeight: tokens.fontWeight.bold, color: colors.m3.onSurfaceVariant, },
-    carouselCardPrice: { ...tokens.typography.labelLarge, fontSize: 13, lineHeight: 18, fontWeight: tokens.fontWeight.bold, fontVariant: ["tabular-nums"], color: colors.nature.foliageDeep, },
-    carouselCardTitle: { ...tokens.typography.brandCardTitle, fontSize: 14, lineHeight: 20, color: colors.m3.onSurface, },
-    carouselCardAuthor: { ...tokens.typography.footnote, fontSize: 13, lineHeight: 18, color: colors.m3.onSurfaceVariant, },
-    carouselCardReserved: { ...tokens.typography.labelMedium, color: colors.m3.onTertiaryContainer, },
-    carouselCardReservedPill: { flexShrink: 0, paddingHorizontal: tokens.spacing[8], paddingVertical: 2, borderRadius: tokens.radius.full, },
-    carouselCardReservedText: { ...tokens.typography.captionSmall, fontSize: 12, lineHeight: 16, fontWeight: tokens.fontWeight.bold, },
-    carouselCardFooterRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      flexWrap: "nowrap",
-      gap: tokens.spacing[6],
-      marginTop: "auto",
-      paddingTop: tokens.spacing[8],
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.book.paperEdge,
-    },
-    carouselCardFooterCompact: { flexDirection: "column", alignItems: "flex-start" },
-    carouselCardLocationRow: { flexDirection: "row", alignItems: "center", gap: tokens.spacing[4], flexShrink: 1, },
-    carouselCardNeighborhood: { ...tokens.typography.labelSmall, fontSize: 12, lineHeight: 16, fontFamily: fontFamily.medium, color: colors.m3.onSurfaceVariant, flexShrink: 1, },
     booksGridContainer: { flexDirection: "column", gap: tokens.spacing[14], },
     booksGridRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "stretch", },
-    booksGridContainerWide: { flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: tokens.spacing[24], },
+    booksGridContainerWide: { flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: tokens.spacing[24], width: "100%" },
     booksGridCell: { width: "48.2%", flexDirection: "column", alignSelf: "stretch", },
     booksGridCellWide: { flex: 1, flexBasis: 240, minWidth: 200, flexDirection: "column", },
     viewMoreBottomButton: {

@@ -40,6 +40,10 @@ export type MyListingsListingsTabProps = {
   onStatusFilterChange: (filter: ListingsFilter) => void;
   onNavigateToManageListing?: (bookId: string) => void;
   onShareWhatsApp?: (book: Book) => void;
+  /** Atalho para publicar o primeiro anúncio quando não há livros ativos. */
+  onCreateListing?: () => void;
+  /** Indica se há filtro externo (ex.: modalidade) ativo além da situação. */
+  hasActiveFilter?: boolean;
   /** Navega para a negociação ativa de um livro reservado. */
   onNavigateToNegotiationForBook?: (bookId: string) => void;
   /** Seletor de abas e resumo da estante posicionado logo abaixo dos chips de filtro. */
@@ -54,6 +58,8 @@ export function MyListingsListingsTab({
   onStatusFilterChange,
   onNavigateToManageListing,
   onShareWhatsApp,
+  onCreateListing,
+  hasActiveFilter = false,
   onNavigateToNegotiationForBook,
   tabSelector,
   hideFilterBar = false,
@@ -125,13 +131,26 @@ export function MyListingsListingsTab({
       {filteredBooks.length === 0 ? (
         <View style={styles.empty}>
           <IconBadge icon="shelf" tone="neutral" size="large" />
-          <Text style={styles.emptyTitle}>Nenhum anúncio encontrado neste filtro.</Text>
-          <View style={styles.emptyAction}>
-            <FilledButton
-              label="Ver todos os anúncios"
-              onPress={() => onStatusFilterChange("all")}
-            />
-          </View>
+          <Text style={styles.emptyTitle}>
+            {statusFilter !== "all" || hasActiveFilter
+              ? "Nenhum anúncio encontrado neste filtro."
+              : "Você ainda não tem anúncios ativos."}
+          </Text>
+          {statusFilter !== "all" || hasActiveFilter ? (
+            <View style={styles.emptyAction}>
+              <FilledButton
+                label="Ver todos os anúncios"
+                onPress={() => onStatusFilterChange("all")}
+              />
+            </View>
+          ) : onCreateListing ? (
+            <View style={styles.emptyAction}>
+              <FilledButton
+                label="Anunciar livro"
+                onPress={onCreateListing}
+              />
+            </View>
+          ) : null}
         </View>
       ) : (
         <View style={wideWeb ? styles.listCardWide : styles.listSectionMobile}>
@@ -201,12 +220,14 @@ export function MyListingsListingsTab({
         </View>
       )}
       {/* `05.01` traz a dica de uso depois da lista, com ícone informativo para clareza ergonômica. */}
-      <View style={[styles.orientationBox, !wideWeb && styles.orientationBoxMobile]}>
-        <AppIcon name="info" size={16} color={colors.secondaryText} />
-        <Text style={styles.orientationHint}>
-          Toque em um livro para gerenciar, pausar ou abrir a conversa.
-        </Text>
-      </View>
+      {filteredBooks.length > 0 ? (
+        <View style={[styles.orientationBox, !wideWeb && styles.orientationBoxMobile]}>
+          <AppIcon name="info" size={16} color={colors.secondaryText} />
+          <Text style={styles.orientationHint}>
+            Toque em um livro para gerenciar, pausar ou abrir a conversa.
+          </Text>
+        </View>
+      ) : null}
     </>
   );
 }

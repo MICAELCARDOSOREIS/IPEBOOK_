@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, type ColorValue, type StyleProp, type ViewStyle } from "react-native";
+import { Platform, StyleSheet, View, type ColorValue, type StyleProp, type ViewStyle } from "react-native";
 import { useReduceTransparency } from "@/view/useReduceTransparency";
 
 function nativeGlass() {
@@ -36,18 +36,20 @@ export function IosGlassBackdrop({
   if (!glass) return null;
 
   return (
-    <glass.GlassView
-      testID={testID}
-      pointerEvents="none"
-      accessible={false}
-      accessibilityElementsHidden
-      aria-hidden
-      glassEffectStyle="regular"
-      colorScheme={colorScheme}
-      tintColor={tintColor}
-      isInteractive={isInteractive}
-      style={[StyleSheet.absoluteFill, styles.corner, style]}
-    />
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.corner, style]}>
+      <glass.GlassView
+        testID={testID}
+        pointerEvents="none"
+        accessible={false}
+        accessibilityElementsHidden
+        aria-hidden
+        glassEffectStyle="regular"
+        colorScheme={colorScheme}
+        tintColor={tintColor}
+        isInteractive={isInteractive}
+        style={[StyleSheet.absoluteFill, styles.corner]}
+      />
+    </View>
   );
 }
 

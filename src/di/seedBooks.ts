@@ -1,4 +1,21 @@
+import type { StoredProfile } from "@/model/datasources/iProfileDataSource";
 import type { Book } from "@/model/entities/book";
+
+/** Perfil semente de sebo parceiro para desenvolvimento local e suíte E2E em memória (Spec 146). */
+export const INITIAL_DEV_PROFILES: readonly StoredProfile[] = [
+  {
+    userId: "seed-sebo-1",
+    name: "Sebo Exemplo Piripiri",
+    joinedAt: "2026-11-15T10:00:00.000Z",
+    socialHandle: "@seboexemplopiripiri",
+    accountType: "sebo",
+    verifiedPartner: true,
+    storeSlug: "sebo-exemplo",
+    storeBio: "Acervo de literatura brasileira e universitários em Piripiri.",
+    storeAddress: "Centro · Praça da Bandeira, Piripiri - PI",
+    storeHours: "Seg a Sáb, 08h às 18h",
+  },
+];
 
 /**
  * Catálogo semente de demonstração para desenvolvimento local em Piripiri, PI.
@@ -112,5 +129,32 @@ export const INITIAL_DEV_BOOKS: readonly Book[] = [
     state: "PI",
     neighborhood: "Piripiri",
     ownerId: "seed-user-8",
+  },
+  {
+    id: "seed-sebo-livro-1",
+    title: "Memórias Póstumas de Brás Cubas",
+    author: "Machado de Assis",
+    category: "Ficção",
+    modality: "sale",
+    price: 22,
+    status: "available",
+    condition: "good",
+    city: "Piripiri",
+    state: "PI",
+    neighborhood: "Centro",
+    ownerId: "seed-sebo-1",
+  },
+  {
+    id: "seed-sebo-livro-2",
+    title: "Iracema",
+    author: "José de Alencar",
+    category: "Ficção",
+    modality: "trade",
+    status: "available",
+    condition: "good",
+    city: "Piripiri",
+    state: "PI",
+    neighborhood: "Centro",
+    ownerId: "seed-sebo-1",
   },
 ];

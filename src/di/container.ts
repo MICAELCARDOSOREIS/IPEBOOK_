@@ -1,139 +1,139 @@
+import Constants from "expo-constants";
+import { INITIAL_DEV_BOOKS, INITIAL_DEV_PROFILES } from "@/di/seedBooks";
+import { AsyncStorageAppUpdateDismissDataSource } from "@/infra/datasources/asyncStorageAppUpdateDismissDataSource";
+import { AsyncStorageLocalCacheDataSource } from "@/infra/datasources/asyncStorageLocalCacheDataSource";
+import { AsyncStorageOnboardingDataSource } from "@/infra/datasources/asyncStorageOnboardingDataSource";
+import { AsyncStorageSearchHistoryDataSource } from "@/infra/datasources/asyncStorageSearchHistoryDataSource";
+import { CachedBookDataSource } from "@/infra/datasources/cachedBookDataSource";
+import { MemoryAppUpdateDismissDataSource } from "@/infra/datasources/memoryAppUpdateDismissDataSource";
+import { MemoryAppVersionPolicyDataSource } from "@/infra/datasources/memoryAppVersionPolicyDataSource";
 import { MemoryAuthDataSource } from "@/infra/datasources/memoryAuthDataSource";
+import { MemoryBetaTesterDataSource } from "@/infra/datasources/memoryBetaTesterDataSource";
+import { MemoryBlockedUserDataSource } from "@/infra/datasources/memoryBlockedUserDataSource";
 import { MemoryBookDataSource } from "@/infra/datasources/memoryBookDataSource";
 import { MemoryBookRequestDataSource } from "@/infra/datasources/memoryBookRequestDataSource";
 import { MemoryDeliveryDataSource } from "@/infra/datasources/memoryDeliveryDataSource";
+import { MemoryFavoriteDataSource } from "@/infra/datasources/memoryFavoriteDataSource";
+import { MemoryLocalCacheDataSource } from "@/infra/datasources/memoryLocalCacheDataSource";
 import { MemoryMeetingDataSource } from "@/infra/datasources/memoryMeetingDataSource";
+import { MemoryMessageDataSource } from "@/infra/datasources/memoryMessageDataSource";
+import { MemoryModerationDataSource } from "@/infra/datasources/memoryModerationDataSource";
 import { MemoryNetworkStatusDataSource } from "@/infra/datasources/memoryNetworkStatusDataSource";
 import { MemoryNotificationDataSource } from "@/infra/datasources/memoryNotificationDataSource";
+import { MemoryOnboardingDataSource } from "@/infra/datasources/memoryOnboardingDataSource";
+import { MemoryPhotoStorageDataSource } from "@/infra/datasources/memoryPhotoStorageDataSource";
 import { MemoryProfileDataSource } from "@/infra/datasources/memoryProfileDataSource";
-import { MemoryUserPreferencesDataSource } from "@/infra/datasources/memoryUserPreferencesDataSource";
 import { MemoryRatingDataSource } from "@/infra/datasources/memoryRatingDataSource";
 import { MemoryReportDataSource } from "@/infra/datasources/memoryReportDataSource";
-import { MemoryFavoriteDataSource } from "@/infra/datasources/memoryFavoriteDataSource";
 import { MemorySearchAlertDataSource } from "@/infra/datasources/memorySearchAlertDataSource";
 import { MemorySearchHistoryDataSource } from "@/infra/datasources/memorySearchHistoryDataSource";
-import { AsyncStorageSearchHistoryDataSource } from "@/infra/datasources/asyncStorageSearchHistoryDataSource";
+import { MemoryUserDataExportDataSource } from "@/infra/datasources/memoryUserDataExportDataSource";
+import { MemoryUserPreferencesDataSource } from "@/infra/datasources/memoryUserPreferencesDataSource";
+import { NetInfoNetworkStatusDataSource } from "@/infra/datasources/netInfoNetworkStatusDataSource";
+import { SupabaseAppVersionPolicyDataSource } from "@/infra/datasources/supabaseAppVersionPolicyDataSource";
 import { SupabaseAuthDataSource } from "@/infra/datasources/supabaseAuthDataSource";
+import { SupabaseBetaTesterDataSource } from "@/infra/datasources/supabaseBetaTesterDataSource";
+import { SupabaseBlockedUserDataSource } from "@/infra/datasources/supabaseBlockedUserDataSource";
 import { SupabaseBookDataSource } from "@/infra/datasources/supabaseBookDataSource";
-import { CachedBookDataSource } from "@/infra/datasources/cachedBookDataSource";
 import { SupabaseBookRequestDataSource } from "@/infra/datasources/supabaseBookRequestDataSource";
 import { SupabaseDeliveryDataSource } from "@/infra/datasources/supabaseDeliveryDataSource";
+import { SupabaseFavoriteDataSource } from "@/infra/datasources/supabaseFavoriteDataSource";
 import { SupabaseMeetingDataSource } from "@/infra/datasources/supabaseMeetingDataSource";
+import { SupabaseMessageDataSource } from "@/infra/datasources/supabaseMessageDataSource";
+import { SupabaseModerationDataSource } from "@/infra/datasources/supabaseModerationDataSource";
 import { SupabaseNotificationDataSource } from "@/infra/datasources/supabaseNotificationDataSource";
+import { SupabasePhotoStorageDataSource } from "@/infra/datasources/supabasePhotoStorageDataSource";
 import { SupabaseProfileDataSource } from "@/infra/datasources/supabaseProfileDataSource";
-import { SupabaseUserPreferencesDataSource } from "@/infra/datasources/supabaseUserPreferencesDataSource";
 import { SupabaseRatingDataSource } from "@/infra/datasources/supabaseRatingDataSource";
 import { SupabaseReportDataSource } from "@/infra/datasources/supabaseReportDataSource";
-import { SupabaseFavoriteDataSource } from "@/infra/datasources/supabaseFavoriteDataSource";
 import { SupabaseSearchAlertDataSource } from "@/infra/datasources/supabaseSearchAlertDataSource";
+import { SupabaseUserDataExportDataSource } from "@/infra/datasources/supabaseUserDataExportDataSource";
+import { SupabaseUserPreferencesDataSource } from "@/infra/datasources/supabaseUserPreferencesDataSource";
+import { ClientRateLimiter } from "@/infra/services/clientRateLimiter";
+import { ExpoAppStoreLauncherService } from "@/infra/services/expoAppStoreLauncherService";
+import { ExpoStoreReviewService } from "@/infra/services/expoStoreReviewService";
+import { FileDownloadService } from "@/infra/services/fileDownloadService";
+import { GoogleNativeSignInService } from "@/infra/services/googleNativeSignInService";
+import { GooglePlayInAppUpdateService } from "@/infra/services/googlePlayInAppUpdateService";
+import { MemoryAppStoreLauncherService } from "@/infra/services/memoryAppStoreLauncherService";
+import { MemoryErrorReporter } from "@/infra/services/memoryErrorReporter";
+import { MemoryInAppUpdateService } from "@/infra/services/memoryInAppUpdateService";
+import { MemoryStoreReviewService } from "@/infra/services/memoryStoreReviewService";
+import { PwaService } from "@/infra/services/pwaService";
+import { reportingSink, SafeLogger } from "@/infra/services/safeLogger";
+import { WebPushService } from "@/infra/services/webPushService";
 import { createSupabaseAppClient } from "@/infra/supabaseClient";
 import type { IAuthDataSource } from "@/model/datasources/iAuthDataSource";
+import type { IBetaTesterDataSource } from "@/model/datasources/iBetaTesterDataSource";
+import type { IBlockedUserDataSource } from "@/model/datasources/iBlockedUserDataSource";
 import type { IBookDataSource } from "@/model/datasources/iBookDataSource";
 import type { IBookRequestDataSource } from "@/model/datasources/iBookRequestDataSource";
 import type { IDeliveryDataSource } from "@/model/datasources/iDeliveryDataSource";
+import type { IFavoriteDataSource } from "@/model/datasources/iFavoriteDataSource";
 import type { IMeetingDataSource } from "@/model/datasources/iMeetingDataSource";
+import type { IMessageDataSource } from "@/model/datasources/iMessageDataSource";
+import type { IModerationDataSource } from "@/model/datasources/iModerationDataSource";
 import type { INetworkStatusDataSource } from "@/model/datasources/iNetworkStatusDataSource";
 import type { INotificationDataSource } from "@/model/datasources/iNotificationDataSource";
+import type { IPhotoStorageDataSource } from "@/model/datasources/iPhotoStorageDataSource";
 import type { IProfileDataSource } from "@/model/datasources/iProfileDataSource";
-import type { IUserPreferencesDataSource } from "@/model/datasources/iUserPreferencesDataSource";
 import type { IRatingDataSource } from "@/model/datasources/iRatingDataSource";
 import type { IReportDataSource } from "@/model/datasources/iReportDataSource";
-import type { IFavoriteDataSource } from "@/model/datasources/iFavoriteDataSource";
 import type { ISearchAlertDataSource } from "@/model/datasources/iSearchAlertDataSource";
 import type { ISearchHistoryDataSource } from "@/model/datasources/iSearchHistoryDataSource";
+import type { IUserDataExportDataSource } from "@/model/datasources/iUserDataExportDataSource";
+import type { IUserPreferencesDataSource } from "@/model/datasources/iUserPreferencesDataSource";
 import { DataSourceError } from "@/model/errors";
+import type { IErrorReporter } from "@/model/services/iErrorReporter";
+import type { IFileDownloadService } from "@/model/services/iFileDownloadService";
+import type { ILogger } from "@/model/services/iLogger";
+import type { IPwaService } from "@/model/services/iPwaService";
+import type { IRateLimiter } from "@/model/services/iRateLimiter";
+import type { IStoreReviewService } from "@/model/services/iStoreReviewService";
+import type { IWebPushService } from "@/model/services/iWebPushService";
+import { AppUpdateUseCases } from "@/usecase/appUpdateUseCases";
 import { AuthUseCases } from "@/usecase/authUseCases";
+import { BetaSignupUseCases } from "@/usecase/betaSignupUseCases";
+import { BlockedUserUseCases } from "@/usecase/blockedUserUseCases";
 import { BookRequestUseCases } from "@/usecase/bookRequestUseCases";
-import { DeliveryUseCases } from "@/usecase/deliveryUseCases";
-import type { IDeliveryUseCases } from "@/usecase/iDeliveryUseCases";
-import { MeetingUseCases } from "@/usecase/meetingUseCases";
-import type { IMeetingUseCases } from "@/usecase/iMeetingUseCases";
 import { BookUseCases } from "@/usecase/bookUseCases";
+import { DeliveryUseCases } from "@/usecase/deliveryUseCases";
+import { FavoriteUseCases } from "@/usecase/favoriteUseCases";
 import type { IAuthUseCases } from "@/usecase/iAuthUseCases";
+import type { IBetaSignupUseCases } from "@/usecase/iBetaSignupUseCases";
+import type { IBlockedUserUseCases } from "@/usecase/iBlockedUserUseCases";
 import type { IBookRequestUseCases } from "@/usecase/iBookRequestUseCases";
 import type { IBookUseCases } from "@/usecase/iBookUseCases";
+import type { IDeliveryUseCases } from "@/usecase/iDeliveryUseCases";
+import type { IFavoriteUseCases } from "@/usecase/iFavoriteUseCases";
+import type { ILocalCacheUseCases } from "@/usecase/iLocalCacheUseCases";
+import type { IMeetingUseCases } from "@/usecase/iMeetingUseCases";
+import type { IModerationUseCases } from "@/usecase/iModerationUseCases";
 import type { INotificationUseCases } from "@/usecase/iNotificationUseCases";
+import type { IOnboardingUseCases } from "@/usecase/iOnboardingUseCases";
 import type { IPublicProfileUseCases } from "@/usecase/iPublicProfileUseCases";
 import type { IRatingUseCases } from "@/usecase/iRatingUseCases";
-import { RatingUseCases } from "@/usecase/ratingUseCases";
 import type { IReportUseCases } from "@/usecase/iReportUseCases";
-import { NotificationUseCases } from "@/usecase/notificationUseCases";
-import { PublicProfileUseCases } from "@/usecase/publicProfileUseCases";
-import { ReportUseCases } from "@/usecase/reportUseCases";
-import { FavoriteUseCases } from "@/usecase/favoriteUseCases";
-import { ShareUseCases } from "@/usecase/shareUseCases";
-import { SearchAlertUseCases } from "@/usecase/searchAlertUseCases";
-import { SearchHistoryUseCases } from "@/usecase/searchHistoryUseCases";
-import type { IFavoriteUseCases } from "@/usecase/iFavoriteUseCases";
-import type { IShareUseCases } from "@/usecase/iShareUseCases";
 import type { ISearchAlertUseCases } from "@/usecase/iSearchAlertUseCases";
 import type { ISearchHistoryUseCases } from "@/usecase/iSearchHistoryUseCases";
-import { INITIAL_DEV_BOOKS } from "@/di/seedBooks";
-import { AsyncStorageOnboardingDataSource } from "@/infra/datasources/asyncStorageOnboardingDataSource";
-import { AsyncStorageLocalCacheDataSource } from "@/infra/datasources/asyncStorageLocalCacheDataSource";
-import { MemoryOnboardingDataSource } from "@/infra/datasources/memoryOnboardingDataSource";
-import { MemoryLocalCacheDataSource } from "@/infra/datasources/memoryLocalCacheDataSource";
-import { NetInfoNetworkStatusDataSource } from "@/infra/datasources/netInfoNetworkStatusDataSource";
-import { SupabasePhotoStorageDataSource } from "@/infra/datasources/supabasePhotoStorageDataSource";
-import { MemoryPhotoStorageDataSource } from "@/infra/datasources/memoryPhotoStorageDataSource";
-import { MemoryUserDataExportDataSource } from "@/infra/datasources/memoryUserDataExportDataSource";
-import { SupabaseUserDataExportDataSource } from "@/infra/datasources/supabaseUserDataExportDataSource";
-import type { IPhotoStorageDataSource } from "@/model/datasources/iPhotoStorageDataSource";
-import type { IUserDataExportDataSource } from "@/model/datasources/iUserDataExportDataSource";
-import type { ILogger } from "@/model/services/iLogger";
-import { SafeLogger, reportingSink } from "@/infra/services/safeLogger";
-import { MemoryErrorReporter } from "@/infra/services/memoryErrorReporter";
-import type { IErrorReporter } from "@/model/services/iErrorReporter";
-import { GoogleNativeSignInService } from "@/infra/services/googleNativeSignInService";
-import { WebPushService } from "@/infra/services/webPushService";
-import type { IWebPushService } from "@/model/services/iWebPushService";
-import { useWebPushViewModel } from "@/viewmodel/useWebPushViewModel";
-import type { IStoreReviewService } from "@/model/services/iStoreReviewService";
-import { ExpoStoreReviewService } from "@/infra/services/expoStoreReviewService";
-import { MemoryStoreReviewService } from "@/infra/services/memoryStoreReviewService";
-import Constants from "expo-constants";
-import type { IRateLimiter } from "@/model/services/iRateLimiter";
-import { ClientRateLimiter } from "@/infra/services/clientRateLimiter";
-import type { IFileDownloadService } from "@/model/services/iFileDownloadService";
-import { FileDownloadService } from "@/infra/services/fileDownloadService";
-import type { IPwaService } from "@/model/services/iPwaService";
-import { PwaService } from "@/infra/services/pwaService";
-import type { IOnboardingUseCases } from "@/usecase/iOnboardingUseCases";
+import type { IShareUseCases } from "@/usecase/iShareUseCases";
 import type { IUserDataExportUseCases } from "@/usecase/iUserDataExportUseCases";
 import type { IUserPreferencesUseCases } from "@/usecase/iUserPreferencesUseCases";
-import { OnboardingUseCases } from "@/usecase/onboardingUseCases";
-import type { IBlockedUserDataSource } from "@/model/datasources/iBlockedUserDataSource";
-import type { IBlockedUserUseCases } from "@/usecase/iBlockedUserUseCases";
-import { BlockedUserUseCases } from "@/usecase/blockedUserUseCases";
-import { MemoryBlockedUserDataSource } from "@/infra/datasources/memoryBlockedUserDataSource";
-import { SupabaseBlockedUserDataSource } from "@/infra/datasources/supabaseBlockedUserDataSource";
-import type { IMessageDataSource } from "@/model/datasources/iMessageDataSource";
-import { MemoryMessageDataSource } from "@/infra/datasources/memoryMessageDataSource";
-import { SupabaseMessageDataSource } from "@/infra/datasources/supabaseMessageDataSource";
-import type { ILocalCacheUseCases } from "@/usecase/iLocalCacheUseCases";
 import { LocalCacheUseCases } from "@/usecase/localCacheUseCases";
+import { MeetingUseCases } from "@/usecase/meetingUseCases";
+import { ModerationUseCases } from "@/usecase/moderationUseCases";
+import { NotificationUseCases } from "@/usecase/notificationUseCases";
+import { OnboardingUseCases } from "@/usecase/onboardingUseCases";
+import { PublicProfileUseCases } from "@/usecase/publicProfileUseCases";
+import { RatingUseCases } from "@/usecase/ratingUseCases";
+import { ReportUseCases } from "@/usecase/reportUseCases";
+import { SearchAlertUseCases } from "@/usecase/searchAlertUseCases";
+import { SearchHistoryUseCases } from "@/usecase/searchHistoryUseCases";
+import { ShareUseCases } from "@/usecase/shareUseCases";
 import { UserDataExportUseCases } from "@/usecase/userDataExportUseCases";
 import { UserPreferencesUseCases } from "@/usecase/userPreferencesUseCases";
-import type { IModerationDataSource } from "@/model/datasources/iModerationDataSource";
-import { MemoryModerationDataSource } from "@/infra/datasources/memoryModerationDataSource";
-import { SupabaseModerationDataSource } from "@/infra/datasources/supabaseModerationDataSource";
-import type { IModerationUseCases } from "@/usecase/iModerationUseCases";
-import { ModerationUseCases } from "@/usecase/moderationUseCases";
-import { MemoryBetaTesterDataSource } from "@/infra/datasources/memoryBetaTesterDataSource";
-import { SupabaseBetaTesterDataSource } from "@/infra/datasources/supabaseBetaTesterDataSource";
-import type { IBetaTesterDataSource } from "@/model/datasources/iBetaTesterDataSource";
-import { BetaSignupUseCases } from "@/usecase/betaSignupUseCases";
-import type { IBetaSignupUseCases } from "@/usecase/iBetaSignupUseCases";
-import { SupabaseAppVersionPolicyDataSource } from "@/infra/datasources/supabaseAppVersionPolicyDataSource";
-import { MemoryAppVersionPolicyDataSource } from "@/infra/datasources/memoryAppVersionPolicyDataSource";
-import { AsyncStorageAppUpdateDismissDataSource } from "@/infra/datasources/asyncStorageAppUpdateDismissDataSource";
-import { MemoryAppUpdateDismissDataSource } from "@/infra/datasources/memoryAppUpdateDismissDataSource";
-import { ExpoAppStoreLauncherService } from "@/infra/services/expoAppStoreLauncherService";
-import { MemoryAppStoreLauncherService } from "@/infra/services/memoryAppStoreLauncherService";
-import { GooglePlayInAppUpdateService } from "@/infra/services/googlePlayInAppUpdateService";
-import { MemoryInAppUpdateService } from "@/infra/services/memoryInAppUpdateService";
-import { AppUpdateUseCases } from "@/usecase/appUpdateUseCases";
 import { useAppUpdateViewModel } from "@/viewmodel/useAppUpdateViewModel";
+import { useWebPushViewModel } from "@/viewmodel/useWebPushViewModel";
 
 const usaBackendSupabase =
   process.env.NODE_ENV !== "test" && process.env.EXPO_PUBLIC_BACKEND === "supabase";
@@ -216,13 +216,14 @@ function createDataSources(): {
     };
   }
   const initialBooks = process.env.NODE_ENV === "test" ? [] : INITIAL_DEV_BOOKS;
+  const initialProfiles = process.env.NODE_ENV === "test" ? [] : INITIAL_DEV_PROFILES;
   const books = new MemoryBookDataSource(initialBooks);
   const notifications = new MemoryNotificationDataSource();
   const requests = new MemoryBookRequestDataSource();
   const favorites = new MemoryFavoriteDataSource();
   const searchAlerts = new MemorySearchAlertDataSource(notifications);
   const reports = new MemoryReportDataSource();
-  const profiles = new MemoryProfileDataSource();
+  const profiles = new MemoryProfileDataSource(initialProfiles);
   const auth = new MemoryAuthDataSource();
   const ratings = new MemoryRatingDataSource();
   const blockedUsers = new MemoryBlockedUserDataSource([], profiles);
@@ -360,9 +361,9 @@ import type { MessageSubscriptionStatusCallback } from "@/model/datasources/iMes
 import type { NegotiationMessage } from "@/model/entities/negotiationMessage";
 import {
   getNegotiationMessages,
-  sendNegotiationMessage,
   type MessageUseCaseContext,
   type SendMessageParams,
+  sendNegotiationMessage,
 } from "@/model/usecases/messageUseCases";
 
 export const messageDataSource = dataSources.messages;
@@ -408,13 +409,13 @@ export const fileDownloadService: IFileDownloadService = new FileDownloadService
 
 export const pwaService: IPwaService = new PwaService(logger);
 
-import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
+import { BrasilApiBookMetadataService } from "@/infra/services/brasilApiBookMetadataService";
+import { CompositeBookMetadataService } from "@/infra/services/compositeBookMetadataService";
+import { CrossrefBookMetadataService } from "@/infra/services/crossrefBookMetadataService";
+import { GoogleBooksBookMetadataService } from "@/infra/services/googleBooksBookMetadataService";
 import { MemoryBookMetadataService } from "@/infra/services/memoryBookMetadataService";
 import { OpenLibraryBookMetadataService } from "@/infra/services/openLibraryBookMetadataService";
-import { GoogleBooksBookMetadataService } from "@/infra/services/googleBooksBookMetadataService";
-import { CompositeBookMetadataService } from "@/infra/services/compositeBookMetadataService";
-import { BrasilApiBookMetadataService } from "@/infra/services/brasilApiBookMetadataService";
-import { CrossrefBookMetadataService } from "@/infra/services/crossrefBookMetadataService";
+import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
 
 export const bookMetadataService: IBookMetadataService =
   process.env.NODE_ENV !== "test" && process.env.EXPO_PUBLIC_BACKEND === "supabase"
@@ -426,20 +427,20 @@ export const bookMetadataService: IBookMetadataService =
       ])
     : new MemoryBookMetadataService();
 
-import type { IPushNotificationService } from "@/model/services/iPushNotificationService";
-import { MemoryPushNotificationService } from "@/infra/services/memoryPushNotificationService";
 import { ExpoPushNotificationService } from "@/infra/services/expoPushNotificationService";
+import { MemoryPushNotificationService } from "@/infra/services/memoryPushNotificationService";
+import type { IPushNotificationService } from "@/model/services/iPushNotificationService";
 
 export const pushNotificationService: IPushNotificationService =
   process.env.NODE_ENV !== "test"
     ? new ExpoPushNotificationService(logger)
     : new MemoryPushNotificationService();
 
+import { AsyncStoragePermissionAskDataSource } from "@/infra/datasources/asyncStoragePermissionAskDataSource";
+import { MemoryPermissionAskDataSource } from "@/infra/datasources/memoryPermissionAskDataSource";
 import type { IPermissionService } from "@/model/services/iPermissionService";
 import type { IPermissionPromptUseCases } from "@/usecase/iPermissionPromptUseCases";
 import { PermissionPromptUseCases } from "@/usecase/permissionPromptUseCases";
-import { AsyncStoragePermissionAskDataSource } from "@/infra/datasources/asyncStoragePermissionAskDataSource";
-import { MemoryPermissionAskDataSource } from "@/infra/datasources/memoryPermissionAskDataSource";
 
 /** Permissão de notificação do aparelho vista pelo prompt da Spec 020 (o serviço do push já sabe consultar e pedir). */
 const notificationsPermissionService: IPermissionService = {
@@ -453,11 +454,11 @@ export const notificationsPermissionPromptUseCases: IPermissionPromptUseCases = 
     : new AsyncStoragePermissionAskDataSource("notifications"),
 );
 
-import type { IImagePickerService } from "@/model/services/iImagePickerService";
 import { ExpoImagePickerService } from "@/infra/services/expoImagePickerService";
 import { MemoryImagePickerService } from "@/infra/services/memoryImagePickerService";
-import type { IProfilePhotoUseCases } from "@/usecase/iProfilePhotoUseCases";
+import type { IImagePickerService } from "@/model/services/iImagePickerService";
 import type { IListingPhotoUseCases } from "@/usecase/iListingPhotoUseCases";
+import type { IProfilePhotoUseCases } from "@/usecase/iProfilePhotoUseCases";
 import { ListingPhotoUseCases } from "@/usecase/listingPhotoUseCases";
 import { ProfilePhotoUseCases } from "@/usecase/profilePhotoUseCases";
 
@@ -501,7 +502,9 @@ import { useEditListingViewModel } from "@/viewmodel/useEditListingViewModel";
 import { useListingPhotoViewModel } from "@/viewmodel/useListingPhotoViewModel";
 import { useManageListingViewModel } from "@/viewmodel/useManageListingViewModel";
 import { useMyListingsViewModel } from "@/viewmodel/useMyListingsViewModel";
-import { usePublicProfileViewModel } from "@/viewmodel/usePublicProfileViewModel";
+import { useOwnerListingsViewModel } from "@/viewmodel/useOwnerListingsViewModel";
+import { type ProfileLookupTarget, usePublicProfileViewModel } from "@/viewmodel/usePublicProfileViewModel";
+import { useSeboDirectoryViewModel, useVerifiedSeboIds } from "@/viewmodel/useSeboDirectoryViewModel";
 import { useShareListingViewModel } from "@/viewmodel/useShareListingViewModel";
 
 /** Lote anúncios (T005): criar, editar, gerenciar, rascunhos, detalhe, foto, estante, perfil público e compartilhamento. */
@@ -568,8 +571,12 @@ const subscribeUserMeetingsLive = (sessionUserId: string, onChange: () => void) 
 
 export const makeMyListingsViewModel = (sessionUserId: string | null) =>
   useMyListingsViewModel(sessionUserId, bookUseCases, subscribeMyListingsLive);
-export const makePublicProfileViewModel = (userId: string) =>
-  usePublicProfileViewModel(userId, publicProfileUseCases);
+export const makeOwnerListingsViewModel = (ownerId: string) =>
+  useOwnerListingsViewModel(ownerId, bookUseCases);
+export const makePublicProfileViewModel = (target: ProfileLookupTarget) =>
+  usePublicProfileViewModel(target, publicProfileUseCases);
+export const makeSeboDirectoryViewModel = () => useSeboDirectoryViewModel(publicProfileUseCases);
+export const makeVerifiedSeboIds = () => useVerifiedSeboIds(publicProfileUseCases);
 export const makeShareListingViewModel = () => useShareListingViewModel(shareUseCases);
 
 import { useDeliveryStatus, useDeliveryViewModel } from "@/viewmodel/useDeliveryViewModel";
@@ -600,15 +607,15 @@ export const makeDeliveryStatus = (
   refreshKey = 0,
 ) => useDeliveryStatus(requestId, sessionUserId, refreshKey, deliveryUseCases, subscribeDeliveryLive);
 
-import { useChatWithUser, type ChatWithUserDeps } from "@/viewmodel/useChatWithUser";
-import { useConversationsViewModel, type ConversationsDeps } from "@/viewmodel/useConversationsViewModel";
-import { useNavigationBadgesViewModel, type NavigationBadgesDeps } from "@/viewmodel/useNavigationBadgesViewModel";
+import { type ChatWithUserDeps, useChatWithUser } from "@/viewmodel/useChatWithUser";
+import { type ConversationsDeps, useConversationsViewModel } from "@/viewmodel/useConversationsViewModel";
+import { type NavigationBadgesDeps, useNavigationBadgesViewModel } from "@/viewmodel/useNavigationBadgesViewModel";
 import { useNegotiationChatViewModel } from "@/viewmodel/useNegotiationChatViewModel";
 import { useNegotiationRatingViewModel } from "@/viewmodel/useNegotiationRatingViewModel";
 import { useNotificationPreferencesViewModel } from "@/viewmodel/useNotificationPreferencesViewModel";
 import { useNotificationsViewModel } from "@/viewmodel/useNotificationsViewModel";
-import { usePushRegistration } from "@/viewmodel/usePushRegistration";
 import { usePermissionPromptViewModel } from "@/viewmodel/usePermissionPromptViewModel";
+import { usePushRegistration } from "@/viewmodel/usePushRegistration";
 import { useReceivedRatingsViewModel } from "@/viewmodel/useReceivedRatingsViewModel";
 
 const defaultConversationsDeps: ConversationsDeps = {
@@ -695,9 +702,9 @@ import { useInviteFriendsViewModel } from "@/viewmodel/useInviteFriendsViewModel
 import { useIsModerator, useModerationViewModel } from "@/viewmodel/useModerationViewModel";
 import { useNetworkStatus } from "@/viewmodel/useNetworkStatus";
 import { useProfilePhotoViewModel } from "@/viewmodel/useProfilePhotoViewModel";
-import { useProfileSafetyViewModel, type ProfileSafetyDeps } from "@/viewmodel/useProfileSafetyViewModel";
+import { type ProfileSafetyDeps, useProfileSafetyViewModel } from "@/viewmodel/useProfileSafetyViewModel";
 import { useProfileViewModel } from "@/viewmodel/useProfileViewModel";
-import { usePwaViewModel, type UsePwaViewModelOptions } from "@/viewmodel/usePwaViewModel";
+import { type UsePwaViewModelOptions, usePwaViewModel } from "@/viewmodel/usePwaViewModel";
 import { useReportListingViewModel } from "@/viewmodel/useReportListingViewModel";
 import { useReportUserViewModel } from "@/viewmodel/useReportUserViewModel";
 import { useResetPasswordViewModel } from "@/viewmodel/useResetPasswordViewModel";

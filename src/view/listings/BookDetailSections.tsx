@@ -3,6 +3,7 @@ import { Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from "r
 import { extractBookSidePhotos } from "@/model/bookPhotos";
 import type { Book } from "@/model/entities/book";
 import type { PublicProfile } from "@/model/entities/publicProfile";
+import { isVerifiedSeboProfile } from "@/model/validators/storeSlugValidator";
 import { AppIcon, type AppIconName } from "@/view/components/AppIcon";
 import { Avatar } from "@/view/components/Avatar";
 import { Book3D } from "@/view/components/Book3D";
@@ -62,7 +63,14 @@ export function SellerCard({
         <Avatar name={name || "Comunidade"} photoUrl={profile?.photoUrl} size={40} />
         <View style={styles.sellerColumn}>
           <View style={styles.sellerTextCol}>
-            <Text style={styles.sellerName}>{name || "Membro da comunidade"}</Text>
+            <View style={styles.sellerNameRow}>
+              <Text style={styles.sellerName}>{name || "Membro da comunidade"}</Text>
+              {isVerifiedSeboProfile(profile) ? (
+                <View style={styles.seboPill}>
+                  <Text style={styles.seboPillText}>Sebo Parceiro</Text>
+                </View>
+              ) : null}
+            </View>
             <Text style={styles.sellerMeta}>{metaText}</Text>
           </View>
           <View style={styles.sellerTrustRow}>
@@ -524,7 +532,21 @@ function createStyles(colors: ColorPalette) {
       color: colors.nature.foliage,
       fontWeight: tokens.fontWeight.medium,
     },
+    sellerNameRow: { flexDirection: "row", alignItems: "center", gap: tokens.spacing[6], flexShrink: 1, flexWrap: "wrap" },
     sellerName: { flexShrink: 1, ...tokens.typography.bodyLarge, fontWeight: tokens.fontWeight.medium, color: colors.m3.onSurface },
+    seboPill: {
+      backgroundColor: colors.ipe.container,
+      borderColor: colors.ipe.bloom,
+      borderWidth: 1,
+      borderRadius: tokens.radius.full,
+      paddingHorizontal: tokens.spacing[8],
+      paddingVertical: 2,
+    },
+    seboPillText: {
+      ...tokens.typography.captionSmall,
+      color: colors.ipe.onContainer,
+      fontWeight: tokens.fontWeight.bold,
+    },
     sellerMeta: { ...tokens.typography.bodyMedium, color: colors.m3.onSurfaceVariant },
     reportSection: { paddingTop: tokens.spacing[8], paddingBottom: tokens.spacing[16] },
     reportCard: {

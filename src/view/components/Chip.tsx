@@ -122,7 +122,7 @@ function createStyles(colors: ColorPalette) {
       ...(Platform.OS === "web" ? ({ cursor: "pointer", userSelect: "none" } as never) : {}),
     },
     // Figma `02.01`/`02.02`: 32 dp nas fileiras rápidas; `02.03`/`04.05`: 40 dp nos grupos de escolha.
-    chipCompact: { height: tokens.spacing[32], paddingHorizontal: Platform.OS === "ios" ? tokens.spacing[8] : tokens.spacing[12] },
+    chipCompact: { height: tokens.spacing[32], paddingHorizontal: Platform.OS === "ios" ? tokens.spacing[8] : tokens.spacing[10] },
     chipRegular: { height: tokens.spacing[40], paddingHorizontal: tokens.spacing[20] },
     iosPill: {
       minHeight: 44,

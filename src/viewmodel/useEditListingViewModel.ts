@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { compactPhotosForPersistence, toSlotPhotos } from "@/model/bookPhotos";
 import type { Book, BookCondition, BookModality } from "@/model/entities/book";
+import { resolveRegionalCityLabel } from "@/model/entities/location";
 import { DomainError } from "@/model/errors";
 import type { IBookUseCases } from "@/usecase/iBookUseCases";
 
@@ -265,6 +266,7 @@ export function useEditListingViewModel(
           category: state.category.trim() || undefined,
           modality: state.modality,
           price: priceNum,
+          city: resolveRegionalCityLabel(state.neighborhood),
           neighborhood: state.neighborhood.trim() || undefined,
           condition: state.condition ?? undefined,
           description: state.description.trim() || undefined,

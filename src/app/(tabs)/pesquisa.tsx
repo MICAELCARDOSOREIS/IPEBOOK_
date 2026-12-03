@@ -1,9 +1,9 @@
-import { Platform } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { pushOnce, replaceOnce } from "@/view/pushOnce";
+import { Platform } from "react-native";
 import { RequireAuth } from "@/view/components/RequireAuth";
-import { useRefocusKey } from "@/view/useRefocusKey";
+import { pushOnce, replaceOnce } from "@/view/pushOnce";
 import Search, { parseInitialModality } from "@/view/search/search";
+import { useRefocusKey } from "@/view/useRefocusKey";
 
 export default function Pesquisa() {
   const { modalidade, bairro, categoria, q } = useLocalSearchParams<{ modalidade?: string; bairro?: string; categoria?: string; q?: string }>();
@@ -18,6 +18,10 @@ export default function Pesquisa() {
       currentNeighborhood={typeof bairro === "string" ? bairro : undefined}
       onNavigateToBookDetail={(bookId) => pushOnce(`/livro/${bookId}`)}
       onNavigateToFavorites={() => pushOnce("/favoritos")}
+      onNavigateToSebos={() => pushOnce("/sebos" as never)}
+      onNavigateToWelcome={Platform.OS === "web" ? () => replaceOnce("/bem-vindo") : undefined}
+      onNavigateToSignIn={Platform.OS === "web" ? () => pushOnce("/entrar") : undefined}
+      onNavigateToSignUp={Platform.OS === "web" ? () => pushOnce("/criar-conta") : undefined}
     />
   );
 

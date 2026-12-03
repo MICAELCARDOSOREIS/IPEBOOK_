@@ -1,26 +1,27 @@
 import { useCallback, useMemo } from "react";
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ScrollEdgeScreen, ScrollEdgeScrollView } from "@/view/components/ScrollEdgeScreen";
+import { makeShareListingViewModel } from "@/di/container";
 import type { Book } from "@/model/entities/book";
-import { tokens, type ColorPalette } from "@/view/tokens";
-import { useTheme } from "@/view/theme/ThemeProvider";
-import { formatPrice } from "@/view/formatPrice";
-import { Manchete } from "@/view/components/Manchete";
+import { formatRegionalCityState, resolveRegionalCityLabel } from "@/model/entities/location";
+import { AppIcon } from "@/view/components/AppIcon";
 import { BookCover } from "@/view/components/BookCover";
 import { FilledButton } from "@/view/components/FilledButton";
-import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
-import { OutlinedButton } from "@/view/components/OutlinedButton";
-import { Tag } from "@/view/components/Tag";
-import { AppIcon } from "@/view/components/AppIcon";
-import { Snackbar } from "@/view/components/Snackbar";
 import { InlineErrorCard } from "@/view/components/InlineErrorCard";
+import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
 import { IpePetalsCelebration } from "@/view/components/IpePetalsCelebration";
-import { makeShareListingViewModel } from "@/di/container";
-import { useGuardedPress } from "@/view/useGuardedPress";
+import { Manchete } from "@/view/components/Manchete";
+import { OutlinedButton } from "@/view/components/OutlinedButton";
+import { ScrollEdgeScreen, ScrollEdgeScrollView } from "@/view/components/ScrollEdgeScreen";
+import { Snackbar } from "@/view/components/Snackbar";
+import { Tag } from "@/view/components/Tag";
+import { formatPrice } from "@/view/formatPrice";
+import { scrollBottomPadding, standardVerticalScrollProps } from "@/view/scrollProps";
+import { useTheme } from "@/view/theme/ThemeProvider";
+import { type ColorPalette, tokens } from "@/view/tokens";
 import { useExpressivePress } from "@/view/useExpressivePress";
+import { useGuardedPress } from "@/view/useGuardedPress";
 import { useIsWideWeb } from "@/view/useIsWideWeb";
-import { standardVerticalScrollProps, scrollBottomPadding } from "@/view/scrollProps";
 
 export type CreateListingSuccessProps = {
   published: Book;
@@ -146,7 +147,7 @@ export function CreateListingSuccess({
           <View style={styles.headerBlock}>
             <Manchete texto="Seu livro ganhou" realce="um novo começo." />
             <Text style={styles.subtitle}>
-              O anúncio já aparece para leitores de Piripiri.
+              {`O anúncio já aparece para leitores de ${resolveRegionalCityLabel(published.city ?? published.neighborhood)}.`}
             </Text>
             <View style={styles.successBadge}>
               <View style={styles.successIconCircle}>
@@ -171,7 +172,9 @@ export function CreateListingSuccess({
                 <Tag variant={published.modality} />
                 <View style={styles.locationChip}>
                   <AppIcon name="place" size={13} color={colors.secondaryText} />
-                  <Text style={styles.locationText}>Piripiri, PI</Text>
+                  <Text style={styles.locationText}>
+                    {formatRegionalCityState(published.city ?? published.neighborhood)}
+                  </Text>
                 </View>
               </View>
               <Text style={styles.publishedTitle} numberOfLines={2}>
