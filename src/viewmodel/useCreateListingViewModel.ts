@@ -1,13 +1,14 @@
-import { useCallback, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useCallback, useRef, useState } from "react";
 import { compactPhotosForPersistence, toSlotPhotos } from "@/model/bookPhotos";
 import type { Book, BookCondition, BookModality } from "@/model/entities/book";
+import { resolveRegionalCityLabel } from "@/model/entities/location";
 import { DomainError } from "@/model/errors";
 import { isValidIsbn, normalizeIsbn } from "@/model/isbn";
-import type { BookEdition } from "@/model/validators/bookEdition";
+import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
 import type { ILogger } from "@/model/services/iLogger";
 import type { IRateLimiter } from "@/model/services/iRateLimiter";
-import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
+import type { BookEdition } from "@/model/validators/bookEdition";
 import type { CreateListingInput, IBookUseCases } from "@/usecase/iBookUseCases";
 import { formKey, guardFormSubmit } from "@/viewmodel/formRateLimit";
 
@@ -176,6 +177,16 @@ export function useCreateListingViewModel(
         return false;
       }
 
+      const hasCover = Boolean(meta.coverUrl);
+      const hasSynopsis = Boolean(meta.synopsis);
+      const metadataDetail = hasCover && hasSynopsis
+        ? "Capa e sinopse preenchidas."
+        : hasCover
+          ? "Capa preenchida (sinopse indisponível na base pública)."
+          : hasSynopsis
+            ? "Sinopse preenchida (sem capa na base pública — adicione na próxima etapa)."
+            : "Sem capa nem sinopse na base pública.";
+
       setState((prev) => ({
         ...prev,
         lookingUpIsbn: false,
@@ -190,7 +201,7 @@ export function useCreateListingViewModel(
         },
         isbnFeedback: {
           type: "success",
-          message: `Encontrado: "${meta.title}"!`,
+          message: `Encontrado: "${meta.title}"! ${metadataDetail}`,
         },
       }));
       return true;
@@ -391,7 +402,7 @@ export function useCreateListingViewModel(
       ...(cur.category.trim() ? { category: cur.category.trim() } : {}),
       modality: cur.modality,
       price: priceNum,
-      city: "Piripiri",
+      city: resolveRegionalCityLabel(cur.neighborhood),
       state: "PI",
       ...(cur.neighborhood.trim() ? { neighborhood: cur.neighborhood.trim() } : {}),
       ...(cur.condition ? { condition: cur.condition } : {}),

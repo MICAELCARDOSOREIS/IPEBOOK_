@@ -30,26 +30,117 @@ export class OpenLibraryBookMetadataService implements IBookMetadataService {
         headers: { Accept: "application/json" },
       });
 
-      if (!response.ok) return null;
+      const json = response.ok ? await response.json() : null;
+      const bookData = json?.[bibkey];
 
-      const json = await response.json();
-      const bookData = json[bibkey];
-      if (!bookData || !bookData.title) return null;
+      // Prefere a capa grande: a média tinha cerca de 180 px e ficava pixelada no detalhe do livro.
+      const large = typeof bookData?.cover?.large === "string" ? bookData.cover.large : undefined;
+      let coverUrl = toHttps(large ?? bookData?.cover?.medium ?? undefined);
+      let coverIsLarge = Boolean(large);
 
-      const author = Array.isArray(bookData.authors) && bookData.authors.length > 0
+      let rawSynopsis =
+        typeof bookData?.notes === "string" && bookData.notes.trim().length > 0
+          ? bookData.notes.trim()
+          : Array.isArray(bookData?.excerpts) && typeof bookData.excerpts[0]?.text === "string" && bookData.excerpts[0].text.trim().length > 0
+            ? bookData.excerpts[0].text.trim()
+            : undefined;
+
+      let editionData: { title?: unknown; works?: Array<{ key?: string }>; publishers?: unknown[]; number_of_pages?: unknown; publish_date?: unknown } | null = null;
+      if (!bookData?.title || !rawSynopsis) {
+        try {
+          const edRes = await this.fetchFn(`https://openlibrary.org/isbn/${encodeURIComponent(clean)}.json`, {
+            signal: controller.signal,
+            headers: { Accept: "application/json" },
+          });
+          if (edRes.ok) {
+            editionData = await edRes.json();
+          }
+        } catch {
+          editionData = null;
+        }
+      }
+
+      const title =
+        typeof bookData?.title === "string" && bookData.title.trim()
+          ? bookData.title.trim()
+          : typeof editionData?.title === "string" && editionData.title.trim()
+            ? editionData.title.trim()
+            : undefined;
+      if (!title) return null;
+
+      if (!rawSynopsis && Array.isArray(editionData?.works) && typeof editionData.works[0]?.key === "string") {
+        try {
+          const workRes = await this.fetchFn(`https://openlibrary.org${editionData.works[0].key}.json`, {
+            signal: controller.signal,
+            headers: { Accept: "application/json" },
+          });
+          if (workRes.ok) {
+            const workJson = await workRes.json();
+            const desc = workJson?.description;
+            const descText = typeof desc === "string" ? desc : typeof desc?.value === "string" ? desc.value : undefined;
+            if (descText && descText.trim()) {
+              rawSynopsis = descText.trim();
+            }
+          }
+        } catch {
+          // Segue sem sinopse se o work falhar.
+        }
+      }
+
+      if (!coverUrl) {
+        const directCover = `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(clean)}-L.jpg?default=false`;
+        try {
+          const headRes = await this.fetchFn(directCover, { method: "HEAD", signal: controller.signal });
+          if (headRes.ok) {
+            coverUrl = directCover;
+            coverIsLarge = true;
+          }
+        } catch {
+          // Sem capa direta por ISBN na Open Library.
+        }
+      }
+
+      const author = Array.isArray(bookData?.authors) && bookData.authors.length > 0
         ? bookData.authors[0].name
         : "Autor desconhecido";
 
-      // Prefere a capa grande: a média tinha cerca de 180 px e ficava pixelada no detalhe do livro.
-      const large = typeof bookData.cover?.large === "string" ? bookData.cover.large : undefined;
-      const coverUrl = toHttps(large ?? bookData.cover?.medium ?? undefined);
+      const publisher =
+        Array.isArray(bookData?.publishers) && typeof bookData.publishers[0]?.name === "string" && bookData.publishers[0].name.trim().length > 0
+          ? bookData.publishers[0].name.trim()
+          : Array.isArray(editionData?.publishers) && typeof editionData.publishers[0] === "string" && editionData.publishers[0].trim().length > 0
+            ? editionData.publishers[0].trim()
+            : undefined;
+      const pageCount =
+        typeof bookData?.number_of_pages === "number" && bookData.number_of_pages > 0
+          ? bookData.number_of_pages
+          : typeof editionData?.number_of_pages === "number" && editionData.number_of_pages > 0
+            ? editionData.number_of_pages
+            : undefined;
+      const rawPublishDate =
+        typeof bookData?.publish_date === "string"
+          ? bookData.publish_date
+          : typeof editionData?.publish_date === "string"
+            ? editionData.publish_date
+            : undefined;
+      let publicationYear: number | undefined;
+      if (rawPublishDate) {
+        const match = rawPublishDate.match(/(\d{4})/);
+        if (match) {
+          const parsed = Number.parseInt(match[1], 10);
+          if (parsed >= 1000 && parsed <= 2100) publicationYear = parsed;
+        }
+      }
 
       return {
         isbn: clean,
-        title: String(bookData.title).trim(),
+        title,
         author: String(author).trim(),
         coverUrl,
-        ...(large ? { coverIsLarge: true } : {}),
+        ...(coverIsLarge ? { coverIsLarge: true } : {}),
+        ...(rawSynopsis ? { synopsis: rawSynopsis } : {}),
+        ...(publisher ? { publisher } : {}),
+        ...(pageCount ? { pageCount } : {}),
+        ...(publicationYear ? { publicationYear } : {}),
       };
     } catch {
       return null;
