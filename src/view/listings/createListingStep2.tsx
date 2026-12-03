@@ -198,17 +198,20 @@ function createStyles(colors: ColorPalette) {
     webCoverSlot: {
       flex: 1.4,
       aspectRatio: undefined,
+      height: 220,
       minWidth: 0,
     },
     sideSlots: { flex: 1, gap: tokens.spacing[12] },
     webSideSlots: {
       flex: 1,
       flexDirection: "row",
-      gap: tokens.spacing[12],
+      gap: tokens.spacing[16],
     },
     sideSlot: { minWidth: 0 },
     webSideSlot: {
       flex: 1,
+      aspectRatio: undefined,
+      height: 220,
       minWidth: 0,
     },
     title: {
