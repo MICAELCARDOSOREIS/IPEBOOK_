@@ -682,7 +682,12 @@ const CENARIOS = [
       await page.clickByText("Confirmar entrega", { exact: true });
       await page.waitForText("Entrega concluída!", { timeoutMs: 15000 });
 
-      await page.clickByText("Avaliar negociação", { exact: true });
+      const modalJaAbriu = await page.eval(
+        'Boolean(document.querySelector(\'[aria-label="5 estrelas"]\'))',
+      );
+      if (!modalJaAbriu) {
+        await page.clickByText("Avaliar negociação", { exact: true });
+      }
       await page.clickBySelector('[aria-label="5 estrelas"]');
       await page.clickBySelector('[aria-label="Confirmar e enviar avaliação"]');
       await page.waitForText("Avaliação já enviada", { timeoutMs: 15000 });
