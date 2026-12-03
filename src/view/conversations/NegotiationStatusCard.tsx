@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { Meeting } from "@/model/entities/meeting";
-import { PIRIPIRI_MEETING_POINTS } from "@/model/entities/meetingPoint";
+import { findMeetingPointByName } from "@/model/entities/meetingPoint";
 import type { RequestStatus } from "@/model/entities/bookRequest";
 import { formatMeetingWhen } from "@/view/meetingFormat";
 import { tokens, type ColorPalette, fontFamily } from "@/view/tokens";
@@ -102,7 +102,7 @@ export function NegotiationStatusCard({
 
   // 2. Encontro confirmado
   if (meeting && meeting.status === "confirmed") {
-    const point = PIRIPIRI_MEETING_POINTS.find((p) => p.name === meeting.pointName);
+    const point = findMeetingPointByName(meeting.pointName);
     const pointName = meeting.pointName || point?.name || "Ponto público de Piripiri";
     const whenFormatted = formatMeetingWhen(meeting.scheduledAt);
     const hasSecondaryOptions = Boolean(onAddToCalendar || onRescheduleMeeting || (compactWeb && onOpenDirections));
@@ -237,7 +237,7 @@ export function NegotiationStatusCard({
   // 3. Encontro proposto aguardando resposta
   if (meeting && meeting.status === "proposed") {
     const isProposer = meeting.proposedBy === sessionUserId;
-    const point = PIRIPIRI_MEETING_POINTS.find((p) => p.name === meeting.pointName);
+    const point = findMeetingPointByName(meeting.pointName);
     const whenFormatted = formatMeetingWhen(meeting.scheduledAt);
 
     return (

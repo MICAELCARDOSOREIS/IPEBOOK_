@@ -54,8 +54,10 @@ export type SaveDraftInput = CreateListingInput & {
 export interface IBookUseCases {
   readCatalog?(): Promise<BookRead<readonly Book[]>>;
   readMyListings?(sessionUserId: string | null): Promise<BookRead<readonly Book[]>>;
+  readPublicOwnerListings?(ownerId: string): Promise<BookRead<readonly Book[]>>;
   readBookDetail?(id: string): Promise<BookRead<Book>>;
   listBooks(options?: ListBooksOptions): Promise<readonly Book[]>;
+  listPublicByOwner?(ownerId: string): Promise<readonly Book[]>;
   createListing(input: CreateListingInput, sessionUserId: string | null): Promise<Book>;
   getBookById(id: string): Promise<Book>;
   listMyListings(sessionUserId: string | null): Promise<readonly Book[]>;

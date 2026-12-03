@@ -359,4 +359,16 @@ describe("tela de gerenciar anúncio (Figma 04.08)", () => {
       expect.arrayContaining([expect.objectContaining({ backgroundColor: tokens.colors.badge.sale.background })]),
     );
   });
+
+  it("organiza o gerenciamento em duas colunas na Web larga sem barra fixa inferior", async () => {
+    const useIsWideWebModule = await import("@/view/useIsWideWeb");
+    jest.spyOn(useIsWideWebModule, "useIsWideWeb").mockReturnValue(true);
+    mockViewModel({});
+    const screen = await renderScreen({ onViewPublicListing: jest.fn() });
+
+    expect(screen.getByTestId("manage-listing-wide-columns")).toBeDefined();
+    expect(screen.getByTestId("manage-listing-desktop-panel")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Pausar anúncio" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Excluir anúncio" })).toBeDefined();
+  });
 });

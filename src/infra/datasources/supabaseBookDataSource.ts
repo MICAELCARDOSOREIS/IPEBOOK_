@@ -191,7 +191,7 @@ export class SupabaseBookDataSource implements IBookDataSource {
   }
 
   async delete(id: string): Promise<void> {
-    const { error } = await this.client.from("v2_books").delete().eq("id", id);
-    if (error) throw new DataSourceError("Não foi possível excluir o anúncio.");
+    const { data, error } = await this.client.from("v2_books").delete().eq("id", id).select("id");
+    if (error || !data?.length) throw new DataSourceError("Não foi possível excluir o anúncio.");
   }
 }

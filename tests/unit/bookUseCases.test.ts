@@ -156,7 +156,29 @@ describe("createListing (FR-006 — sessão obrigatória)", () => {
     expect(created.price).toBeUndefined();
   });
 
-  it("rejeita cadastro com cidade diferente de Piripiri", async () => {
+  it("aceita cadastro em Batalha, PI para sebo parceiro da região", async () => {
+    const source = new MemoryBookDataSource();
+    const useCases = new BookUseCases(source);
+
+    const created = await useCases.createListing(
+      {
+        title: "Dom Casmurro",
+        author: "Machado de Assis",
+        modality: "sale",
+        price: 25,
+        city: "Batalha",
+        state: "PI",
+        neighborhood: "Batalha",
+      },
+      "sebo-batalha",
+    );
+
+    expect(created.city).toBe("Batalha");
+    expect(created.state).toBe("PI");
+    expect(created.neighborhood).toBe("Batalha");
+  });
+
+  it("rejeita cadastro com cidade diferente da região atendida", async () => {
     const source = new MemoryBookDataSource();
     const useCases = new BookUseCases(source);
 
@@ -165,7 +187,7 @@ describe("createListing (FR-006 — sessão obrigatória)", () => {
         { title: "Livro de Fora", author: "Autor", modality: "donation", city: "Parnaíba" },
         "user-1",
       ),
-    ).rejects.toThrow("O Ipebook está em fase beta exclusivamente em Piripiri, PI.");
+    ).rejects.toThrow("O Ipebook está em fase beta exclusivamente em Piripiri e Batalha, PI.");
   });
 
   it("persiste localidade de Piripiri, PI com bairro opcional no cadastro", async () => {
@@ -319,7 +341,7 @@ describe("updateListing (FR-024 — edição de anúncio)", () => {
 
     await expect(
       useCases.updateListing(book.id, { city: "Teresina" }, "owner-1"),
-    ).rejects.toThrow("O Ipebook está em fase beta exclusivamente em Piripiri, PI.");
+    ).rejects.toThrow("O Ipebook está em fase beta exclusivamente em Piripiri e Batalha, PI.");
   });
 
   it("atualiza anúncio com sucesso e reflete nos dados", async () => {
