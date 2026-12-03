@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text } from "react-native";
 import { useTheme } from "@/view/theme/ThemeProvider";
 import { triggerHaptic } from "@/view/haptics";
 import { tokens, type ColorPalette } from "@/view/tokens";
@@ -116,6 +116,9 @@ function createStyles(colors: ColorPalette) {
   const actionColor = colors.m3.primaryContainer;
   return StyleSheet.create({
     container: {
+      width: "92%",
+      maxWidth: Platform.OS === "web" ? 460 : 520,
+      alignSelf: "center",
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",

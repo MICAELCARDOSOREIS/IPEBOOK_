@@ -1,10 +1,10 @@
-import type { PiripiriNeighborhood } from "@/model/entities/location";
+import type { PiripiriNeighborhood, RegionalBetaCity } from "@/model/entities/location";
 import type { NotificationType } from "@/model/entities/notification";
 
 export type UserPreferences = Readonly<{
   userId: string;
   phone?: string;
-  neighborhood?: PiripiriNeighborhood;
+  neighborhood?: PiripiriNeighborhood | RegionalBetaCity;
   pushToken?: string | null;
   /** Tipos de aviso que a pessoa não quer receber por push (Spec 099). Vazio = recebe tudo. */
   mutedTypes?: readonly NotificationType[];

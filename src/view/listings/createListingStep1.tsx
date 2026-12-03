@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { BookModality } from "@/model/entities/book";
 import type { IsbnFeedback } from "@/viewmodel/useCreateListingViewModel";
@@ -12,7 +12,7 @@ import { AppIcon, type AppIconName } from "@/view/components/AppIcon";
 import { IconBadge } from "@/view/components/IconBadge";
 import { InlineErrorCard } from "@/view/components/InlineErrorCard";
 import { IosCardSurface } from "@/view/components/IosCardSurface";
-import { TextField, type TextInputInstance } from "@/view/components/TextField";
+import { TextField } from "@/view/components/TextField";
 import { TextButton } from "@/view/components/TextButton";
 import { BarcodeScannerModal } from "@/view/components/BarcodeScannerModal";
 
@@ -68,7 +68,6 @@ export type CreateListingStep1Props = {
   onSetPhotoUrl: (url: string) => void;
   fieldErrors?: ListingBasicsErrors;
   onGoToPhotos: () => void;
-  focusRequest?: { field: keyof ListingBasicsErrors };
   /** Disparado ao focar em um campo de texto, informando nome e coordenada Y absoluta no formulário */
   onFocusField?: (fieldName: "title" | "author" | "price", yOffset: number) => void;
 };
@@ -95,7 +94,6 @@ export function CreateListingStep1({
   onSetPhotoUrl,
   fieldErrors = {},
   onGoToPhotos,
-  focusRequest,
   onFocusField,
 }: CreateListingStep1Props) {
   const { colors } = useTheme();
@@ -103,14 +101,8 @@ export function CreateListingStep1({
   const [scannerVisible, setScannerVisible] = useState(false);
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const titleInputRef = useRef<TextInputInstance>(null);
-  const authorInputRef = useRef<TextInputInstance>(null);
-  const priceInputRef = useRef<TextInputInstance>(null);
-  useEffect(() => {
-    if (!focusRequest) return;
-    const refs = { title: titleInputRef, author: authorInputRef, price: priceInputRef };
-    refs[focusRequest.field].current?.focus?.();
-  }, [focusRequest]);
+  const authorInputRef = useRef<any>(null);
+  const priceInputRef = useRef<any>(null);
   const containerY = useRef(0);
   const titleY = useRef(0);
   const authorY = useRef(72);
@@ -381,7 +373,6 @@ export function CreateListingStep1({
           <View style={styles.webFieldsRow}>
             <View style={styles.webTitleCol}>
               <TextField
-                inputRef={titleInputRef}
                 label="Título"
                 labelBackgroundColor={colors.m3.surfaceContainerLow}
                 value={title}
@@ -440,7 +431,6 @@ export function CreateListingStep1({
               }}
             >
               <TextField
-                inputRef={titleInputRef}
                 label="Título"
                 value={title}
                 onChangeText={onSetTitle}

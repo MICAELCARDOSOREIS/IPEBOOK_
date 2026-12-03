@@ -19,15 +19,51 @@ export class CompositeBookMetadataService implements IBookMetadataService {
     const [first] = results;
     const knownAuthor = results.find((item) => item.author && item.author !== UNKNOWN_AUTHOR);
     // Capa grande da primeira fonte que tiver; senão a pequena de quem tiver alguma.
-    const cover = results.find((item) => item.coverUrl && item.coverIsLarge) ?? results.find((item) => item.coverUrl);
+    let cover = results.find((item) => item.coverUrl && item.coverIsLarge) ?? results.find((item) => item.coverUrl);
 
     // Dados da edição (Spec 097): pega de quem tiver, na ordem das fontes.
     const edition = <K extends "synopsis" | "publisher" | "pageCount" | "publicationYear">(key: K) =>
       results.find((item) => item[key] !== undefined)?.[key];
-    const synopsis = edition("synopsis");
-    const publisher = edition("publisher");
-    const pageCount = edition("pageCount");
-    const publicationYear = edition("publicationYear");
+    let synopsis = edition("synopsis");
+    let publisher = edition("publisher");
+    let pageCount = edition("pageCount");
+    let publicationYear = edition("publicationYear");
+
+    // Se o ISBN retornou título/autor mas faltou capa ou sinopse, busca edição equivalente por título + autor.
+    if ((!cover?.coverUrl || !synopsis) && first.title) {
+      const fallbackSources = this.sources.filter(
+        (source): source is IBookMetadataService & Required<Pick<IBookMetadataService, "lookupByTitleAuthor">> =>
+          typeof source.lookupByTitleAuthor === "function",
+      );
+      if (fallbackSources.length > 0) {
+        const fallbackResults = (
+          await Promise.all(
+            fallbackSources.map((source) =>
+              source.lookupByTitleAuthor(first.title, knownAuthor?.author, first.isbn).catch(() => null),
+            ),
+          )
+        ).filter((item): item is BookMetadata => item !== null);
+
+        if (!cover?.coverUrl) {
+          cover =
+            fallbackResults.find((item) => item.coverUrl && item.coverIsLarge) ??
+            fallbackResults.find((item) => item.coverUrl) ??
+            cover;
+        }
+        if (!synopsis) {
+          synopsis = fallbackResults.find((item) => item.synopsis)?.synopsis;
+        }
+        if (!publisher) {
+          publisher = fallbackResults.find((item) => item.publisher)?.publisher;
+        }
+        if (!pageCount) {
+          pageCount = fallbackResults.find((item) => item.pageCount)?.pageCount;
+        }
+        if (!publicationYear) {
+          publicationYear = fallbackResults.find((item) => item.publicationYear)?.publicationYear;
+        }
+      }
+    }
 
     return {
       isbn: first.isbn,

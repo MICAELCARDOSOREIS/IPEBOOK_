@@ -145,7 +145,24 @@ describe("validação unitária de livros (ISO/IEC 25010 - Adequação Funcional
       expect(result.errors).toHaveLength(0);
     });
 
-    it("rejeita livro declarado fora de Piripiri, PI", () => {
+    it("aceita livro em Batalha, PI além de Piripiri, PI", () => {
+      const result = validateBookPayload({
+        id: "book-batalha",
+        title: "Livro em Batalha",
+        author: "Autora Local",
+        ownerId: "owner-sebo",
+        modality: "sale",
+        price: 30,
+        city: "Batalha",
+        state: "PI",
+        neighborhood: "Batalha",
+      });
+
+      expect(result.isValid).toBe(true);
+      expect(result.errors).toHaveLength(0);
+    });
+
+    it("rejeita livro declarado fora de Piripiri e Batalha, PI", () => {
       const resultOutCity = validateBookPayload({
         id: "book-teresina",
         title: "Livro de Teresina",
@@ -156,7 +173,7 @@ describe("validação unitária de livros (ISO/IEC 25010 - Adequação Funcional
         state: "PI",
       });
       expect(resultOutCity.isValid).toBe(false);
-      expect(resultOutCity.errors).toContain("O Ipebook está em fase beta exclusivamente em Piripiri, PI.");
+      expect(resultOutCity.errors).toContain("O Ipebook está em fase beta exclusivamente em Piripiri e Batalha, PI.");
 
       const resultOutState = validateBookPayload({
         id: "book-fortaleza",
@@ -168,7 +185,7 @@ describe("validação unitária de livros (ISO/IEC 25010 - Adequação Funcional
         state: "CE",
       });
       expect(resultOutState.isValid).toBe(false);
-      expect(resultOutState.errors).toContain("O Ipebook está em fase beta exclusivamente em Piripiri, PI.");
+      expect(resultOutState.errors).toContain("O Ipebook está em fase beta exclusivamente em Piripiri e Batalha, PI.");
     });
 
     it("aprova livro com foto de capa e galeria válidas", () => {

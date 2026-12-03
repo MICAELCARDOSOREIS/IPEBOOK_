@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { backOnce, pushOnce, replaceOnce } from "@/view/pushOnce";
 import { RequireAuth } from "@/view/components/RequireAuth";
 import { useRefocusKey } from "@/view/useRefocusKey";
@@ -16,7 +16,7 @@ export default function GerenciarAnuncioRoute() {
         onEdit={(bookId) => pushOnce(`/editar-anuncio/${bookId}`)}
         onViewPublicListing={(bookId) => pushOnce(`/livro/${bookId}`)}
         onOpenChat={(requestId) => pushOnce(`/conversa/${requestId}` as never)}
-        onRemoved={() => replaceOnce("/meus-anuncios")}
+        onRemoved={() => (router.canGoBack() ? backOnce() : replaceOnce("/meus-anuncios"))}
         onBack={() => backOnce()}
         onRequireSignIn={() => replaceOnce("/entrar")}
       />

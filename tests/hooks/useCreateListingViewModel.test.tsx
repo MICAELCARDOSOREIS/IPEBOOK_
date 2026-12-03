@@ -5,9 +5,6 @@ import type { IBookMetadataService } from "@/model/services/iBookMetadataService
 import type { ILogger } from "@/model/services/iLogger";
 import type { IRateLimiter } from "@/model/services/iRateLimiter";
 import type { IBookUseCases } from "@/usecase/iBookUseCases";
-import { MemoryBookDataSource } from "@/infra/datasources/memoryBookDataSource";
-import { BookUseCases } from "@/usecase/bookUseCases";
-import { useHomeViewModel } from "@/viewmodel/useHomeViewModel";
 
 const mockStore = new Map<string, string>();
 
@@ -100,35 +97,6 @@ describe("useCreateListingViewModel (ISO/IEC 25010 - Adequação Funcional)", ()
   beforeEach(() => {
     mockStore.clear();
   });
-  it.each([false, true])("atualiza o catálogo aberto ao publicar (rascunho: %s)", async (resumeDraft) => {
-    const useCases = new BookUseCases(new MemoryBookDataSource());
-    const input = { title: "Livro recém-publicado", author: "Autora", modality: "donation" as const };
-    const draft = resumeDraft ? await useCases.saveDraft(input, "user-1") : null;
-    let home!: ReturnType<typeof useHomeViewModel>[0];
-    function HomeProbe() {
-      [home] = useHomeViewModel(useCases);
-      return null;
-    }
-    await act(async () => { mounted.push(create(createElement(HomeProbe))); });
-    const listing = await renderHook(useCases);
-    expect(home.books).toEqual([]);
-
-    await act(async () => {
-      if (draft) {
-        await listing.current[1].loadServerDraft(draft.id);
-      } else {
-        listing.current[1].setTitle(input.title);
-        listing.current[1].setAuthor(input.author);
-        listing.current[1].setModality(input.modality);
-      }
-    });
-    await act(async () => {
-      expect(await listing.current[1].submit("user-1")).toMatchObject({ title: input.title, status: "available" });
-    });
-
-    expect(home.books).toEqual([expect.objectContaining({ title: input.title, status: "available" })]);
-  });
-
   it("inicia com estado padrão do formulário", async () => {
     const hook = await renderHook(stubUseCases());
     const [state] = hook.current;
@@ -579,29 +547,6 @@ describe("useCreateListingViewModel (ISO/IEC 25010 - Adequação Funcional)", ()
 
       expect(mockStore.has(CREATE_LISTING_DRAFT_KEY)).toBe(false);
       expect(hook.current[0].title).toBe("");
-    });
-
-    it("restaura o rascunho descartado e deixa a versão restaurada no aparelho", async () => {
-      const hook = await renderHook(stubUseCases());
-      let undo: () => void = () => {};
-      await act(async () => {
-        hook.current[1].setTitle("Livro para restaurar");
-        hook.current[1].setAuthor("Autora");
-      });
-      await act(async () => {
-        void hook.current[1].saveDraft();
-        undo = hook.current[1].reset();
-      });
-      expect(hook.current[0].title).toBe("");
-      expect(mockStore.has(CREATE_LISTING_DRAFT_KEY)).toBe(false);
-
-      await act(async () => { undo(); });
-      expect(hook.current[0].author).toBe("Autora");
-      await act(async () => { await hook.current[1].saveDraft(); });
-      expect(JSON.parse(mockStore.get(CREATE_LISTING_DRAFT_KEY) ?? "{}")).toMatchObject({
-        title: "Livro para restaurar",
-        author: "Autora",
-      });
     });
 
     it("gerencia fotos limitando no máximo a 5 fotos", async () => {

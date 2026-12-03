@@ -106,10 +106,10 @@ export function CreateListingStep2({
         <View style={styles.photoErrorBlock}>
           <InlineErrorCard message={photoError} />
           {Platform.OS === "ios" && photoPermissionDenied ? <OpenAppSettingsButton /> : null}
+          <Text style={styles.tipText}>
+            Dá para publicar sem foto: enquanto não houver imagem, usamos uma capa ilustrativa do livro.
+          </Text>
         </View>
-      ) : null}
-      {!photoUrl.trim() && !photos.some((photo) => photo.trim()) ? (
-        <Text style={styles.tipText}>Você pode continuar sem fotos. O anúncio usará uma capa ilustrativa.</Text>
       ) : null}
 
       {showLinkField ? (
@@ -198,17 +198,20 @@ function createStyles(colors: ColorPalette) {
     webCoverSlot: {
       flex: 1.4,
       aspectRatio: undefined,
+      height: 220,
       minWidth: 0,
     },
     sideSlots: { flex: 1, gap: tokens.spacing[12] },
     webSideSlots: {
       flex: 1,
       flexDirection: "row",
-      gap: tokens.spacing[12],
+      gap: tokens.spacing[16],
     },
     sideSlot: { minWidth: 0 },
     webSideSlot: {
       flex: 1,
+      aspectRatio: undefined,
+      height: 220,
       minWidth: 0,
     },
     title: {

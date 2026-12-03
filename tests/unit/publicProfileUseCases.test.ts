@@ -3,7 +3,7 @@ import { MemoryBookRequestDataSource } from "@/infra/datasources/memoryBookReque
 import { MemoryProfileDataSource } from "@/infra/datasources/memoryProfileDataSource";
 import { MemoryRatingDataSource } from "@/infra/datasources/memoryRatingDataSource";
 import type { Book } from "@/model/entities/book";
-import { ValidationError } from "@/model/errors";
+import { DataSourceError, ValidationError } from "@/model/errors";
 import { PublicProfileUseCases } from "@/usecase/publicProfileUseCases";
 
 const listing: Book = {
@@ -146,6 +146,139 @@ describe("perfil público do anunciante (spec 018)", () => {
       const updated = await useCases.updateProfile("nova-usuaria", { name: "Nova" });
       expect(updated.userId).toBe("nova-usuaria");
       expect(updated.name).toBe("Nova");
+    });
+  });
+
+  describe("vitrine de sebo parceiro e leitura pública (Spec 146)", () => {
+    it("retorna Perfil não encontrado se ensure falhar por RLS para visitante anônimo", async () => {
+      jest.spyOn(profiles, "ensure").mockRejectedValueOnce(new DataSourceError("Não foi possível criar o perfil público."));
+      await expect(useCases.getPublicProfile("desconhecido")).rejects.toThrow("Perfil não encontrado.");
+    });
+
+    it("busca sebo verificado pelo slug e rejeita conta comum ou não verificada", async () => {
+      profiles.seed({
+        userId: "sebo-1",
+        name: "Milena Books",
+        joinedAt: "2026-12-01T00:00:00.000Z",
+        accountType: "sebo",
+        verifiedPartner: true,
+        storeSlug: "milenabookss",
+        storeBio: "Acervo variado em Piripiri.",
+        storeAddress: "Centro",
+        storeHours: "08h às 18h",
+      });
+      profiles.seed({
+        userId: "comum-1",
+        name: "Leitor",
+        joinedAt: "2026-12-01T00:00:00.000Z",
+        accountType: "reader",
+        verifiedPartner: false,
+        storeSlug: "nao-sebo",
+      });
+
+      const sebo = await useCases.getPublicProfileBySlug("@MilenaBookss");
+      expect(sebo.userId).toBe("sebo-1");
+      expect(sebo.verifiedPartner).toBe(true);
+      expect(sebo.storeSlug).toBe("milenabookss");
+
+      await expect(useCases.getPublicProfileBySlug("nao-sebo")).rejects.toThrow("Sebo não encontrado.");
+      await expect(useCases.getPublicProfileBySlug("admin")).rejects.toThrow("Sebo não encontrado.");
+    });
+
+    it("usa countCompletedNegotiations do datasource quando disponível (sem N+1)", async () => {
+      profiles.seed({
+        userId: "sebo-rpc",
+        name: "Sebo RPC",
+        joinedAt: "2026-12-01T00:00:00.000Z",
+      });
+      const countMock = jest.fn().mockResolvedValue(14);
+      (profiles as unknown as { countCompletedNegotiations?: (id: string) => Promise<number> }).countCompletedNegotiations = countMock;
+      const listByListingSpy = jest.spyOn(requests, "listByListing");
+
+      const loaded = await useCases.getPublicProfile("sebo-rpc");
+      expect(loaded.completedNegotiations).toBe(14);
+      expect(countMock).toHaveBeenCalledWith("sebo-rpc");
+      expect(listByListingSpy).not.toHaveBeenCalled();
+    });
+
+    it("permite ao sebo verificado atualizar campos comerciais e ignora esses campos em leitor comum", async () => {
+      profiles.seed({
+        userId: "sebo-edit",
+        name: "Milena Books",
+        joinedAt: "2026-12-01T00:00:00.000Z",
+        accountType: "sebo",
+        verifiedPartner: true,
+        storeSlug: "milenabookss",
+      });
+
+      const updatedSebo = await useCases.updateProfile("sebo-edit", {
+        name: "Milena Books",
+        storeBio: "<b>Literatura</b> e usados",
+        storeAddress: "Centro, Piripiri",
+        storeHours: "Seg a Sáb",
+      });
+      expect(updatedSebo.storeBio).toBe("Literatura e usados");
+      expect(updatedSebo.storeAddress).toBe("Centro, Piripiri");
+      expect(updatedSebo.storeHours).toBe("Seg a Sáb");
+
+      const updatedReader = await useCases.updateProfile("leitor-comum", {
+        name: "Carlos",
+        storeBio: "Tentando virar loja",
+      });
+      expect(updatedReader.storeBio).toBeUndefined();
+    });
+
+    it("lista apenas sebos parceiros verificados com slug e conta os livros disponíveis sem N+1", async () => {
+      profiles.seed({
+        userId: "sebo-batalha",
+        name: "Milena Books",
+        joinedAt: "2026-12-01T00:00:00.000Z",
+        accountType: "sebo",
+        verifiedPartner: true,
+        storeSlug: "milenabookss",
+        storeAddress: "Centro, Batalha - PI",
+      });
+      profiles.seed({
+        userId: "sebo-nao-verificado",
+        name: "Sebo Pendente",
+        joinedAt: "2026-12-01T00:00:00.000Z",
+        accountType: "sebo",
+        verifiedPartner: false,
+        storeSlug: "pendente",
+      });
+      await books.create({
+        title: "Livro Disponível 1",
+        author: "Autor A",
+        ownerId: "sebo-batalha",
+        modality: "sale",
+        price: 20,
+        status: "available",
+        city: "Batalha",
+        state: "PI",
+      });
+      await books.create({
+        title: "Livro Pausado",
+        author: "Autor B",
+        ownerId: "sebo-batalha",
+        modality: "sale",
+        price: 20,
+        status: "paused",
+        city: "Batalha",
+        state: "PI",
+      });
+
+      const listSpy = jest.spyOn(books, "listByOwner");
+      const result = await useCases.listVerifiedSebos();
+
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({
+        userId: "sebo-batalha",
+        name: "Milena Books",
+        storeSlug: "milenabookss",
+        storeAddress: "Centro, Batalha - PI",
+        availableListingsCount: 1,
+      });
+      expect(listSpy).not.toHaveBeenCalled();
     });
   });
 });

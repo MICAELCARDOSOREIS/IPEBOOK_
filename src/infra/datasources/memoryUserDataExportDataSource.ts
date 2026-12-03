@@ -152,6 +152,12 @@ export class MemoryUserDataExportDataSource implements IUserDataExportDataSource
             joinedAt: profile.joinedAt,
             photoUrl: profile.photoUrl,
             socialHandle: profile.socialHandle,
+            ...(profile.accountType ? { accountType: profile.accountType } : {}),
+            ...(profile.verifiedPartner !== undefined ? { verifiedPartner: profile.verifiedPartner } : {}),
+            ...(profile.storeSlug ? { storeSlug: profile.storeSlug } : {}),
+            ...(profile.storeBio ? { storeBio: profile.storeBio } : {}),
+            ...(profile.storeAddress ? { storeAddress: profile.storeAddress } : {}),
+            ...(profile.storeHours ? { storeHours: profile.storeHours } : {}),
           }
         : null,
       preferences,

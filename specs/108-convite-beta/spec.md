@@ -15,10 +15,10 @@ só lugar para depois colocá-los na lista de testadores do Play Console.
 - Fora do escopo: adicionar os e-mails no Play Console automaticamente (a API pública não permite
   editar listas de testadores) e enviar e-mail de confirmação.
 
-## Site no modo beta com link direto da Play Store
-- Na web, `WEB_BETA_ONLY` volta ativo (`Platform.OS === "web" && process.env.EXPO_PUBLIC_WEB_FULL !== "1"`): a página inicial `/bem-vindo` apresenta o IpêBook com o convite para o teste (`"Quero testar"` / `"Quero testar o app"`, levando a `/beta`) **e** o link direto para o aplicativo já publicado na loja (`"Play Store"` / `"Ver na Play Store"`, abrindo `PLAY_STORE_URL`); as demais telas internas do app redirecionam para `/bem-vindo` (e `src/app/(tabs)/index.tsx` evita renderizar o catálogo durante o redirecionamento).
-- Continuam abertas pelo endereço: `/bem-vindo`, `/sobre`, `/beta`, `/ajuda`, `/termos`, `/excluir-conta` e `/auth/callback` (a Play Store exige o link de exclusão de conta; quando sem sessão na web, `/excluir-conta` mostra instrução direta de solicitação por e-mail sem levar para `/entrar`). O app Android/iOS não muda, e `EXPO_PUBLIC_WEB_FULL=1` permanece disponível para a suíte E2E web completa em `dist-e2e/`.
-- Em `/beta`, a introdução destaca que o app já está na Google Play Store em fase beta, explica com clareza **por que o Gmail da Play Store é solicitado** e o **prazo de liberação** (adição pela equipe na lista de testadores em até 24 horas, sem prometer liberação imediata ao entrar no grupo), oferecendo acesso direto (`"Abrir na Play Store"`) e botão no topo desktop (`"Play Store"`), mantendo o formulário direto de nome opcional e Gmail (sem botão de login OAuth na Web beta), guia visual em 4 etapas e inscrição em `v2_beta_testers`.
+## Site só com o convite (por enquanto)
+- Na web, a página inicial mostra apenas "Quero testar o app" (`/beta`), sem o botão "Ver na Play Store" e sem Entrar/Criar conta; as demais telas do app redirecionam para `/bem-vindo`.
+- Continuam abertas pelo endereço: `/beta`, `/sobre`, `/ajuda`, `/termos`, `/excluir-conta` e `/auth/callback` (a Play Store exige o link de exclusão de conta; quando sem sessão na web, `/excluir-conta` mostra instrução direta de solicitação por e-mail sem levar para `/entrar`). O app Android não muda.
+- Para reabrir o site completo, desligar `WEB_BETA_ONLY` em `src/view/webBetaMode.ts`.
 
 ## Regras
 - **RN-01** E-mail obrigatório, com formato válido, até 254 caracteres; guardado em minúsculas e sem
@@ -34,13 +34,14 @@ só lugar para depois colocá-los na lista de testadores do Play Console.
 - Convite do teste fechado: `https://play.google.com/apps/testing/com.ipebook.app?hl=pt-BR`
 - Grupo do Google dos testadores: `https://groups.google.com/g/ipebook-testadores?hl=pt-BR`
 
-## Formulário de Gmail, grupo de testadores e Play Store
-- O cartão de inscrição foca diretamente no formulário com **nome (opcional)** e **Gmail da Play Store** (sem login OAuth com Google na página beta), gravando na tabela `v2_beta_testers` via `v2_register_beta_tester`.
-- A confirmação informa que o e-mail foi registrado na lista de testadores (com liberação pela equipe em até 24 horas) e orienta ir direto para a loja sem precisar entrar no grupo de testadores, exibindo os botões **"Abrir teste na Play Store"** (`TESTING_OPT_IN_URL`) e **"Ver o IpêBook na Play Store"** (`PLAY_STORE_URL`).
-- No desktop, a coluna esquerda apresenta o título, o bloco **"Por que pedimos seu Gmail e quando libera?"** (com 3 passos numerados) e o guia visual expansível **"Precisa de ajuda para instalar?"** logo acima dos 3 cartões da comunidade, garantindo visibilidade imediata sem rolagem; no celular, o formulário de Gmail aparece logo após o título e o texto inicial antes dos blocos informativos.
-- O formulário oferece navegação por teclado (`next`/`done` com envio ao confirmar), limpeza do erro ao editar os campos e dica automática caso o endereço digitado não seja `@gmail.com`.
+## Conexão com Google, grupo de testadores e Play Store
+- O cartão de inscrição oferece o botão destacado "Continuar com Google" (`GoogleLogo`), permitindo ao visitante conectar sua conta Google com 1 toque (ou digitar nome e Gmail manualmente).
+- Ao autenticar com o Google (ou enviar o formulário), a tela grava o Gmail e nome em `v2_beta_testers` automaticamente.
+- A confirmação exibe o botão principal "Abrir teste na Play Store" (`TESTING_OPT_IN_URL`) e o botão "Entrar no grupo de testadores" (`BETA_GROUP_URL`).
+- A coluna esquerda apresenta 3 cartões de destaque horizontais sobre a comunidade (*Troca, venda e doação*, *Encontros em Piripiri*, *Leitores fundadores*) e, logo abaixo, o botão expansível **"Precisa de ajuda para instalar?"**, que abre um guia visual em 4 etapas com as capturas de tela reais marcadas em vermelho indicando onde clicar (1. Participar do grupo no Google Grupos, 2. Confirmar entrada no grupo, 3. Toque em "Torne-se um testador" no Google Play, 4. Toque em "baixe-o no Google Play").
 - A barra superior conta com link/botão "Início" para voltar à página inicial (`/`) e logotipo clicável.
 - O layout web ocupa a largura total da tela com margens de `64px`, evitando que o conteúdo fique espremido no centro.
+- No retorno de autenticação web, `/auth/callback` preserva a rota de origem (`/beta`) via `sessionStorage.auth_return_to` para que o retorno volte diretamente para `/beta`.
 
 ## Exportar os e-mails para o Play Console
 ```sql

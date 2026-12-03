@@ -257,4 +257,58 @@ describe("Profile (Spec 006 US4, Issue #55)", () => {
     await act(async () => { fireEvent.press(screen.getByText(/Salvar/)); });
     expect(update).toHaveBeenCalledWith({ name: "Ana", photoUrl: undefined, socialHandle: undefined });
   });
+
+  it("exibe e salva campos comerciais de Vitrine do sebo apenas para sebo parceiro verificado (Spec 146)", async () => {
+    const { update } = setup(
+      { id: "sebo-1", email: "sebo@exemplo.com" },
+      {
+        profile: {
+          ...profile,
+          userId: "sebo-1",
+          name: "Milena Books",
+          accountType: "sebo",
+          verifiedPartner: true,
+          storeSlug: "milenabookss",
+          storeBio: "Acervo inicial",
+          storeAddress: "Centro",
+          storeHours: "08h às 18h",
+        },
+      },
+    );
+    const screen = await renderProfile();
+    expect(screen.getByText("Vitrine do sebo")).toBeDefined();
+
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText("Sobre o sebo"), "Livros selecionados em Piripiri");
+      fireEvent.changeText(screen.getByLabelText("Endereço ou ponto de retirada"), "Praça da Bandeira");
+    });
+    await act(async () => { fireEvent.press(screen.getByText(/Salvar/)); });
+
+    expect(update).toHaveBeenCalledWith({
+      name: "Milena Books",
+      photoUrl: undefined,
+      socialHandle: undefined,
+      storeBio: "Livros selecionados em Piripiri",
+      storeAddress: "Praça da Bandeira",
+      storeHours: "08h às 18h",
+    });
+  });
+
+  it("permite ao leitor comum escolher sua cidade (Piripiri ou Batalha) e salva nas preferências", async () => {
+    const { update, updatePreferences } = setup({ id: "ana", email: "ana@exemplo.com" });
+    const screen = await renderProfile();
+
+    expect(screen.getByText("De onde você é")).toBeDefined();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Cidade Batalha"));
+    });
+    expect(screen.getByText("Batalha, PI")).toBeDefined();
+
+    await act(async () => {
+      fireEvent.press(screen.getByText(/Salvar/));
+    });
+
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(updatePreferences).toHaveBeenCalledWith({ neighborhood: "Batalha" });
+  });
 });

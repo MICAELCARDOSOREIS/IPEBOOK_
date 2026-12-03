@@ -3,6 +3,7 @@ const APP_NAME = "IpêBook";
 const TITLES: Record<string, string> = {
   "/": "Início",
   "/pesquisa": "Pesquisa",
+  "/sebos": "Sebos parceiros",
   "/meus-anuncios": "Minha estante",
   "/meus-pedidos": "Conversas",
   "/conversas": "Conversas",
@@ -47,6 +48,7 @@ const DYNAMIC_TITLES: readonly (readonly [RegExp, string])[] = [
   [/^\/negociacao\/[^/]+\/entrega$/, "Entrega do livro"],
   [/^\/negociacao\/[^/]+$/, "Negociação"],
   [/^\/perfil\/[^/]+$/, "Perfil de membro"],
+  [/^\/sebo\/[^/]+$/, "Sebo parceiro"],
 ];
 
 /** O detalhe substitui o título inicial assim que identifica o livro. */

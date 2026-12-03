@@ -10,4 +10,5 @@
 /negociacao/:id/entrega /negociacao/[id]/entrega 200
 /negociacao/* /negociacao/[id] 200
 /perfil/* /perfil/[userId] 200
+/sebo/* /sebo/[slug] 200
 /* /+not-found 404

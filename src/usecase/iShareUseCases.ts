@@ -15,10 +15,12 @@ export type ShareableListing = Readonly<{
 
 export interface IShareUseCases {
   buildListingSharePath(bookId: string): string;
+  buildSeboSharePath?(target: { slug?: string; userId: string }): string;
   /** Texto em português com título, autor, modalidade e link, para WhatsApp e demais redes. */
   buildShareMessage(listing: ShareableListing, url: string): string;
   /** Mensagem rica formatada especialmente para o WhatsApp (negrito, emojis, Piripiri e link) (Spec 118). */
   buildWhatsAppShareMessage(listing: ShareableListing, url: string): string;
+  buildSeboWhatsAppMessage?(sebo: { name: string; storeAddress?: string }, url: string): string;
   /** URL do esquema `whatsapp://send` ou `https://api.whatsapp.com/send` com o texto já codificado. */
   buildWhatsAppShareUrl(message: string, isWeb?: boolean): string;
   /** Mensagem convidando amigos para a comunidade de leitores em Piripiri (Figma 08.02). */

@@ -79,14 +79,11 @@ export function AboutSections({ onStart, onSignIn, onHelp, onTerms, betaInvite =
           <Pressable accessibilityRole="button" accessibilityLabel={betaInvite ? "Quero testar o app" : "Criar conta grátis"} onPress={onStart} style={withPress(styles.cta, colors.m3.focusRing)}>
             <Text style={styles.ctaText}>{betaInvite ? "Quero testar o app" : "Criar conta"}</Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={betaInvite ? "Ver na Play Store" : "Já tenho conta, entrar"}
-            onPress={onSignIn}
-            style={withPress(styles.outlined, colors.m3.focusRing)}
-          >
-            <Text style={styles.outlinedText}>{betaInvite ? "Ver na Play Store" : "Entrar"}</Text>
-          </Pressable>
+          {betaInvite ? null : (
+            <Pressable accessibilityRole="button" accessibilityLabel="Já tenho conta, entrar" onPress={onSignIn} style={withPress(styles.outlined, colors.m3.focusRing)}>
+              <Text style={styles.outlinedText}>Entrar</Text>
+            </Pressable>
+          )}
         </View>
       </View>
 
@@ -152,7 +149,7 @@ function createStyles(colors: ColorPalette) {
     safetyItemText: { ...tokens.typography.bodyLarge, flex: 1, color: colors.m3.onPrimaryContainer },
     finalCta: { alignItems: "center", gap: tokens.spacing[24], paddingVertical: tokens.spacing[24] },
     finalTitle: { ...tokens.typography.brandDisplayMd, textAlign: "center", color: colors.m3.onSurface },
-    finalActions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: tokens.spacing[16] },
+    finalActions: { flexDirection: "row", gap: tokens.spacing[16] },
     cta: { height: 52, paddingHorizontal: tokens.spacing[32], borderRadius: tokens.radius.full, alignItems: "center", justifyContent: "center", backgroundColor: colors.m3.primary },
     ctaText: { ...tokens.typography.labelLarge, color: colors.m3.onPrimary },
     outlined: { height: 52, paddingHorizontal: tokens.spacing[32], borderRadius: tokens.radius.full, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.m3.outline },

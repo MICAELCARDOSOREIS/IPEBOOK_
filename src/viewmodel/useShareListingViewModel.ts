@@ -12,12 +12,23 @@ export type ShareListingState = {
   manualShareLink?: string;
 };
 
+export type ShareSeboTarget = {
+  userId: string;
+  slug?: string;
+  name: string;
+  storeAddress?: string;
+};
+
 export type ShareListingActions = {
   share: (bookId: string, listing?: ShareableListing, capture?: () => Promise<string>) => Promise<void>;
   /** Captura a imagem do anúncio (`capture` devolve o PNG) e abre a folha de compartilhamento (Spec 092). */
   shareImage: (bookId: string, listing: ShareableListing, capture: () => Promise<string>) => Promise<void>;
   /** Atalho do WhatsApp (Spec 118 / ADR 0110): abre o aplicativo com a mensagem formatada, sem a folha do sistema. */
   shareToWhatsApp: (bookId: string, listing: ShareableListing) => Promise<void>;
+  /** Atalho do WhatsApp para compartilhar a vitrine pública de um sebo parceiro (Spec 146). */
+  shareSeboToWhatsApp?: (sebo: ShareSeboTarget) => Promise<void>;
+  /** Copia o link canônico da vitrine pública do sebo parceiro (Spec 146). */
+  copySeboLink?: (sebo: Pick<ShareSeboTarget, "userId" | "slug">) => Promise<void>;
   /** Copia apenas o link canônico do anúncio (fallback em folha selecionável quando o navegador bloquear). */
   copyLink?: (bookId: string) => Promise<void>;
   dismissLinkCopied: () => void;
@@ -123,6 +134,61 @@ export function useShareListingViewModel(
     [useCases, shareImageFile],
   );
 
+  const deliverWhatsAppMessage = useCallback(
+    async (message: string) => {
+      if (Platform.OS === "web") {
+        const webNavigator = navigator as WebNavigatorWithShare;
+        let shared = false;
+        if (typeof webNavigator.share === "function") {
+          try {
+            await webNavigator.share({ text: message });
+            shared = true;
+          } catch (shareError) {
+            const name = (shareError as { name?: string } | null)?.name;
+            // Fechar o menu do navegador não é falha; nada foi compartilhado nem copiado.
+            if (name === "AbortError") {
+              if (active.current) setState({ sharing: false, linkCopied: false, error: null });
+              return;
+            }
+            // Sem permissão (iframe, falta de gesto do usuário): recorre à área de transferência.
+            if (name !== "NotAllowedError") throw shareError;
+          }
+        }
+        if (!shared) {
+          const webUrl = useCases.buildWhatsAppShareUrl(message, true);
+          let opened = false;
+          try {
+            if (typeof window !== "undefined" && typeof window.open === "function") {
+              const win = window.open(webUrl, "_blank", "noopener,noreferrer");
+              opened = Boolean(win);
+            }
+          } catch {
+            opened = false;
+          }
+          if (!opened) {
+            await Linking.openURL(webUrl).catch(() => null);
+          }
+          if (navigator?.clipboard?.writeText) {
+            await navigator.clipboard.writeText(message).catch(() => null);
+          }
+        }
+        // Só houve cópia quando a folha do sistema não foi usada com sucesso.
+        if (active.current) setState({ sharing: false, linkCopied: !shared, error: null });
+        return;
+      }
+
+      // Mobile: abre o WhatsApp direto com a mensagem formatada (ADR 0110).
+      const whatsappUrl = useCases.buildWhatsAppShareUrl(message, false);
+      try {
+        await Linking.openURL(whatsappUrl);
+      } catch {
+        await Share.share({ message });
+      }
+      if (active.current) setState({ sharing: false, linkCopied: false, error: null });
+    },
+    [useCases],
+  );
+
   const shareToWhatsApp = useCallback(
     async (bookId: string, listing: ShareableListing) => {
       setState((prev) => ({ ...prev, sharing: true, error: null }));
@@ -132,62 +198,7 @@ export function useShareListingViewModel(
         const message = useCases.buildWhatsAppShareMessage
           ? useCases.buildWhatsAppShareMessage(listing, url)
           : useCases.buildShareMessage(listing, url);
-
-        if (Platform.OS === "web") {
-          const webNavigator = navigator as WebNavigatorWithShare;
-          let shared = false;
-          if (typeof webNavigator.share === "function") {
-            try {
-              await webNavigator.share({ text: message });
-              shared = true;
-            } catch (shareError) {
-              const name = (shareError as { name?: string } | null)?.name;
-              // Fechar o menu do navegador não é falha; nada foi compartilhado nem copiado.
-              if (name === "AbortError") {
-                if (active.current) setState({ sharing: false, linkCopied: false, error: null });
-                return;
-              }
-              // Sem permissão (iframe, falta de gesto do usuário): recorre à área de transferência.
-              if (name !== "NotAllowedError") throw shareError;
-            }
-          }
-          if (!shared) {
-            const webUrl = useCases.buildWhatsAppShareUrl(message, true);
-            let opened = false;
-            try {
-              if (typeof window !== "undefined" && typeof window.open === "function") {
-                const win = window.open(webUrl, "_blank", "noopener,noreferrer");
-                opened = Boolean(win);
-              }
-            } catch {
-              opened = false;
-            }
-            if (!opened) {
-              await Linking.openURL(webUrl).catch(() => null);
-            }
-            if (navigator?.clipboard?.writeText) {
-              await navigator.clipboard.writeText(message).catch(() => null);
-            }
-          }
-          // Só houve cópia quando a folha do sistema não foi usada com sucesso.
-          if (active.current) setState({ sharing: false, linkCopied: !shared, error: null });
-          return;
-        }
-
-        // Mobile: abre o WhatsApp direto com a mensagem formatada. A arte do card continua no botão de
-        // compartilhamento geral: enviá-la por `ACTION_SEND` abria a mesma folha do sistema que ele, e o
-        // atalho do WhatsApp deixava de ser um atalho (ADR 0110). O link canônico já gera a prévia do
-        // anúncio no WhatsApp pelas tags Open Graph (Spec 119).
-        const whatsappUrl = useCases.buildWhatsAppShareUrl(message, false);
-        // `canOpenURL` responde "não" para o esquema do WhatsApp no Android 11+ (visibilidade de pacotes)
-        // e no iOS sem `LSApplicationQueriesSchemes`, mesmo com o app instalado. Abrir de fato — e cair
-        // no menu do sistema só quando a abertura falha — é o teste confiável da presença do WhatsApp.
-        try {
-          await Linking.openURL(whatsappUrl);
-        } catch {
-          await Share.share({ message });
-        }
-        if (active.current) setState({ sharing: false, linkCopied: false, error: null });
+        await deliverWhatsAppMessage(message);
       } catch (error) {
         if (active.current) {
           setState({
@@ -198,7 +209,40 @@ export function useShareListingViewModel(
         }
       }
     },
+    [useCases, deliverWhatsAppMessage],
+  );
+
+  const resolveSeboPath = useCallback(
+    (sebo: Pick<ShareSeboTarget, "userId" | "slug">) =>
+      useCases.buildSeboSharePath
+        ? useCases.buildSeboSharePath({ slug: sebo.slug, userId: sebo.userId })
+        : sebo.slug
+          ? `/sebo/${sebo.slug}`
+          : `/perfil/${sebo.userId}`,
     [useCases],
+  );
+
+  const shareSeboToWhatsApp = useCallback(
+    async (sebo: ShareSeboTarget) => {
+      setState((prev) => ({ ...prev, sharing: true, error: null }));
+      try {
+        const path = resolveSeboPath(sebo);
+        const url = `${SHARE_BASE_URL}${path}`;
+        const message = useCases.buildSeboWhatsAppMessage
+          ? useCases.buildSeboWhatsAppMessage({ name: sebo.name, storeAddress: sebo.storeAddress }, url)
+          : `Confira os livros de ${sebo.name} no IpêBook: ${url}`;
+        await deliverWhatsAppMessage(message);
+      } catch (error) {
+        if (active.current) {
+          setState({
+            sharing: false,
+            linkCopied: false,
+            error: error instanceof DomainError ? error.message : GENERIC_ERROR,
+          });
+        }
+      }
+    },
+    [useCases, resolveSeboPath, deliverWhatsAppMessage],
   );
 
   const shareImage = useCallback(
@@ -229,35 +273,39 @@ export function useShareListingViewModel(
     [useCases, shareImageFile],
   );
 
+  const copyUrlToClipboard = useCallback(async (url: string) => {
+    if (Platform.OS === "web") {
+      const webNavigator = typeof navigator !== "undefined" ? (navigator as WebNavigatorWithShare) : undefined;
+      try {
+        if (webNavigator?.clipboard?.writeText) {
+          await webNavigator.clipboard.writeText(url);
+          if (active.current) setState({ sharing: false, linkCopied: true, error: null });
+          return;
+        }
+      } catch {
+        // Navegador bloqueou a cópia automática: oferece o campo selecionável.
+      }
+      if (active.current) {
+        setState({ sharing: false, linkCopied: false, error: null, manualShareLink: url });
+      }
+      return;
+    }
+
+    if (typeof Clipboard?.setString === "function") {
+      Clipboard.setString(url);
+      if (active.current) setState({ sharing: false, linkCopied: true, error: null });
+      return;
+    }
+    await Share.share({ message: url });
+    if (active.current) setState({ sharing: false, linkCopied: false, error: null });
+  }, []);
+
   const copyLink = useCallback(
     async (bookId: string) => {
       setState((prev) => ({ ...prev, sharing: true, error: null, manualShareLink: undefined }));
       try {
         const url = `${SHARE_BASE_URL}${useCases.buildListingSharePath(bookId)}`;
-        if (Platform.OS === "web") {
-          const webNavigator = typeof navigator !== "undefined" ? (navigator as WebNavigatorWithShare) : undefined;
-          try {
-            if (webNavigator?.clipboard?.writeText) {
-              await webNavigator.clipboard.writeText(url);
-              if (active.current) setState({ sharing: false, linkCopied: true, error: null });
-              return;
-            }
-          } catch {
-            // Navegador bloqueou a cópia automática: oferece o campo selecionável.
-          }
-          if (active.current) {
-            setState({ sharing: false, linkCopied: false, error: null, manualShareLink: url });
-          }
-          return;
-        }
-
-        if (typeof Clipboard?.setString === "function") {
-          Clipboard.setString(url);
-          if (active.current) setState({ sharing: false, linkCopied: true, error: null });
-          return;
-        }
-        await Share.share({ message: url });
-        if (active.current) setState({ sharing: false, linkCopied: false, error: null });
+        await copyUrlToClipboard(url);
       } catch (error) {
         if (active.current) {
           setState({
@@ -268,7 +316,26 @@ export function useShareListingViewModel(
         }
       }
     },
-    [useCases],
+    [useCases, copyUrlToClipboard],
+  );
+
+  const copySeboLink = useCallback(
+    async (sebo: Pick<ShareSeboTarget, "userId" | "slug">) => {
+      setState((prev) => ({ ...prev, sharing: true, error: null, manualShareLink: undefined }));
+      try {
+        const url = `${SHARE_BASE_URL}${resolveSeboPath(sebo)}`;
+        await copyUrlToClipboard(url);
+      } catch (error) {
+        if (active.current) {
+          setState({
+            sharing: false,
+            linkCopied: false,
+            error: error instanceof DomainError ? error.message : GENERIC_ERROR,
+          });
+        }
+      }
+    },
+    [resolveSeboPath, copyUrlToClipboard],
   );
 
   const dismissLinkCopied = useCallback(() => {
@@ -281,5 +348,17 @@ export function useShareListingViewModel(
       : prev));
   }, []);
 
-  return [state, { share, shareImage, shareToWhatsApp, copyLink, dismissLinkCopied, dismissError }];
+  return [
+    state,
+    {
+      share,
+      shareImage,
+      shareToWhatsApp,
+      shareSeboToWhatsApp,
+      copySeboLink,
+      copyLink,
+      dismissLinkCopied,
+      dismissError,
+    },
+  ];
 }

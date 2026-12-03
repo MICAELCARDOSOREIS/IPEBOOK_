@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { PIRIPIRI_MEETING_POINTS, type MeetingPoint } from "@/model/entities/meetingPoint";
-import { isMeetingPointOpenOnDay } from "@/model/validators/meetingValidator";
 import { AppIcon } from "@/view/components/AppIcon";
 import { FilledButton } from "@/view/components/FilledButton";
 import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
@@ -23,12 +22,10 @@ export type OptionChipProps = {
   onPress: () => void;
   /** Chip estreito de largura fixa (horários), para caberem seis por linha. */
   compact?: boolean;
-  /** Indica dia em que o local escolhido não funciona (ex.: fim de semana no IFPI/Museu). */
-  closed?: boolean;
 };
 
 /** Opção de escolha única de `06.04`, anunciada como `radio` (Spec 052, RN-09). */
-export function OptionChip({ label, accessibilityLabel, selected, onPress, compact, closed }: OptionChipProps) {
+export function OptionChip({ label, accessibilityLabel, selected, onPress, compact }: OptionChipProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const isIos = Platform.OS === "ios";
@@ -46,7 +43,6 @@ export function OptionChip({ label, accessibilityLabel, selected, onPress, compa
       style={withPress([
         styles.chip,
         compact && styles.chipCompact,
-        closed && !selected && styles.chipClosed,
         selected && styles.chipSelected,
         selected && styles.chipWithCheck,
         isIos && (iosGlass ? styles.iosChipGlass : styles.iosChipOpaque),
@@ -61,9 +57,7 @@ export function OptionChip({ label, accessibilityLabel, selected, onPress, compa
         />
       ) : null}
       {selected ? <AppIcon name="check" size={compact ? 16 : 18} color={colors.m3.onSecondaryContainer} /> : null}
-      <Text style={[styles.chipText, closed && !selected && styles.chipTextClosed, selected && styles.chipTextSelected]}>
-        {closed ? `${label} (fechado)` : label}
-      </Text>
+      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
     </Pressable>
   );
 }
@@ -73,6 +67,8 @@ export type ScheduleMeetingWideLayoutProps = {
   windowWidth: number;
   windowHeight: number;
   pointName: string | null;
+  meetingPoints?: readonly MeetingPoint[];
+  meetingCity?: string;
   dayOptions: readonly Date[];
   dayIndex: number | null;
   isPointOpenOnDay: boolean;
@@ -99,6 +95,8 @@ export function ScheduleMeetingWideLayout({
   windowWidth,
   windowHeight,
   pointName,
+  meetingPoints = PIRIPIRI_MEETING_POINTS,
+  meetingCity = "Piripiri",
   dayOptions,
   dayIndex,
   isPointOpenOnDay,
@@ -154,12 +152,12 @@ export function ScheduleMeetingWideLayout({
                 <View style={styles.whereHeader}>
                   <Text accessibilityRole="header" style={styles.sectionLabel}>Onde</Text>
                   <Text style={styles.whereHint}>
-                    Escolha um dos pontos públicos recomendados em Piripiri.
+                    {`Escolha um dos pontos públicos recomendados em ${meetingCity}.`}
                   </Text>
                 </View>
 
                 <View accessibilityRole="radiogroup" accessibilityLabel="Local do encontro" style={styles.places}>
-                  {PIRIPIRI_MEETING_POINTS.map((point, index) => {
+                  {meetingPoints.map((point, index) => {
                     const selected = pointName === point.name;
                     const isWeekdayOnly = point.recommendedTime.includes("úteis");
                     return (
@@ -208,7 +206,6 @@ export function ScheduleMeetingWideLayout({
                       key={day.toISOString()}
                       label={formatMeetingDay(day)}
                       accessibilityLabel={`Dia ${spokenMeetingDay(day)}`}
-                      closed={Boolean(pointName && !isMeetingPointOpenOnDay(pointName, day))}
                       selected={dayIndex === index}
                       onPress={() => onSelectDay(index)}
                     />
@@ -284,9 +281,13 @@ export function ScheduleMeetingWideLayout({
                 <View style={[styles.wideMapViewport, { height: mapViewportHeight }]}>
                   <View style={styles.wideMapEmptyFallback}>
                     <AppIcon name="place" size={32} color={colors.m3.primary} />
-                    <Text style={styles.wideMapEmptyFallbackTitle}>4 pontos recomendados em Piripiri</Text>
+                    <Text style={styles.wideMapEmptyFallbackTitle}>
+                      {meetingPoints.length === 1
+                        ? `Ponto recomendado em ${meetingCity}`
+                        : `${meetingPoints.length} pontos recomendados em ${meetingCity}`}
+                    </Text>
                     <Text style={styles.wideMapEmptyFallbackText}>
-                      Praça da Bandeira, Praça de Eventos, Museu de Perypery e Campus IFPI.
+                      {meetingPoints.map((point) => point.name.replace(/ \(.*\)$/, "")).join(", ")}.
                     </Text>
                   </View>
                 </View>
@@ -295,7 +296,7 @@ export function ScheduleMeetingWideLayout({
                   <View style={styles.wideMapFooterRow}>
                     <View style={styles.peekBadge}>
                       <Text style={styles.peekBadgeText}>
-                        {selectedPoint ? PIRIPIRI_MEETING_POINTS.indexOf(selectedPoint) + 1 : "✓"}
+                        {selectedPoint ? meetingPoints.indexOf(selectedPoint) + 1 : "✓"}
                       </Text>
                     </View>
                     <View style={styles.wideMapFooterTextCol}>
@@ -305,7 +306,7 @@ export function ScheduleMeetingWideLayout({
                       <Text numberOfLines={2} style={styles.wideMapFooterSubtitle}>
                         {selectedPoint
                           ? `${selectedPoint.address} · ${selectedPoint.recommendedTime}`
-                          : "Locais públicos recomendados para trocar livros em Piripiri."}
+                          : `Locais públicos recomendados para trocar livros em ${meetingCity}.`}
                       </Text>
                     </View>
                   </View>
@@ -384,13 +385,6 @@ function createStyles(colors: ColorPalette) {
       borderColor: colors.m3.secondaryContainer,
       borderRadius: tokens.shapeMorph.chipSelected,
       borderWidth: 0,
-    },
-    chipClosed: {
-      opacity: 0.55,
-      borderColor: colors.m3.outlineVariant,
-    },
-    chipTextClosed: {
-      color: colors.m3.onSurfaceVariant,
     },
     iosChipGlass: {
       borderRadius: tokens.radius.full,

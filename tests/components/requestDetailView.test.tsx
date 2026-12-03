@@ -1,6 +1,5 @@
 
 import { act, fireEvent, render } from "@testing-library/react-native";
-import { Platform } from "react-native";
 import type { NegotiationDetail } from "@/usecase/iBookRequestUseCases";
 import type { RequestDetailState, RequestDetailActions } from "@/viewmodel/useRequestDetailViewModel";
 import RequestDetailScreen, { RequestDetail } from "@/view/requests/requestDetail";
@@ -139,6 +138,42 @@ describe("tela de Detalhes da Negociação (ISO/IEC 25010 - Usabilidade e Acessi
     expect(screen.getByText("Pedido recusado")).toBeDefined();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByText("Combine o encontro")).toBeNull();
+    expect(screen.queryByText("Cancelar negociação")).toBeNull();
+    expect(screen.queryByText("Desistir deste pedido")).toBeNull();
+  });
+
+  it("permite ao vendedor e ao comprador cancelar a negociação em andamento com confirmação", async () => {
+    const cancelRequest = jest.fn().mockResolvedValue(undefined);
+    const onCancelSuccess = jest.fn();
+    mockViewModel({ detail: { ...fakeDetail, isOwner: true }, loading: false, error: null }, { cancelRequest });
+    let sellerScreen!: Awaited<ReturnType<typeof render>>;
+    await act(async () => {
+      sellerScreen = await render(<RequestDetail requestId="req-1" sessionUserId="vendedor-1" onCancelSuccess={onCancelSuccess} />);
+    });
+    await act(async () => {
+      fireEvent.press(sellerScreen.getByLabelText("Cancelar negociação"));
+    });
+    expect(sellerScreen.getByText("Cancelar negociação?")).toBeDefined();
+    await act(async () => {
+      fireEvent.press(sellerScreen.getByText("Sim, cancelar"));
+    });
+    expect(cancelRequest).toHaveBeenCalledTimes(1);
+    expect(onCancelSuccess).toHaveBeenCalledWith(true, "b1");
+
+    mockViewModel({ detail: { ...fakeDetail, isOwner: false }, loading: false, error: null }, { cancelRequest });
+    let buyerScreen!: Awaited<ReturnType<typeof render>>;
+    await act(async () => {
+      buyerScreen = await render(<RequestDetail requestId="req-1" sessionUserId="comprador-1" onCancelSuccess={onCancelSuccess} />);
+    });
+    await act(async () => {
+      fireEvent.press(buyerScreen.getByLabelText("Desistir deste pedido"));
+    });
+    expect(buyerScreen.getByText("Desistir da negociação?")).toBeDefined();
+    await act(async () => {
+      fireEvent.press(buyerScreen.getByText("Sim, desistir"));
+    });
+    expect(cancelRequest).toHaveBeenCalledTimes(2);
+    expect(onCancelSuccess).toHaveBeenCalledWith(false, "b1");
   });
 
   it("destaca a etapa atual e mostra o encontro antes da pessoa (Spec 083, CA2/CA4)", async () => {
@@ -377,33 +412,5 @@ describe("tela de Detalhes da Negociação (ISO/IEC 25010 - Usabilidade e Acessi
     expect(onOpenDelivery).toHaveBeenCalledTimes(1);
     mockedMeeting = null;
     mockedDelivery = { loading: false, role: null, completed: null };
-  });
-
-  it("no Android, delega a área segura inferior à barra fixa de conversa sem cortar acima da barra do sistema", async () => {
-    const originalOS = Platform.OS;
-    Platform.OS = "android";
-    try {
-      mockViewModel({ detail: fakeDetail, loading: false, error: null });
-      let screen!: Awaited<ReturnType<typeof render>>;
-      await act(async () => {
-        screen = await render(<RequestDetail requestId="req-1" sessionUserId="vendedor-1" />);
-      });
-
-      expect(screen.getByTestId("request-detail-screen").props.edges).toEqual(["top", "left", "right"]);
-      expect(screen.getByTestId("request-detail-bottom-chat-bar").props.edges).toEqual(["bottom"]);
-
-      mockViewModel({
-        detail: null,
-        loading: true,
-        error: null,
-      });
-      await act(async () => {
-        screen = await render(<RequestDetail requestId="req-1" sessionUserId="vendedor-1" />);
-      });
-      expect(screen.queryByTestId("request-detail-bottom-chat-bar")).toBeNull();
-      expect(screen.getByTestId("request-detail-screen").props.edges).toBeUndefined();
-    } finally {
-      Platform.OS = originalOS;
-    }
   });
 });

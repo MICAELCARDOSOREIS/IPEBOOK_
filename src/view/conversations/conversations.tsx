@@ -214,7 +214,7 @@ export function Conversations({
               ? "Combine pelo chat. Não compartilhe senhas ou códigos."
               : "Combine sempre pelo chat do IpêBook. Não compartilhe senhas ou códigos."}
           </Text>
-          {wideWeb ? null : <Text style={styles.footerSub}>Toque na lixeira ou mantenha pressionado para apagar uma conversa.</Text>}
+          {wideWeb ? null : <Text style={styles.footerSub}>Para apagar uma conversa, mantenha o dedo sobre ela.</Text>}
         </View>
       </View>
     </View>
@@ -472,106 +472,76 @@ export function Conversations({
                         !wideWeb && !isCompleted && item.kind === "pendingSent" && styles.rowCardPendingSent,
                       ]}
                     >
-                      <View style={styles.rowMainWrap}>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`Conversa com ${item.otherName} sobre ${item.listing.title}. ${item.preview}`}
-                          accessibilityState={wideWeb ? { selected: isSelected } : undefined}
-                          accessibilityHint={!wideWeb && item.kind === "accepted" ? "Mantenha pressionado para apagar a conversa" : undefined}
-                          onPress={() => open(item)}
-                          onLongPress={!wideWeb && item.kind === "accepted" ? () => setToDelete(item) : undefined}
-                          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-                            styles.row,
-                            styles.rowFlex,
-                            !wideWeb && item.kind === "accepted" && styles.rowWithDeleteAction,
-                            wideWeb && styles.rowWideItem,
-                            wideWeb && hovered && !isSelected ? styles.rowHovered : null,
-                            pressed ? styles.rowPressed : null,
-                            isSelected ? styles.rowSelected : null,
-                          ]}
-                        >
-                          <BookCover
-                            id={item.listing.id}
-                            title={item.listing.title}
-                            photoUrl={item.listing.photoUrl}
-                            variant="list"
-                            width={wideWeb ? 44 : undefined}
-                          />
-                          <View style={styles.rowText}>
-                            <View style={styles.rowHeader}>
-                              <Text style={[styles.about, isSelected && styles.nameSelected]} numberOfLines={2}>
-                                {item.listing.title}
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Conversa com ${item.otherName} sobre ${item.listing.title}. ${item.preview}`}
+                        accessibilityState={wideWeb ? { selected: isSelected } : undefined}
+                        accessibilityHint={!wideWeb && item.kind === "accepted" ? "Mantenha pressionado para apagar a conversa" : undefined}
+                        onPress={() => open(item)}
+                        onLongPress={!wideWeb && item.kind === "accepted" ? () => setToDelete(item) : undefined}
+                        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                          styles.row,
+                          wideWeb && styles.rowWideItem,
+                          wideWeb && hovered && !isSelected ? styles.rowHovered : null,
+                          pressed ? styles.rowPressed : null,
+                          isSelected ? styles.rowSelected : null,
+                        ]}
+                      >
+                        <BookCover
+                          id={item.listing.id}
+                          title={item.listing.title}
+                          photoUrl={item.listing.photoUrl}
+                          variant="list"
+                          width={wideWeb ? 44 : undefined}
+                        />
+                        <View style={styles.rowText}>
+                          <View style={styles.rowHeader}>
+                            <Text style={[styles.about, isSelected && styles.nameSelected]} numberOfLines={2}>
+                              {item.listing.title}
+                            </Text>
+                            {isCompleted ? (
+                              <View style={styles.completedPill}>
+                                <Text style={styles.completedPillText}>Concluído</Text>
+                              </View>
+                            ) : item.lastMessageAt ? (
+                              <Text style={styles.time}>{formatConversationTime(item.lastMessageAt, now)}</Text>
+                            ) : item.kind === "pendingSent" ? (
+                              <View style={styles.pendingSentPill}>
+                                <Text style={styles.pendingSentPillText}>Enviado</Text>
+                              </View>
+                            ) : null}
+                          </View>
+                          <View style={styles.aboutRow}>
+                            <View style={styles.rowAuthorGroup}>
+                              <Avatar name={item.otherName} photoUrl={item.otherPhotoUrl ?? undefined} size={20} />
+                              <Text style={[styles.name, isSelected && styles.nameSelected]} numberOfLines={1}>
+                                {item.otherName}
                               </Text>
-                              <View style={styles.rowHeaderTrailing}>
-                                {isCompleted ? (
-                                  <View style={styles.completedPill}>
-                                    <Text style={styles.completedPillText}>Concluído</Text>
-                                  </View>
-                                ) : item.lastMessageAt ? (
-                                  <Text style={styles.time}>{formatConversationTime(item.lastMessageAt, now)}</Text>
-                                ) : item.kind === "pendingSent" ? (
-                                  <View style={styles.pendingSentPill}>
-                                    <Text style={styles.pendingSentPillText}>Enviado</Text>
-                                  </View>
-                                ) : null}
-                                {!wideWeb ? (
-                                  <AppIcon name="chevronRight" size={16} color={colors.m3.onSurfaceVariant} />
-                                ) : null}
-                              </View>
                             </View>
-                            <View style={styles.aboutRow}>
-                              <View style={styles.rowAuthorGroup}>
-                                <Avatar name={item.otherName} photoUrl={item.otherPhotoUrl ?? undefined} size={20} />
-                                <Text style={[styles.name, isSelected && styles.nameSelected]} numberOfLines={1}>
-                                  {item.otherName}
-                                </Text>
+                            <Tag variant={item.listing.modality} />
+                          </View>
+                          {item.kind === "pendingReceived" && !isCompleted ? (
+                            <View style={styles.previewBadgeRow}>
+                              <View style={styles.badge}>
+                                <Text style={styles.badgeText}>Nova proposta</Text>
                               </View>
-                              <View style={styles.modalityPriceGroup}>
-                                {item.listing.modality === "sale" && item.listing.price != null ? (
-                                  <Text style={styles.offerPriceText}>{formatPrice(item.listing.price)}</Text>
-                                ) : null}
-                                <Tag variant={item.listing.modality} />
-                              </View>
-                            </View>
-                            {item.kind === "pendingReceived" && !isCompleted ? (
-                              <View style={styles.previewBadgeRow}>
-                                <View style={styles.badge}>
-                                  <Text style={styles.badgeText}>Nova proposta</Text>
-                                </View>
-                                <Text style={[styles.preview, styles.previewStatus, styles.previewFlex]} numberOfLines={1}>
-                                  {item.preview}
-                                </Text>
-                              </View>
-                            ) : (
-                              <Text
-                                style={[styles.preview, item.kind !== "accepted" ? styles.previewStatus : null]}
-                                numberOfLines={wideWeb ? 1 : 2}
-                              >
+                              <Text style={[styles.preview, styles.previewStatus, styles.previewFlex]} numberOfLines={1}>
                                 {item.preview}
                               </Text>
-                            )}
-                          </View>
-                        </Pressable>
-                        {!wideWeb && item.kind === "accepted" ? (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={`Apagar conversa com ${item.otherName}`}
-                            hitSlop={8}
-                            onPress={() => {
-                              if (isIos) triggerHaptic("light");
-                              setToDelete(item);
-                            }}
-                            style={withPress(styles.deleteConversationButton)}
-                          >
-                            <AppIcon name="delete" size={18} color={colors.m3.onSurfaceVariant} />
-                          </Pressable>
-                        ) : null}
-                      </View>
+                            </View>
+                          ) : (
+                            <Text
+                              style={[styles.preview, item.kind !== "accepted" ? styles.previewStatus : null]}
+                              numberOfLines={wideWeb ? 1 : 2}
+                            >
+                              {item.preview}
+                            </Text>
+                          )}
+                        </View>
+                      </Pressable>
                       {item.kind === "pendingSent" ? (
                         <View style={styles.cancelRequestBar}>
-                          <Text style={styles.cancelRequestHint} numberOfLines={1}>
-                            Toque no livro para abrir o anúncio
-                          </Text>
+                          <Text style={styles.cancelRequestHint}>Solicitação aguardando o anunciante</Text>
                           <Pressable
                             accessibilityRole="button"
                             accessibilityLabel={`Cancelar pedido de ${item.listing.title}`}

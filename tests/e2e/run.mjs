@@ -20,7 +20,6 @@ function garantirBuildWebMemoria(forcarBuild) {
     ...process.env,
     EXPO_PUBLIC_BACKEND: "memory",
     EXPO_PUBLIC_AUTH_REDIRECT_URL: "http://127.0.0.1/auth/callback",
-    EXPO_PUBLIC_WEB_FULL: "1",
   };
   const res = spawnSync(
     process.platform === "win32" ? "npx.cmd" : "npx",
@@ -147,7 +146,7 @@ async function publicarLivroDoacao(page, { titulo, autor }) {
   await page.clickByText("Continuar", { exact: true });
 
   await page.waitForText("Mostre seu livro.");
-  await page.clickByText("Continuar sem fotos", { exact: true });
+  await page.clickByText("Usar estas fotos", { exact: true });
 
   await page.waitForText("Conservação");
   await page.clickBySelector('[aria-label^="Conservação "]');
@@ -169,6 +168,8 @@ const CENARIOS = [
       await page.clickByText("Explorar livros", { exact: true });
       await page.waitForText("O Pequeno Príncipe");
       await assertSemOverflowHorizontal(page, "Pesquisa Desktop 1440x900");
+      await page.clickBySelector('[aria-label="Voltar para boas-vindas"]');
+      await page.waitForText("Começar agora");
 
       await page.setViewport(390, 844, true);
       await page.goto(baseUrl);
@@ -195,9 +196,14 @@ const CENARIOS = [
       );
       await assertSemOverflowHorizontal(page, "Pesquisa Mobile 320x844");
       await assertContrasteBusca(page, 'input[aria-label="Buscar livros"]');
+      await page.clickBySelector('[aria-label="Voltar para boas-vindas"]');
+      await page.waitForText("Começar");
 
       await page.setViewport(1440, 900, false);
-      await page.goto(`${baseUrl}/pesquisa`);
+      await page.eval('localStorage.setItem("ipebook.boasVindasVistas", "1")');
+      await page.goto(baseUrl);
+      await page.waitForText("Começar agora");
+      await page.clickByText("Explorar livros", { exact: true });
       await page.waitFor('Boolean(document.querySelector("input"))', {
         message: "campo de busca em /pesquisa",
       });
@@ -314,12 +320,7 @@ const CENARIOS = [
         autor: "Machado de Assis",
       });
 
-      await page.clickBySelector('[aria-label="Voltar ao início"]');
-      await page.waitFor(
-        `Boolean(document.querySelector('[aria-label^="Ver detalhe de Memórias Póstumas de Brás Cubas"]'))`,
-        { message: "anúncio recém-publicado aparece no Início na mesma sessão" },
-      );
-      await page.clickBySelector('[aria-label="Estante"]');
+      await page.clickByText("Ver estante", { exact: true });
       await page.waitForText("Memórias Póstumas de Brás Cubas");
 
       await page.clickBySelector('[aria-label="Gerenciar anúncio de Memórias Póstumas de Brás Cubas"]');
@@ -355,8 +356,10 @@ const CENARIOS = [
       await page.waitFor(`(() => {
         const share = document.querySelector('[aria-label="Divulgar no WhatsApp"]');
         const pause = document.querySelector('[aria-label="Pausar anúncio"]');
-        return Boolean(innerWidth === 1440 && share && pause);
-      })()`, { message: "controles de gerenciamento visíveis após voltar ao desktop" });
+        const panel = document.querySelector('[data-testid="manage-listing-desktop-panel"]');
+        return Boolean(innerWidth === 1440 && share && pause && panel
+          && panel.getBoundingClientRect().left >= share.getBoundingClientRect().right);
+      })()`, { message: "controles de gerenciamento em duas colunas após voltar ao desktop" });
 
       await page.clickBySelector('[aria-label="Pausar anúncio"]');
       await page.waitForText("Retomar anúncio");
@@ -367,6 +370,21 @@ const CENARIOS = [
 
       await page.clickBySelector('[aria-label="Editar anúncio"]');
       await page.waitForText("Título do livro");
+      await assertSemOverflowHorizontal(page, "Editar anúncio Web larga");
+      await page.waitFor(`(() => {
+        const left = document.querySelector('[data-testid="edit-listing-wide-left"]')?.getBoundingClientRect();
+        const right = document.querySelector('[data-testid="edit-listing-wide-right"]')?.getBoundingClientRect();
+        const photos = document.querySelector('[data-testid="edit-listing-photo-grid"]')?.getBoundingClientRect();
+        const actions = document.querySelector('[data-testid="edit-listing-wide-actions"]');
+        const save = actions?.querySelector('[aria-label="Salvar alterações"]')?.getBoundingClientRect();
+        return Boolean(
+          left && right && photos && save
+          && right.left >= left.right - 2
+          && Math.abs(right.top - left.top) <= 2
+          && photos.height <= 210
+          && save.width <= 320
+        );
+      })()`, { message: "edição em duas colunas equilibradas, tira compacta de fotos e botão proporcional no desktop" });
       await page.fillInput('input[aria-label="Título do livro"]', "Memórias Póstumas (Edição E2E)");
       await page.clickByText("Salvar alterações", { exact: true });
       await page.waitForText("Memórias Póstumas (Edição E2E)", { timeoutMs: 10000 });
@@ -664,7 +682,12 @@ const CENARIOS = [
       await page.clickByText("Confirmar entrega", { exact: true });
       await page.waitForText("Entrega concluída!", { timeoutMs: 15000 });
 
-      await page.clickByText("Avaliar negociação", { exact: true });
+      const modalJaAbriu = await page.eval(
+        'Boolean(document.querySelector(\'[aria-label="5 estrelas"]\'))',
+      );
+      if (!modalJaAbriu) {
+        await page.clickByText("Avaliar negociação", { exact: true });
+      }
       await page.clickBySelector('[aria-label="5 estrelas"]');
       await page.clickBySelector('[aria-label="Confirmar e enviar avaliação"]');
       await page.waitForText("Avaliação já enviada", { timeoutMs: 15000 });
@@ -752,26 +775,59 @@ const CENARIOS = [
     },
   },
   {
-    nome: "9. Página de convite Beta e link direto da Play Store",
+    nome: "9. Diretório de sebos (/sebos) e vitrine pública (/sebo/[slug]) sem exigir login (Spec 146)",
     async executar(page, baseUrl) {
-      // Carrega a página já no tamanho mobile: trocar o viewport depois de montado
-      // remonta o formulário e o campo controlado pode descartar o texto inserido.
-      await page.setViewport(320, 844, true);
-      await page.goto(`${baseUrl}/beta`);
-      await page.waitForText("Teste o IpêBook antes de todo mundo.");
-      await page.fillInput('input[aria-label="Gmail"]', "sem-arroba");
-      await page.clickByText("Solicitar acesso com este Gmail", { exact: true });
-      await page.waitForText("Informe um e-mail válido.");
-      await assertSemOverflowHorizontal(page, "Convite Beta Mobile 320px");
-
       await page.setViewport(1440, 900, false);
-      await page.goto(`${baseUrl}/beta`);
-      await page.waitForText("Teste o IpêBook antes de todo mundo.");
-      await page.waitForText("Por que pedimos seu Gmail e quando libera?");
-      await page.waitForText("Ver o IpêBook na Play Store");
-      await page.clickByText("Precisa de ajuda para instalar?");
-      await page.waitForText("Como liberar e baixar o IpêBook (passo a passo)");
-      await assertSemOverflowHorizontal(page, "Convite Beta Desktop");
+      await page.goto(`${baseUrl}/pesquisa`);
+      await page.waitForText("Sebos parceiros", { timeoutMs: 15000 });
+      await page.clickBySelector('[aria-label="Sebos parceiros"]');
+      await page.waitForText("Sebo Exemplo Piripiri", { timeoutMs: 15000 });
+      await assertSemOverflowHorizontal(page, "Diretório Sebos Desktop 1440x900");
+      await page.clickBySelector('[aria-label="Ver vitrine de Sebo Exemplo Piripiri"]');
+      await page.waitForText("Sebo Parceiro", { timeoutMs: 15000 });
+      await page.waitForText("Memórias Póstumas de Brás Cubas");
+      await page.waitForText("Iracema");
+      await page.waitFor(`(() => {
+        const text = document.body.innerText;
+        return (
+          !text.includes("Sem avaliações ainda")
+          && !text.includes("Negociações concluídas")
+          && !text.includes("Na comunidade desde")
+          && !document.querySelector('[aria-label="Denunciar ou bloquear"]')
+        );
+      })()`, { message: "vitrine do sebo oculta métricas pessoais e segurança no /sebo/[slug]" });
+      await assertSemOverflowHorizontal(page, "Sebo Parceiro Desktop 1440x900");
+
+      await page.clickBySelector('[aria-label="Ver perfil de Sebo Exemplo Piripiri"]');
+      await page.waitForText("Na comunidade desde", { timeoutMs: 10000 });
+      await page.waitForText("Negociações concluídas");
+      await page.waitFor(
+        'Boolean(document.querySelector(\'[aria-label="Denunciar ou bloquear"]\')) && !document.body.innerText.includes("Acervo de Sebo Exemplo Piripiri")',
+        { message: "perfil do usuário exibe segurança e avaliações sem repetir o acervo em /perfil/[userId]" },
+      );
+      await page.clickBySelector('[aria-label="Abrir vitrine do sebo Sebo Exemplo Piripiri"]');
+      await page.waitForText("Memórias Póstumas de Brás Cubas", { timeoutMs: 10000 });
+
+      await page.fillInput('input[aria-label="Buscar livros"]', "Iracema");
+      await page.waitForText("Iracema");
+      await page.waitFor(
+        "!document.body.innerText.includes('Memórias Póstumas de Brás Cubas')",
+        { message: "busca interna do sebo filtrou os demais livros" },
+      );
+
+      await page.setViewport(390, 844, true);
+      await page.waitFor(
+        `document.querySelector('[aria-label="Conversar com Sebo Exemplo Piripiri"]')?.textContent?.trim() === "Conversar"`,
+        { timeoutMs: 10000, message: "botão Conversar adaptado para viewport mobile" },
+      );
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await assertSemOverflowHorizontal(page, "Sebo Parceiro Mobile 390x844");
+
+      await page.clickBySelector('[aria-label="Conversar com Sebo Exemplo Piripiri"]');
+      await page.waitForText("Sua próxima leitura", {
+        timeoutMs: 10000,
+        message: "visitante deslogado encaminhado para /entrar ao tentar conversar",
+      });
     },
   },
 ];

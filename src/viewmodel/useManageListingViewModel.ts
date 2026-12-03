@@ -3,6 +3,7 @@ import type { Book } from "@/model/entities/book";
 import { DomainError } from "@/model/errors";
 import type { IBookUseCases } from "@/usecase/iBookUseCases";
 import type { IBookRequestUseCases } from "@/usecase/iBookRequestUseCases";
+import { notifyBooksCatalogMutated } from "@/viewmodel/sessionCacheRegistry";
 import { getCachedCatalogBookById } from "@/viewmodel/useHomeViewModel";
 import { getCachedMyListingById } from "@/viewmodel/useMyListingsViewModel";
 
@@ -119,6 +120,7 @@ export function useManageListingViewModel(
     setState((prev) => ({ ...prev, busy: true, error: null }));
     try {
       await useCases.cancelListing(bookId, sessionUserId);
+      notifyBooksCatalogMutated();
       if (active.current) setState((prev) => ({ ...prev, busy: false, removed: true }));
       return true;
     } catch (error) {

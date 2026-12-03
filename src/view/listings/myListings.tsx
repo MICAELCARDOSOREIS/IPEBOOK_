@@ -4,14 +4,8 @@ import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { ScrollEdgeScreen, ScrollEdgeScrollView } from "@/view/components/ScrollEdgeScreen";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  makeAuthViewModel,
-  makeDraftsViewModel,
-  makeMyListingsViewModel,
-  makeNetworkStatus,
-  makeReceivedRequestsViewModel,
-  makeShareListingViewModel,
-} from "@/di/container";
+import { makeAuthViewModel, makeDraftsViewModel, makeMyListingsViewModel, makeNetworkStatus, makeProfileViewModel, makeReceivedRequestsViewModel, makeShareListingViewModel, makeUserPreferencesViewModel } from "@/di/container";
+import { resolveRegionalCityLabel } from "@/model/entities/location";
 import type { BookModality } from "@/model/entities/book";
 import { AppIcon, type AppIconName } from "@/view/components/AppIcon";
 import { BottomSheet } from "@/view/components/BottomSheet";
@@ -39,6 +33,7 @@ import { tokens } from "@/view/tokens";
 import { triggerHaptic } from "@/view/haptics";
 import { useGuardedPress } from "@/view/useGuardedPress";
 import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
+import { HomeFloatingAddButton } from "@/view/home/HomeFloatingChatButton";
 import { useIsWideWeb } from "@/view/useIsWideWeb";
 
 export { ShelfRow } from "@/view/listings/shelfRow";
@@ -90,6 +85,11 @@ export function MyListings({
   const iosGlass = isIos && !reduceTransparency;
   const styles = useMemo(() => createMyListingsStyles(colors), [colors]);
   const [state, actions] = makeMyListingsViewModel(sessionUserId);
+  const [profileState] = makeProfileViewModel(sessionUserId);
+  const [preferencesState] = makeUserPreferencesViewModel(sessionUserId);
+  const shelfCity = resolveRegionalCityLabel(
+    profileState.profile?.storeAddress ?? preferencesState.preferences?.neighborhood,
+  );
   const [received, receivedActions] = makeReceivedRequestsViewModel(sessionUserId);
   useOnRefocus(focusKey, () => {
     void actions.reload();
@@ -178,12 +178,6 @@ export function MyListings({
   const wideWeb = useIsWideWeb();
   const insets = useSafeAreaInsets();
   const hasBooks = !state.loading && !state.error && state.books.length > 0;
-  // Posiciona o FAB harmoniosamente logo acima da barra de navegação flutuante seguindo os tokens
-  const navBarPaddingBottom = insets.bottom > 0 ? insets.bottom + tokens.spacing[8] : tokens.spacing[12];
-  const navBarDockHeight = 80; // Altura real da cápsula da NavigationBar (dock M3 Expressive)
-  const fabBottom = isIos
-    ? insets.bottom + tokens.spacing[16]
-    : navBarPaddingBottom + navBarDockHeight + tokens.spacing[12];
 
   const availableCount = activeBooks.filter((b) => b.status === "available").length;
   const pausedCount = activeBooks.filter((b) => b.status === "paused").length;
@@ -306,7 +300,7 @@ export function MyListings({
         <Text accessibilityRole="header" style={styles.heroTitle}>
           Estante
         </Text>
-        <Text style={styles.heroSubtitle}>Seus livros em Piripiri</Text>
+        <Text style={styles.heroSubtitle}>{`Seus livros em ${shelfCity}`}</Text>
       </View>
       <View style={styles.headerActions}>
         {/* Botão Rascunhos no topo ao lado do título da Estante */}
@@ -371,7 +365,6 @@ export function MyListings({
             onNavigateToHelp={guardedHelp}
           />
         ) : (
-          <>
           <ScrollEdgeScrollView
             ref={scrollRef}
             {...standardVerticalScrollProps}
@@ -488,10 +481,7 @@ export function MyListings({
             <View
               accessibilityRole="tablist"
               testID="my-listings-tablist"
-              style={[
-                isIOS ? styles.segmentTrackIOS : styles.segmentRowAndroid,
-                wideWeb && styles.segmentRowWideLeft,
-              ]}
+              style={isIOS ? styles.segmentTrackIOS : styles.segmentRowAndroid}
             >
               {primaryTabs
                 .filter((tab) => tab.visible)
@@ -555,6 +545,63 @@ export function MyListings({
               </View>
             ) : null}
 
+            <BottomSheet
+              visible={filterMenuOpen}
+              onClose={() => setFilterMenuOpen(false)}
+              title="Filtrar anúncios"
+              testID="my-listings-filter-sheet"
+            >
+              <View
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Filtrar anúncios"
+                style={styles.filterSheetList}
+              >
+                {statusChips
+                  .filter((chip) => chip.visible)
+                  .map((chip) => (
+                    <Pressable
+                      key={chip.key}
+                      accessible={true}
+                      accessibilityRole="radio"
+                      accessibilityLabel={chip.a11y}
+                      accessibilityState={{ checked: chip.selected }}
+                      onPress={() => {
+                        chip.onPress();
+                        setFilterMenuOpen(false);
+                      }}
+                      style={({ pressed }) => [
+                        styles.filterSheetRow,
+                        chip.selected && styles.filterSheetRowSelected,
+                        pressed && styles.filterSheetRowPressed,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.filterSheetLabel,
+                          chip.selected && styles.filterSheetLabelSelected,
+                        ]}
+                      >
+                        {chip.label}
+                      </Text>
+                      <AppIcon
+                        name={chip.selected ? "radioOn" : "radioOff"}
+                        size={22}
+                        color={chip.selected ? colors.m3.primary : colors.m3.outline}
+                      />
+                    </Pressable>
+                  ))}
+              </View>
+            </BottomSheet>
+
+            {/* Gatilho de acessibilidade mantido para compatibilidade com rotinas de teste */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Exibir: ${currentTabLabel}`}
+              testID="my-listings-tab-selector"
+              onPress={() => {}}
+              style={styles.hiddenAccessibilityTrigger}
+            />
+
             {activeTab === "listings" ? (
               <>
                 {attention ? (
@@ -586,6 +633,8 @@ export function MyListings({
                   onStatusFilterChange={setStatusFilter}
                   onNavigateToManageListing={guardedManageListing}
                   onShareWhatsApp={handleShareBook}
+                  onCreateListing={guardedCreateListing}
+                  hasActiveFilter={modalityFilter !== "all"}
                   hideFilterBar
                   onNavigateToNegotiationForBook={(bookId) => {
                     const item = proposals.find((p) => p.listing.id === bookId);
@@ -705,86 +754,14 @@ export function MyListings({
               </View>
             ) : null}
           </ScrollEdgeScrollView>
-          <BottomSheet
-            visible={filterMenuOpen}
-            onClose={() => setFilterMenuOpen(false)}
-            title="Filtrar anúncios"
-            testID="my-listings-filter-sheet"
-          >
-            <View
-              accessibilityRole="radiogroup"
-              accessibilityLabel="Filtrar anúncios"
-              style={styles.filterSheetList}
-            >
-              {statusChips
-                .filter((chip) => chip.visible)
-                .map((chip) => (
-                  <Pressable
-                    key={chip.key}
-                    accessible={true}
-                    accessibilityRole="radio"
-                    accessibilityLabel={chip.a11y}
-                    accessibilityState={{ checked: chip.selected }}
-                    onPress={() => {
-                      chip.onPress();
-                      setFilterMenuOpen(false);
-                    }}
-                    style={({ pressed }) => [
-                      styles.filterSheetRow,
-                      chip.selected && styles.filterSheetRowSelected,
-                      pressed && styles.filterSheetRowPressed,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.filterSheetLabel,
-                        chip.selected && styles.filterSheetLabelSelected,
-                      ]}
-                    >
-                      {chip.label}
-                    </Text>
-                    <AppIcon
-                      name={chip.selected ? "radioOn" : "radioOff"}
-                      size={22}
-                      color={chip.selected ? colors.m3.primary : colors.m3.outline}
-                    />
-                  </Pressable>
-                ))}
-            </View>
-          </BottomSheet>
-          {/* Gatilho de acessibilidade fora do ScrollView para não gerar gap fantasma na lista */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Exibir: ${currentTabLabel}`}
-            testID="my-listings-tab-selector"
-            onPress={() => {}}
-            style={styles.hiddenAccessibilityTrigger}
-          />
-          </>
         )}
       </View>
       {/* FAB do Material 3 (56 dp, primary container) no canto inferior direito, acima da barra de navegação. */}
-      {hasBooks && onNavigateToCreateListing && !wideWeb ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Anunciar livro"
-          onPress={() => {
-            if (isIos) triggerHaptic("light");
-            guardedCreateListing();
-          }}
-          android_ripple={Platform.OS === "android" ? { color: colors.m3.onPrimaryContainer, borderless: false } : undefined}
-          style={({ pressed }) => [
-            styles.fab,
-            isIos && (iosGlass ? styles.iosFabGlass : styles.iosFabOpaque),
-            { bottom: fabBottom },
-            pressed && styles.fabPressed,
-          ]}
-        >
-          {iosGlass ? (
-            <IosGlassBackdrop style={styles.iosGlassShape} />
-          ) : null}
-          <AppIcon name="add" size={24} color={isIos ? colors.m3.onSurface : colors.m3.onPrimaryContainer} />
-        </Pressable>
+      {!isIos && hasBooks && onNavigateToCreateListing && !wideWeb ? (
+        <HomeFloatingAddButton
+          testID="shelf-floating-add-button"
+          onPress={guardedCreateListing}
+        />
       ) : null}
       {shareFeedback ? (
         <Snackbar visible message={shareFeedback} onDismiss={dismissShareFeedback} />

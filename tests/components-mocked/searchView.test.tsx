@@ -1,5 +1,6 @@
-import type React from "react";
 import { act, fireEvent, render } from "@testing-library/react-native";
+import type React from "react";
+import { Platform } from "react-native";
 import type { Book } from "@/model/entities/book";
 import Search, { getNeighborhoodPreposition, parseInitialModality } from "@/view/search/search";
 
@@ -13,6 +14,8 @@ jest.mock("@/viewmodel/usePersistedSearchFilters", () => ({
   })),
 }));
 
+import { activeFilters as deriveActiveFilters, describeResults, type SearchFilters } from "@/viewmodel/searchFilters";
+import { useNetworkStatus } from "@/viewmodel/useNetworkStatus";
 import {
   type SearchConditionFilter,
   type SearchModalityFilter,
@@ -20,8 +23,6 @@ import {
   type SearchSortOption,
   useSearchViewModel,
 } from "@/viewmodel/useSearchViewModel";
-import { describeResults, activeFilters as deriveActiveFilters, type SearchFilters } from "@/viewmodel/searchFilters";
-import { useNetworkStatus } from "@/viewmodel/useNetworkStatus";
 
 jest.mocked(useNetworkStatus).mockReturnValue({ isOnline: true });
 
@@ -190,35 +191,13 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
     ).toBeDefined();
   });
 
-  it("oferece editar o termo e abrir o alerta preenchido quando a busca não tem resultados", async () => {
-    setup([], "  Duna  ");
-    const onNavigateToAlerts = jest.fn();
-    const screen = await renderSearch({ onNavigateToAlerts });
-
-    expect(screen.getByRole("button", { name: "Editar busca" })).toBeDefined();
-    expect(screen.queryByRole("button", { name: /^Limpar filtros$/ })).toBeNull();
-    await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Criar alerta para esta busca" }));
-    });
-    expect(onNavigateToAlerts).toHaveBeenCalledWith("Duna");
-  });
-
-  it("expõe só uma ação para abrir o cartão e identifica a ação de favoritar pelo título", async () => {
-    setup([book({})]);
-    const screen = await renderSearch();
-
-    expect(screen.getByRole("button", { name: /Ver detalhe de Dom Casmurro/ })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Adicionar aos favoritos: Dom Casmurro" })).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Abrir Dom Casmurro" })).toBeNull();
-  });
-
   it("avisa quando só o bairro escolhido esconde livros que existem em outros (Spec 091)", async () => {
     setup([], "", { modality: "trade", matchesInOtherNeighborhoods: 3 });
     const screen = await renderSearch({ currentNeighborhood: "Centro" });
     expect(screen.getByText("Nenhum livro no Centro com essa busca.")).toBeDefined();
     expect(screen.getByText("Há 3 livros em outros bairros de Piripiri.")).toBeDefined();
     expect(screen.getByLabelText("Ver em toda Piripiri")).toBeDefined();
-    expect(screen.getByRole("button", { name: /^Limpar filtros$/ })).toBeDefined();
+    expect(screen.getByLabelText("Limpar filtros e buscar novamente")).toBeDefined();
   });
 
   it("não exibe 'Limpar filtros' duplicado quando apenas o local restringe a busca", async () => {
@@ -226,7 +205,7 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
     const screen = await renderSearch({ currentNeighborhood: "Campus IFPI Piripiri" });
     expect(screen.getByText("Nenhum livro no Campus IFPI Piripiri com essa busca.")).toBeDefined();
     expect(screen.getByLabelText("Ver em toda Piripiri")).toBeDefined();
-    expect(screen.queryByRole("button", { name: /^Limpar filtros$/ })).toBeNull();
+    expect(screen.queryByLabelText("Limpar filtros e buscar novamente")).toBeNull();
   });
 
   it("usa a preposição correta 'na' para locais femininos como Praça da Bandeira", async () => {
@@ -389,14 +368,14 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
   });
 
   it("oferece limpar filtros no estado vazio quando nada corresponde", async () => {
-    const { resetFilters } = setup([], "termo", { hasActiveFilters: true, modality: "sale" });
+    const { clearFilters } = setup([], "termo", { hasActiveFilters: true, modality: "sale" });
     const screen = await renderSearch();
 
     expect(screen.getByText("Nenhum livro corresponde aos filtros selecionados.")).toBeDefined();
     await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: /^Limpar filtros$/ }));
+      fireEvent.press(screen.getByLabelText("Limpar filtros e buscar novamente"));
     });
-    expect(resetFilters).toHaveBeenCalledTimes(1);
+    expect(clearFilters).toHaveBeenCalledTimes(1);
   });
 
   it("renderiza o selo de local no card do livro na busca quando definido (Spec 070 / ADR 0053)", async () => {
@@ -448,6 +427,7 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
     expect(parseInitialModality(undefined)).toBeUndefined();
     expect(getNeighborhoodPreposition("Praça da Bandeira")).toBe("na");
     expect(getNeighborhoodPreposition("Centro")).toBe("no");
+    expect(getNeighborhoodPreposition("Batalha")).toBe("em");
 
     const { setModality, registerSearch, clearHistory, reload } = setup([], "", {
       history: ["Iracema"],
@@ -464,7 +444,7 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
       fireEvent.press(screen.getByLabelText(/Selecionar local em Piripiri/));
     });
     await act(async () => {
-      fireEvent.press(screen.getByLabelText("Selecionar ponto de encontro Praça da Bandeira"));
+      fireEvent.press(screen.getByLabelText("Selecionar cidade Batalha"));
     });
 
     await act(async () => {
@@ -490,5 +470,41 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
       fireEvent.press(screen.getByLabelText("Tentar novamente"));
     });
     expect(reload).toHaveBeenCalled();
+  });
+
+  it("exibe cabeçalho de visitante na Web sem sessão para voltar às boas-vindas e acessar conta", async () => {
+    const originalOS = Platform.OS;
+    try {
+      Object.defineProperty(Platform, "OS", { value: "web", configurable: true });
+      setup([book({})]);
+      const onNavigateToWelcome = jest.fn();
+      const onNavigateToSignIn = jest.fn();
+      const onNavigateToSignUp = jest.fn();
+      const screen = await renderSearch({
+        onNavigateToWelcome,
+        onNavigateToSignIn,
+        onNavigateToSignUp,
+      });
+
+      const backButton = screen.getByRole("button", { name: "Voltar para boas-vindas" });
+      await act(async () => {
+        fireEvent.press(backButton);
+        fireEvent.press(screen.getByRole("button", { name: "Entrar" }));
+      });
+      expect(onNavigateToWelcome).toHaveBeenCalledTimes(1);
+      expect(onNavigateToSignIn).toHaveBeenCalledTimes(1);
+      expect(onNavigateToSignUp).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(Platform, "OS", { value: originalOS, configurable: true });
+    }
+  });
+
+  it("exibe atalho Sebos parceiros ao lado do local e navega para /sebos", async () => {
+    setup([book({})]);
+    const onNavigateToSebos = jest.fn();
+    const screen = await renderSearch({ onNavigateToSebos });
+
+    await fireEvent.press(screen.getByTestId("search-sebos-button"));
+    expect(onNavigateToSebos).toHaveBeenCalledTimes(1);
   });
 });

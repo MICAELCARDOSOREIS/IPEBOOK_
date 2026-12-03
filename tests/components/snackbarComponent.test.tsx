@@ -1,4 +1,5 @@
 
+import { StyleSheet } from "react-native";
 import { act, fireEvent, render } from "@testing-library/react-native";
 import { Snackbar } from "@/view/components/Snackbar";
 
@@ -57,5 +58,13 @@ describe("Snackbar (Design System - ISO/IEC 25010 Usabilidade e Acessibilidade)"
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it("limita a largura máxima e centraliza para não cobrir a tela inteira em desktop", async () => {
+    const screen = await render(<Snackbar visible={true} message="Perfil atualizado" />);
+    const root = screen.toJSON() as unknown as { props?: { style?: unknown } };
+    const flat = StyleSheet.flatten(root.props?.style as never) as { maxWidth?: number; alignSelf?: string };
+    expect(flat.maxWidth).toBeLessThanOrEqual(520);
+    expect(flat.alignSelf).toBe("center");
   });
 });

@@ -4,6 +4,8 @@ import type { PublicProfile } from "@/model/entities/publicProfile";
 import type { IPublicProfileUseCases } from "@/usecase/iPublicProfileUseCases";
 import { registerSessionMemoryCache } from "@/viewmodel/sessionCacheRegistry";
 
+export type ProfileLookupTarget = string | { userId?: string; slug?: string };
+
 export type PublicProfileState = {
   profile: PublicProfile | null;
   loading: boolean;
@@ -21,12 +23,29 @@ registerSessionMemoryCache(() => {
   sessionPublicProfileCache.clear();
 });
 
+function resolveTarget(target: ProfileLookupTarget): {
+  mode: "id" | "slug";
+  value: string;
+  cacheKey: string;
+} {
+  if (typeof target === "string") {
+    return { mode: "id", value: target, cacheKey: target ? `id:${target}` : "" };
+  }
+  const cleanSlug = target.slug?.trim().toLowerCase() ?? "";
+  if (cleanSlug) {
+    return { mode: "slug", value: cleanSlug, cacheKey: `slug:${cleanSlug}` };
+  }
+  const cleanId = target.userId?.trim() ?? "";
+  return { mode: "id", value: cleanId, cacheKey: cleanId ? `id:${cleanId}` : "" };
+}
+
 export function usePublicProfileViewModel(
-  userId: string,
+  target: ProfileLookupTarget,
   useCases: IPublicProfileUseCases,
 ): [PublicProfileState, PublicProfileActions] {
   const isTest = process.env.NODE_ENV === "test";
-  const initialProfile = !isTest ? (sessionPublicProfileCache.get(userId) ?? null) : null;
+  const resolved = resolveTarget(target);
+  const initialProfile = !isTest && resolved.cacheKey ? (sessionPublicProfileCache.get(resolved.cacheKey) ?? null) : null;
   const [state, setState] = useState<PublicProfileState>({
     profile: initialProfile,
     loading: initialProfile === null,
@@ -40,8 +59,19 @@ export function usePublicProfileViewModel(
     const current = ++request.current;
     setState((previous) => ({ ...previous, loading: previous.profile === null, error: null }));
     try {
-      const profile = await useCases.getPublicProfile(userId);
-      if (!isTest) sessionPublicProfileCache.set(userId, profile);
+      const profile =
+        resolved.mode === "slug"
+          ? await (useCases.getPublicProfileBySlug
+              ? useCases.getPublicProfileBySlug(resolved.value)
+              : Promise.reject(new DomainError("Sebo não encontrado.")))
+          : await useCases.getPublicProfile(resolved.value);
+      if (!isTest && resolved.cacheKey) {
+        sessionPublicProfileCache.set(resolved.cacheKey, profile);
+        sessionPublicProfileCache.set(`id:${profile.userId}`, profile);
+        if (profile.storeSlug) {
+          sessionPublicProfileCache.set(`slug:${profile.storeSlug.toLowerCase()}`, profile);
+        }
+      }
       if (active.current && current === request.current) {
         setState({ profile, loading: false, error: null });
       }
@@ -54,7 +84,7 @@ export function usePublicProfileViewModel(
         });
       }
     }
-  }, [useCases, userId, isTest]);
+  }, [useCases, resolved.mode, resolved.value, resolved.cacheKey, isTest]);
 
   useEffect(() => {
     active.current = true;

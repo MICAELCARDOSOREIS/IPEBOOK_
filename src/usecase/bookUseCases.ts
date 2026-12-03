@@ -1,4 +1,5 @@
 import type { IBookDataSource, ListBooksOptions } from "@/model/datasources/iBookDataSource";
+import { resolveBookRegionalCity } from "@/model/entities/location";
 import type { ISearchAlertUseCases } from "@/usecase/iSearchAlertUseCases";
 import type { Book } from "@/model/entities/book";
 import { AuthError, DataSourceError, ValidationError } from "@/model/errors";
@@ -34,6 +35,26 @@ export class BookUseCases implements IBookUseCases {
     return { ...result, data: result.data.filter((book) => book.status !== "draft") };
   }
 
+  /** Anúncios visíveis na vitrine pública do anunciante/sebo (exclui rascunhos, pausados e entregues). */
+  async readPublicOwnerListings(ownerId: string) {
+    const cleanOwnerId = ownerId?.trim();
+    if (!cleanOwnerId) {
+      throw new ValidationError("Anunciante inválido.");
+    }
+    const result = await (this.dataSource.readOwnerListings?.(cleanOwnerId) ??
+      this.dataSource.listByOwner(cleanOwnerId).then((data) => ({ data, cachedAt: null })));
+    return {
+      ...result,
+      data: result.data.filter(
+        (book) => book.status !== "draft" && book.status !== "paused" && book.status !== "delivered",
+      ),
+    };
+  }
+
+  async listPublicByOwner(ownerId: string): Promise<readonly Book[]> {
+    return (await this.readPublicOwnerListings(ownerId)).data;
+  }
+
   async createListing(input: CreateListingInput, sessionUserId: string | null): Promise<Book> {
     if (!sessionUserId) {
       throw new AuthError("Sessão obrigatória para cadastrar anúncio.");
@@ -42,9 +63,11 @@ export class BookUseCases implements IBookUseCases {
     const sanitizedTitle = sanitizeTextInput(input.title);
     const sanitizedAuthor = sanitizeTextInput(input.author);
     const sanitizedCategory = input.category ? sanitizeTextInput(input.category) : undefined;
-    const sanitizedCity = input.city ? sanitizeTextInput(input.city) : "Piripiri";
-    const sanitizedState = input.state ? sanitizeTextInput(input.state) : "PI";
     const sanitizedNeighborhood = input.neighborhood ? sanitizeTextInput(input.neighborhood) : undefined;
+    const sanitizedCity = input.city
+      ? sanitizeTextInput(input.city)
+      : resolveBookRegionalCity(sanitizedNeighborhood);
+    const sanitizedState = input.state ? sanitizeTextInput(input.state) : "PI";
     const sanitizedDescription = input.description ? sanitizeTextInput(input.description) : undefined;
 
     const payload = {

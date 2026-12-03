@@ -1,5 +1,6 @@
 import { BrasilApiBookMetadataService } from "@/infra/services/brasilApiBookMetadataService";
 import { CompositeBookMetadataService } from "@/infra/services/compositeBookMetadataService";
+import { GoogleBooksBookMetadataService } from "@/infra/services/googleBooksBookMetadataService";
 import type { BookMetadata } from "@/model/entities/bookMetadata";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
 
@@ -54,6 +55,36 @@ describe("BrasilApiBookMetadataService (Spec 097, ADR 0073)", () => {
     expect(await new BrasilApiBookMetadataService(respond({}, false) as never).lookupByIsbn(ISBN)).toBeNull();
     expect(await new BrasilApiBookMetadataService(jest.fn().mockRejectedValue(new Error("rede")) as never).lookupByIsbn(ISBN)).toBeNull();
   });
+
+  it("consulta o provedor mercado-editorial quando a resposta inicial vem sem capa ou sinopse", async () => {
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ title: "Dom Casmurro", authors: ["Machado de Assis"], publisher: "Principis" }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          title: "Dom Casmurro",
+          authors: ["Machado de Assis"],
+          cover_url: "https://mercadoeditorial.org/capa.jpg",
+          synopsis: "Clássico de Machado de Assis sobre Bentinho e Capitu.",
+        }),
+      });
+    const meta = await new BrasilApiBookMetadataService(fetchFn as never).lookupByIsbn(ISBN);
+    expect(fetchFn).toHaveBeenNthCalledWith(
+      2,
+      `https://brasilapi.com.br/api/isbn/v1/${ISBN}?providers=mercado-editorial`,
+      expect.any(Object),
+    );
+    expect(meta).toMatchObject({
+      title: "Dom Casmurro",
+      coverUrl: "https://mercadoeditorial.org/capa.jpg",
+      synopsis: "Clássico de Machado de Assis sobre Bentinho e Capitu.",
+      publisher: "Principis",
+    });
+  });
 });
 
 describe("CompositeBookMetadataService com dados da edição (Spec 097)", () => {
@@ -82,5 +113,44 @@ describe("CompositeBookMetadataService com dados da edição (Spec 097)", () => 
     const composta = new CompositeBookMetadataService([fonte(null), quebrada, fonte({ isbn: ISBN, title: "Nisekoi - V. 9", author: "Autor desconhecido", publisher: "Panini Brasil" })]);
     expect(await composta.lookupByIsbn(ISBN)).toMatchObject({ title: "Nisekoi - V. 9", publisher: "Panini Brasil" });
     expect(await new CompositeBookMetadataService([fonte(null)]).lookupByIsbn(ISBN)).toBeNull();
+  });
+
+  it("completa capa e sinopse por título e autor quando a busca por ISBN não traz ambos", async () => {
+    const fetchGoogle = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ items: [] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          items: [
+            {
+              volumeInfo: {
+                title: "Dom Casmurro",
+                authors: ["Machado de Assis"],
+                description: "Romance clássico narrado por Bentinho.",
+                imageLinks: { thumbnail: "http://books.google.com/books/content?id=1&zoom=1&edge=curl" },
+              },
+            },
+          ],
+        }),
+      });
+    const composta = new CompositeBookMetadataService([
+      fonte({ isbn: ISBN, title: "Dom Casmurro", author: "Machado de Assis" }),
+      new GoogleBooksBookMetadataService(fetchGoogle as never),
+    ]);
+
+    const result = await composta.lookupByIsbn(ISBN);
+    expect(result).toMatchObject({
+      isbn: ISBN,
+      title: "Dom Casmurro",
+      author: "Machado de Assis",
+      synopsis: "Romance clássico narrado por Bentinho.",
+      coverUrl: "https://books.google.com/books/content?id=1&zoom=3",
+    });
+    expect(result?.coverIsLarge).toBe(true);
+    expect(fetchGoogle).toHaveBeenCalledTimes(2);
   });
 });

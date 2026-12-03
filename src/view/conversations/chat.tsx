@@ -9,8 +9,8 @@ import {
   type TextInputProps,
   View,
 } from "react-native";
-import { ScrollEdgeFlatList, ScrollEdgeScreen } from "@/view/components/ScrollEdgeScreen";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScrollEdgeFlatList, ScrollEdgeScreen } from "@/view/components/ScrollEdgeScreen";
 import * as Linking from "expo-linking";
 import {
   makeAuthViewModel,
@@ -33,8 +33,8 @@ import { ChatWebOptions } from "./ChatWebOptions";
 import { BuyerPendingProposalBanner, OwnerPendingProposalCard } from "./ChatProposalCards";
 import { createChatStyles } from "./chatStyles";
 import { formatPrice } from "@/view/formatPrice";
-import { tokens } from "@/view/tokens";
 import { useTheme } from "@/view/theme/ThemeProvider";
+import { tokens } from "@/view/tokens";
 import { useIsWideWeb } from "@/view/useIsWideWeb";
 import { useKeyboardVisible } from "@/view/useKeyboardVisible";
 import { AppIcon, type AppIconName } from "@/view/components/AppIcon";
@@ -52,7 +52,7 @@ import { withPress } from "@/view/pressFeedback";
 const COMMUNITY_MEMBER = "Pessoa da comunidade";
 const SUGGESTIONS = [
   "O livro ainda está disponível?",
-  "Podemos combinar no Centro ou IFPI?",
+  "Podemos combinar em um ponto recomendado?",
   "Qual horário fica bom para você?",
 ];
 
@@ -105,7 +105,6 @@ export function Chat({
   const wideWeb = useIsWideWeb();
   const isKeyboardVisible = useKeyboardVisible();
   const insets = useSafeAreaInsets();
-  const androidFooterInset = !embedded && Platform.OS === "android" && !isKeyboardVisible ? insets.bottom : 0;
   const styles = useMemo(() => createChatStyles(colors), [colors]);
   const [detailState, detailActions] = makeRequestDetailViewModel(requestId, sessionUserId);
   const [state, actions] = makeNegotiationChatViewModel(requestId, sessionUserId);
@@ -522,6 +521,20 @@ export function Chat({
                   : "Sua solicitação foi enviada. Assim que o anunciante aceitar, o canal de mensagens será liberado para vocês combinarem o encontro."}
               </Text>
             </View>
+          ) : detail?.request.status === "cancelled" || detail?.request.status === "rejected" ? (
+            <View style={styles.empty}>
+              <View style={styles.emptyIcon}>
+                <AppIcon name="close" size={28} color={colors.m3.onSurfaceVariant} />
+              </View>
+              <Text style={styles.emptyTitle}>
+                {detail.request.status === "cancelled" ? "Negociação cancelada" : "Pedido recusado"}
+              </Text>
+              <Text style={styles.emptyBody}>
+                {detail.request.status === "cancelled"
+                  ? "Esta negociação foi cancelada e o livro voltou a ficar disponível."
+                  : "Este pedido não seguiu adiante."}
+              </Text>
+            </View>
           ) : state.error ? (
             <View style={styles.loadingContainer}>
               <ErrorState message={state.error} onRetry={() => void actions.reload()} />
@@ -572,15 +585,41 @@ export function Chat({
           ) : null}
 
           {delivery.completed ? (
-            <View style={[styles.closedNotice, androidFooterInset > 0 && { paddingBottom: tokens.spacing[16] + androidFooterInset }]} accessibilityLiveRegion="polite">
+            <View
+              style={[
+                styles.closedNotice,
+                !embedded && insets.bottom > 0 && { paddingBottom: tokens.spacing[16] + insets.bottom },
+              ]}
+              accessibilityLiveRegion="polite"
+            >
               <Text style={styles.closedNoticeText}>Negociação concluída. A conversa ficou só para consulta.</Text>
             </View>
           ) : detail?.request.status === "pending" ? (
-            <View style={[styles.closedNotice, androidFooterInset > 0 && { paddingBottom: tokens.spacing[16] + androidFooterInset }]} accessibilityLiveRegion="polite">
+            <View
+              style={[
+                styles.closedNotice,
+                !embedded && insets.bottom > 0 && { paddingBottom: tokens.spacing[16] + insets.bottom },
+              ]}
+              accessibilityLiveRegion="polite"
+            >
               <Text style={styles.closedNoticeText}>
                 {detail.isOwner
                   ? "Aceite a proposta acima para liberar o bate-papo e combinar o encontro."
                   : "Aguardando o anunciante aceitar a proposta para liberar o bate-papo."}
+              </Text>
+            </View>
+          ) : detail?.request.status === "cancelled" || detail?.request.status === "rejected" ? (
+            <View
+              style={[
+                styles.closedNotice,
+                !embedded && insets.bottom > 0 && { paddingBottom: tokens.spacing[16] + insets.bottom },
+              ]}
+              accessibilityLiveRegion="polite"
+            >
+              <Text style={styles.closedNoticeText}>
+                {detail.request.status === "cancelled"
+                  ? "Negociação cancelada. A conversa ficou só para consulta."
+                  : "Pedido recusado. A conversa ficou só para consulta."}
               </Text>
             </View>
           ) : (
@@ -609,9 +648,11 @@ export function Chat({
                   styles.composer,
                   wideWeb && styles.composerWide,
                   wideWeb && embedded && styles.composerEmbeddedWide,
-                  androidFooterInset > 0 && { paddingBottom: tokens.spacing[12] + androidFooterInset },
+                  !embedded && !(Platform.OS === "ios" && isKeyboardVisible) && insets.bottom > 0 && {
+                    paddingBottom: tokens.spacing[12] + insets.bottom,
+                  },
                 ]}
-                testID={wideWeb && embedded ? "conversation-chat-footer" : "conversation-chat-composer"}
+                testID={wideWeb && embedded ? "conversation-chat-footer" : undefined}
               >
                 <TextInput
                   accessibilityLabel="Campo de mensagem"
@@ -712,10 +753,9 @@ export function Chat({
 
   return (
     <ScrollEdgeScreen
-      testID="conversation-chat-screen"
       header={scrollUnderHeader ? <>{chatHeader}{meetingStrip}</> : null}
       scrolling={scrollUnderHeader}
-      edges={Platform.OS === "android" || (Platform.OS === "ios" && isKeyboardVisible) ? ["top", "left", "right"] : ["top", "left", "right", "bottom"]}
+      edges={["top", "left", "right"]}
       style={[styles.page, isWebStandalone && styles.pageWeb]}
     >
       {chatBody}

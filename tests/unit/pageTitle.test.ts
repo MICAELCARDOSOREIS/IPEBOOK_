@@ -24,6 +24,8 @@ describe("pageTitleFor", () => {
       "/negociacao/exemplo/encontro": "Combinar encontro",
       "/negociacao/exemplo/entrega": "Entrega do livro",
       "/perfil/exemplo": "Perfil de membro",
+      "/sebo/milenabookss": "Sebo parceiro",
+      "/sebos": "Sebos parceiros",
       "/endereco-inexistente": "Página não encontrada",
     };
     for (const [path, title] of Object.entries(titles)) {

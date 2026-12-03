@@ -7,6 +7,7 @@ import {
   makeNetworkStatus,
   makeNotificationsViewModel,
   makeProfileViewModel,
+  makeVerifiedSeboIds,
 } from "@/di/container";
 import type { Book, BookModality } from "@/model/entities/book";
 import { AppIcon } from "@/view/components/AppIcon";
@@ -106,6 +107,7 @@ export default function Home({
   const handleSelectNeighborhood = onSelectNeighborhood ?? neighborhoodHook.openSelector;
 
   const [state, actions] = makeHomeViewModel();
+  const verifiedSeboIds = makeVerifiedSeboIds();
   const [authState] = makeAuthViewModel();
   const [profileState] = makeProfileViewModel(authState.user?.id ?? null);
   // Mantém refresh em segundo plano para manter estado atualizado ao puxar para atualizar
@@ -202,10 +204,10 @@ export default function Home({
   const isSpecificNeighborhood =
     Boolean(effectiveNeighborhood) &&
     effectiveNeighborhood !== "all" &&
+    effectiveNeighborhood !== "Todas as cidades" &&
     effectiveNeighborhood !== "Todos os bairros (Piripiri)" &&
     effectiveNeighborhood !== "Piripiri (Todos os locais)" &&
-    effectiveNeighborhood !== "Piripiri (Todos)" &&
-    effectiveNeighborhood !== "Piripiri";
+    effectiveNeighborhood !== "Piripiri (Todos)";
 
   const isCustomNeighborhood = isSpecificNeighborhood;
 
@@ -218,8 +220,15 @@ export default function Home({
     if (!isSpecificNeighborhood) return filteredBooks;
     const lowerEffective = effectiveNeighborhood.toLowerCase();
     return filteredBooks.filter((b) => {
-      if (!b.neighborhood) return false;
-      const lowerBook = b.neighborhood.toLowerCase();
+      const lowerCity = (b.city || "").toLowerCase();
+      const lowerBook = (b.neighborhood || "").toLowerCase();
+      if (lowerEffective === "piripiri") {
+        return !lowerCity.includes("batalha") && !lowerBook.includes("batalha");
+      }
+      if (lowerEffective.includes("batalha")) {
+        return lowerCity.includes("batalha") || lowerBook.includes("batalha");
+      }
+      if (!lowerBook) return false;
       return lowerBook.includes(lowerEffective) || lowerEffective.includes(lowerBook);
     });
   }, [filteredBooks, isSpecificNeighborhood, effectiveNeighborhood]);
@@ -243,15 +252,21 @@ export default function Home({
     const set = new Set(state.books.map((b) => b.neighborhood).filter(Boolean));
     return Math.max(1, set.size);
   }, [state.books]);
+  const donationCitySuffix =
+    isSpecificNeighborhood && effectiveNeighborhood.toLowerCase().includes("batalha")
+      ? "em Batalha"
+      : "em Piripiri";
   const donationSummary =
     donationCount === 0
-      ? "Veja as doações em Piripiri"
-      : `${donationCount} ${donationCount === 1 ? "livro gratuito" : "livros gratuitos"} em Piripiri`;
+      ? `Veja as doações ${donationCitySuffix}`
+      : `${donationCount} ${donationCount === 1 ? "livro gratuito" : "livros gratuitos"} ${donationCitySuffix}`;
 
   const displayNeighborhood =
-    !isSpecificNeighborhood
-      ? "Piripiri"
-      : effectiveNeighborhood;
+    effectiveNeighborhood === "Todas as cidades"
+      ? "Todas as cidades"
+      : !isSpecificNeighborhood
+        ? "Piripiri"
+        : effectiveNeighborhood;
 
   const carouselDisplayTitle = isCustomNeighborhood
     ? `Em ${effectiveNeighborhood}`
@@ -514,6 +529,7 @@ export default function Home({
           displayTitle={carouselDisplayTitle}
           badgeText={wideWeb ? `${neighborhoodBooks.length} ${neighborhoodBooks.length === 1 ? "livro" : "livros"}` : undefined}
           books={recentBooks}
+          verifiedSeboIds={verifiedSeboIds}
           onNavigateToBookDetail={guardedNavigateToBookDetail}
           onViewMore={() => {
             const filter: { modality?: BookModality; neighborhood?: string } = {};
@@ -575,9 +591,8 @@ export default function Home({
             currentNeighborhood={effectiveNeighborhood}
             onSelect={neighborhoodHook.selectNeighborhood}
             onClose={neighborhoodHook.closeSelector}
-            catalogFilter
           />
-          {!wideWeb && (onNavigateToCreateListing || onNavigateToSignIn) ? (
+          {!isIos && !wideWeb && (onNavigateToCreateListing || onNavigateToSignIn) ? (
             <HomeFloatingAddButton onPress={() => guardedNavigateToCreateListing()} />
           ) : null}
         </>

@@ -17,47 +17,94 @@ export function largeGoogleCover(url: string | undefined): string | undefined {
  * nenhuma capa deles; o Google Books costuma ter ambos.
  */
 export class GoogleBooksBookMetadataService implements IBookMetadataService {
-  constructor(private readonly fetchFn: typeof fetch = fetch) {}
+  constructor(
+    private readonly fetchFn: typeof fetch = fetch,
+    private readonly apiKey: string | undefined = process.env.EXPO_PUBLIC_GOOGLE_BOOKS_API_KEY?.trim(),
+  ) {}
 
-  async lookupByIsbn(rawIsbn: string): Promise<BookMetadata | null> {
-    const clean = normalizeIsbn(rawIsbn);
-    if (!isValidIsbn(clean)) return null;
-
+  private async fetchVolumes(query: string, isbn: string): Promise<BookMetadata | null> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
+      const keyParam = this.apiKey ? `&key=${encodeURIComponent(this.apiKey)}` : "";
       const response = await this.fetchFn(
-        `https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(clean)}&maxResults=1`,
+        `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=5${keyParam}`,
         { signal: controller.signal, headers: { Accept: "application/json" } },
       );
       if (!response.ok) return null;
 
       const json = await response.json();
-      const info = json?.items?.[0]?.volumeInfo;
-      if (!info?.title) return null;
+      const items = Array.isArray(json?.items) ? json.items : [];
+      const titledItems = items.filter((entry: { volumeInfo?: { title?: unknown } }) => Boolean(entry?.volumeInfo?.title));
+      if (titledItems.length === 0) return null;
 
-      const author = Array.isArray(info.authors) && info.authors.length > 0 ? String(info.authors[0]) : "Autor desconhecido";
-      const links = info.imageLinks ?? {};
-      const coverUrl = largeGoogleCover(links.thumbnail ?? links.smallThumbnail);
+      const primaryInfo = titledItems[0].volumeInfo;
+      let author = "Autor desconhecido";
+      for (const entry of titledItems) {
+        const authors = entry?.volumeInfo?.authors;
+        if (Array.isArray(authors) && authors.length > 0 && String(authors[0]).trim()) {
+          author = String(authors[0]).trim();
+          break;
+        }
+      }
 
-      const synopsis = typeof info.description === "string" && info.description.trim().length > 0 ? info.description.trim() : undefined;
-      const publisher = typeof info.publisher === "string" && info.publisher.trim().length > 0 ? info.publisher.trim() : undefined;
-      const pageCount = typeof info.pageCount === "number" && info.pageCount > 0 ? info.pageCount : undefined;
+      let coverUrl: string | undefined;
+      let coverIsLarge = false;
+      for (const entry of titledItems) {
+        const links = entry?.volumeInfo?.imageLinks;
+        if (!links) continue;
+        const hiRes = toHttps(links.extraLarge ?? links.large ?? links.medium);
+        const fallbackCover = toHttps(links.small) ?? largeGoogleCover(links.thumbnail ?? links.smallThumbnail);
+        if (hiRes || fallbackCover) {
+          coverUrl = hiRes ?? fallbackCover;
+          coverIsLarge = Boolean(coverUrl);
+          break;
+        }
+      }
+
+      let synopsis: string | undefined;
+      for (const entry of titledItems) {
+        const desc = entry?.volumeInfo?.description;
+        if (typeof desc === "string" && desc.trim().length > 0) {
+          synopsis = desc.trim();
+          break;
+        }
+        const snippet = entry?.searchInfo?.textSnippet;
+        if (typeof snippet === "string" && snippet.trim().length > 0) {
+          const cleanSnippet = snippet.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+          if (cleanSnippet) {
+            synopsis = cleanSnippet;
+            break;
+          }
+        }
+      }
+
+      let publisher: string | undefined;
+      let pageCount: number | undefined;
       let publicationYear: number | undefined;
-      if (typeof info.publishedDate === "string") {
-        const match = info.publishedDate.match(/^(\d{4})/);
-        if (match) {
-          const parsed = Number.parseInt(match[1], 10);
-          if (parsed >= 1000 && parsed <= 2100) publicationYear = parsed;
+      for (const entry of titledItems) {
+        const info = entry?.volumeInfo;
+        if (!publisher && typeof info?.publisher === "string" && info.publisher.trim().length > 0) {
+          publisher = info.publisher.trim();
+        }
+        if (!pageCount && typeof info?.pageCount === "number" && info.pageCount > 0) {
+          pageCount = info.pageCount;
+        }
+        if (!publicationYear && typeof info?.publishedDate === "string") {
+          const match = info.publishedDate.match(/^(\d{4})/);
+          if (match) {
+            const parsed = Number.parseInt(match[1], 10);
+            if (parsed >= 1000 && parsed <= 2100) publicationYear = parsed;
+          }
         }
       }
 
       return {
-        isbn: clean,
-        title: String(info.title).trim(),
-        author: author.trim(),
+        isbn,
+        title: String(primaryInfo.title).trim(),
+        author,
         coverUrl,
-        ...(coverUrl ? { coverIsLarge: true } : {}),
+        ...(coverIsLarge ? { coverIsLarge: true } : {}),
         ...(synopsis ? { synopsis } : {}),
         ...(publisher ? { publisher } : {}),
         ...(pageCount ? { pageCount } : {}),
@@ -68,5 +115,22 @@ export class GoogleBooksBookMetadataService implements IBookMetadataService {
     } finally {
       clearTimeout(timeoutId);
     }
+  }
+
+  async lookupByIsbn(rawIsbn: string): Promise<BookMetadata | null> {
+    const clean = normalizeIsbn(rawIsbn);
+    if (!isValidIsbn(clean)) return null;
+    return this.fetchVolumes(`isbn:${clean}`, clean);
+  }
+
+  async lookupByTitleAuthor(title: string, author?: string, isbn = ""): Promise<BookMetadata | null> {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) return null;
+    const cleanAuthor = author?.trim();
+    const hasKnownAuthor = Boolean(cleanAuthor && cleanAuthor !== "Autor desconhecido");
+    const query = hasKnownAuthor
+      ? `intitle:${cleanTitle} inauthor:${cleanAuthor}`
+      : `intitle:${cleanTitle}`;
+    return this.fetchVolumes(query, isbn);
   }
 }

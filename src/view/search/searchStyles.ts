@@ -1,5 +1,5 @@
 import { Platform, StyleSheet } from "react-native";
-import { fontFamily, tokens, type ColorPalette } from "@/view/tokens";
+import { type ColorPalette, fontFamily, tokens } from "@/view/tokens";
 import { WEB_GUTTER, WEB_MAX_WIDTH } from "@/view/webLayout";
 
 function createSearchStyles(colors: ColorPalette) {
@@ -22,16 +22,32 @@ function createSearchStyles(colors: ColorPalette) {
     content: { flexGrow: 1, width: "100%", paddingHorizontal: tokens.spacing[16], paddingTop: tokens.spacing[8], paddingBottom: tokens.spacing[24] },
     filters: { gap: tokens.spacing[16], marginBottom: tokens.spacing[16] },
     filtersWide: { gap: tokens.spacing[12], marginBottom: tokens.spacing[8] },
-    topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: tokens.spacing[40] },
+    topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: tokens.spacing[8], minHeight: tokens.spacing[40] },
+    topLeftActions: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: tokens.spacing[8] },
+    sebosPill: {
+      flexShrink: 0,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: tokens.spacing[6],
+      backgroundColor: colors.m3.surfaceContainerLow,
+      borderWidth: 1,
+      borderColor: `${colors.cover.wine}45`,
+      paddingHorizontal: tokens.spacing[12],
+      height: Platform.OS === "ios" ? 44 : tokens.spacing[40],
+      borderRadius: tokens.radius.full,
+      ...(Platform.OS === "web" ? ({ cursor: "pointer", userSelect: "none" } as never) : {}),
+    },
+    sebosPillText: { ...tokens.typography.labelMedium, fontFamily: fontFamily.semiBold, color: colors.cover.wine },
     neighborhoodPill: {
       flexShrink: 1,
+      minWidth: 104,
       flexDirection: "row",
       alignItems: "center",
       gap: tokens.spacing[6],
       backgroundColor: colors.m3.surfaceContainerLow,
       borderWidth: 1,
       borderColor: colors.book.paperEdge,
-      paddingHorizontal: tokens.spacing[14],
+      paddingHorizontal: tokens.spacing[12],
       height: Platform.OS === "ios" ? 44 : tokens.spacing[40],
       borderRadius: tokens.radius.full,
       ...(Platform.OS === "web" ? ({ cursor: "pointer", userSelect: "none" } as never) : {}),
@@ -70,12 +86,20 @@ function createSearchStyles(colors: ColorPalette) {
     heading: { ...tokens.typography.brandLargeTitle, color: colors.brandBrown, letterSpacing: tokens.letterSpacing.brandTighter },
     subtitle: { ...tokens.typography.bodyLarge, color: colors.m3.onSurfaceVariant },
     quickModalitiesRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: tokens.spacing[4], marginBottom: tokens.spacing[4], paddingVertical: tokens.spacing[2] },
-    quickModalitiesWrap: { flexWrap: "wrap" },
     clearFiltersButton: {
       minHeight: tokens.accessibility.touchTarget,
       justifyContent: "center",
       paddingHorizontal: tokens.spacing[8],
       ...(Platform.OS === "web" ? ({ cursor: "pointer", userSelect: "none" } as never) : {}),
+    },
+    clearFiltersInlineChip: {
+      minHeight: tokens.spacing[32],
+      justifyContent: "center",
+      paddingHorizontal: tokens.spacing[10],
+      borderRadius: tokens.radius.full,
+      backgroundColor: colors.m3.surfaceContainerLow,
+      borderWidth: 1,
+      borderColor: colors.book.paperEdge,
     },
     clearFiltersText: { ...tokens.typography.bodyMedium, color: colors.action, fontWeight: tokens.fontWeight.semiBold },
     // Chip removível de filtro aplicado (Figma `02.04`): verde `secondaryContainer` com ✕.
@@ -102,15 +126,13 @@ function createSearchStyles(colors: ColorPalette) {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.book.paperEdge,
     },
-    summaryRowLarge: { flexDirection: "column", alignItems: "flex-start" },
-    summaryTextLarge: { flex: 0 },
     summaryText: { flex: 1, ...tokens.typography.bodyMedium, color: colors.m3.onSurfaceVariant, fontWeight: tokens.fontWeight.medium },
     sortButton: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: tokens.spacing[4],
-      minHeight: Platform.OS === "ios" ? 44 : tokens.accessibility.touchTarget,
+      height: Platform.OS === "ios" ? 44 : 36,
       paddingHorizontal: tokens.spacing[14],
       borderRadius: tokens.radius.full,
       backgroundColor: colors.m3.surfaceContainerLow,
@@ -129,7 +151,6 @@ function createSearchStyles(colors: ColorPalette) {
     alertCardBody: { ...tokens.typography.bodyLarge, color: colors.m3.onTertiaryContainer },
     alertCardButton: { height: 52, minWidth: 180, alignItems: "center", justifyContent: "center", borderRadius: tokens.radius.full, backgroundColor: colors.m3.primary },
     alertCardButtonText: { ...tokens.typography.labelLarge, color: colors.m3.onPrimary },
-    resultAnnouncement: { position: "absolute", width: 1, height: 1, overflow: "hidden" },
     emptyTitle: { ...tokens.typography.brandCardTitle, color: colors.action, textAlign: "center" },
     emptyActions: { flexDirection: "column", alignItems: "center", gap: tokens.spacing[12], marginTop: tokens.spacing[8] },
     emptyPrimaryButton: {

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ComponentRef, type Ref } from "react";
+import { useMemo, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { tokens, type ColorPalette } from "@/view/tokens";
 import { useTheme } from "@/view/theme/ThemeProvider";
@@ -8,7 +8,6 @@ import { useGuardedPress } from "@/view/useGuardedPress";
 
 export type SearchFieldProps = {
   value: string;
-  inputRef?: Ref<ComponentRef<typeof TextInput>>;
   onChangeText: (value: string) => void;
   placeholder?: string;
   onSubmitEditing?: () => void;
@@ -16,7 +15,7 @@ export type SearchFieldProps = {
 };
 
 /** Campo de busca com destaque de foco e acabamento adaptado ao iPhone. */
-export function SearchField({ value, inputRef, onChangeText, placeholder = "Buscar título, autor ou categoria", onSubmitEditing, onCancel }: SearchFieldProps) {
+export function SearchField({ value, onChangeText, placeholder = "Buscar título, autor ou categoria", onSubmitEditing, onCancel }: SearchFieldProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [focused, setFocused] = useState(false);
@@ -45,7 +44,6 @@ export function SearchField({ value, inputRef, onChangeText, placeholder = "Busc
       <View style={[styles.container, isIos && styles.containerIos, focused && styles.containerFocused, isIos && focused && styles.containerFocusedIos]}>
         <AppIcon name="search" size={isIos ? 20 : 24} color={focused ? (isIos ? colors.m3.focusRing : colors.m3.primary) : colors.secondaryText} />
         <TextInput
-          ref={inputRef}
           value={value}
           onChangeText={onChangeText}
           onSubmitEditing={onSubmitEditing}

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Clipboard, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { withPress } from "@/view/pressFeedback";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { buildDeliveryPayload, normalizeDeliveryCode, parseDeliveryPayload } from "@/model/entities/delivery";
 import type { Book } from "@/model/entities/book";
@@ -156,35 +155,12 @@ export function Delivery({ requestId, sessionUserId, onBack }: DeliveryProps) {
   const secondsLeft = useSecondsLeft(state.code?.expiresAt ?? null);
   const expired = secondsLeft === 0;
   const isExpiringSoon = !expired && secondsLeft !== null && secondsLeft <= 30;
-  const expirationAnnouncement = state.role !== "giver" || state.completed || !state.code
-    ? ""
-    : expired ? "Código expirado. Gere outro." : isExpiringSoon ? "O código expira em até 30 segundos." : "";
-  useEffect(() => {
-    if (expirationAnnouncement && Platform.OS !== "web") {
-      AccessibilityInfo.announceForAccessibility?.(expirationAnnouncement);
-    }
-  }, [expirationAnnouncement]);
 
   const [permission, requestPermission] = useCameraPermissions();
   const [typed, setTyped] = useState("");
   const [scanMode, setScanMode] = useState<"qr" | "code">("qr");
   const [scanError, setScanError] = useState<string | null>(null);
-  const [codeCopied, setCodeCopied] = useState(false);
   const scanLock = useRef(false);
-
-  useEffect(() => {
-    if (!codeCopied) return;
-    const timer = setTimeout(() => setCodeCopied(false), 3000);
-    return () => clearTimeout(timer);
-  }, [codeCopied]);
-
-  const handleCopyCode = () => {
-    if (!state.code?.code) return;
-    if (typeof Clipboard?.setString === "function") {
-      Clipboard.setString(state.code.code);
-      setCodeCopied(true);
-    }
-  };
 
   function handleScanned(result: BarcodeScanningResult) {
     if (scanLock.current || state.confirming) return;
@@ -238,9 +214,6 @@ export function Delivery({ requestId, sessionUserId, onBack }: DeliveryProps) {
         <View style={styles.card}>
           <Text accessibilityRole="header" style={styles.headline}>Mostre este QR para quem recebe o livro</Text>
           <Text style={styles.body}>A pessoa lê o QR no app dela e a entrega é concluída para as duas.</Text>
-          {Platform.OS === "web" ? (
-            <Text accessibilityRole="status" aria-live="polite" style={styles.expirationAnnouncement}>{expirationAnnouncement}</Text>
-          ) : null}
           {state.code ? (
             <View style={styles.qrBlock}>
               <QrCode
@@ -251,27 +224,13 @@ export function Delivery({ requestId, sessionUserId, onBack }: DeliveryProps) {
               <Text selectable accessibilityLabel={`Código ${state.code.code.split("").join(" ")}`} style={styles.code}>
                 {groupCode(state.code.code)}
               </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={codeCopied ? "Código copiado" : "Copiar código da entrega"}
-                onPress={handleCopyCode}
-                style={withPress([styles.copyCodeButton, codeCopied && styles.copyCodeButtonDone])}
-              >
-                <AppIcon
-                  name={codeCopied ? "check" : "copy"}
-                  size={16}
-                  color={codeCopied ? colors.m3.onPrimaryContainer : colors.action}
-                />
-                <Text style={[styles.copyCodeText, codeCopied && styles.copyCodeTextDone]}>
-                  {codeCopied ? "Código copiado" : "Copiar código"}
-                </Text>
-              </Pressable>
               <Text
                 style={[
                   styles.hint,
                   expired && styles.expired,
                   isExpiringSoon && styles.expiringSoon,
                 ]}
+                accessibilityLiveRegion="polite"
               >
                 {expired
                   ? "Código expirado. Gere outro."
@@ -500,32 +459,7 @@ function createStyles(colors: ColorPalette) {
     bodyCompact: { ...tokens.typography.bodyMedium, fontFamily: fontFamily.regular, color: colors.m3.onSurfaceVariant },
     qrBlock: { alignItems: "center", gap: tokens.spacing[12] },
     code: { ...tokens.typography.brandSection, letterSpacing: tokens.letterSpacing.code, color: colors.m3.onSurface },
-    copyCodeButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: tokens.spacing[6],
-      minHeight: 36,
-      paddingHorizontal: tokens.spacing[14],
-      paddingVertical: tokens.spacing[6],
-      borderRadius: tokens.radius.full,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.book.paperEdge,
-    },
-    copyCodeButtonDone: {
-      backgroundColor: colors.m3.primaryContainer,
-      borderColor: colors.action,
-    },
-    copyCodeText: {
-      ...tokens.typography.labelMedium,
-      fontFamily: fontFamily.semiBold,
-      color: colors.action,
-    },
-    copyCodeTextDone: {
-      color: colors.m3.onPrimaryContainer,
-    },
     hint: { ...tokens.typography.bodyMedium, fontFamily: fontFamily.regular, color: colors.m3.onSurfaceVariant },
-    expirationAnnouncement: { position: "absolute", width: 1, height: 1, overflow: "hidden" },
     expired: { color: colors.error, fontFamily: fontFamily.semiBold },
     expiringSoon: { color: colors.ipe.bloomDeep, fontFamily: fontFamily.semiBold },
     modeRow: {

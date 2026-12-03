@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { BackHandler, Keyboard, Platform, type ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { makeCreateListingViewModel, makeListingPhotoViewModel, makeNetworkStatus } from "@/di/container";
+import { makeCreateListingViewModel, makeListingPhotoViewModel, makeNetworkStatus, makeProfileViewModel, makeUserPreferencesViewModel } from "@/di/container";
 import type { Book } from "@/model/entities/book";
 import { BOOK_CONDITION_LABELS } from "@/model/entities/book";
+import { BATALHA_MEETING_POINT_NAME, DEFAULT_BATALHA_CITY, formatListingPreviewLocation, resolveRegionalCityLabel } from "@/model/entities/location";
 import { AppIcon } from "@/view/components/AppIcon";
 import { BookCover } from "@/view/components/BookCover";
-import { ModalityCoverArea } from "@/view/components/ModalityCoverArea";
-import { FilledButton } from "@/view/components/FilledButton";
 import { Dialog } from "@/view/components/Dialog";
+import { FilledButton } from "@/view/components/FilledButton";
 import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
+import { ModalityCoverArea } from "@/view/components/ModalityCoverArea";
+import { ScrollEdgeScreen, ScrollEdgeScrollView } from "@/view/components/ScrollEdgeScreen";
 import { StepProgress } from "@/view/components/StepProgress";
 import { Tag } from "@/view/components/Tag";
 import { TextButton } from "@/view/components/TextButton";
-import { ScrollEdgeScrollView, ScrollEdgeScreen } from "@/view/components/ScrollEdgeScreen";
 import { TopAppBar } from "@/view/components/TopAppBar";
-import { CreateListingDraftNotice } from "@/view/listings/createListingDraftNotice";
 import { CreateListingStep1 } from "@/view/listings/createListingStep1";
 import { CreateListingStep2 } from "@/view/listings/createListingStep2";
 import { CreateListingStep3 } from "@/view/listings/createListingStep3";
@@ -71,6 +71,11 @@ export default function CreateListing({
   const guardedGoHome = useGuardedPress(onGoHome);
   const guardedCreated = useGuardedPress(onCreated);
   const [state, actions] = makeCreateListingViewModel();
+  const [profileState] = makeProfileViewModel(sessionUserId);
+  const [preferencesState] = makeUserPreferencesViewModel(sessionUserId);
+  const userCity = resolveRegionalCityLabel(
+    profileState.profile?.storeAddress ?? preferencesState.preferences?.neighborhood,
+  );
   const { isOnline } = makeNetworkStatus();
   const [photoState, photoActions] = makeListingPhotoViewModel(sessionUserId);
   const { colors } = useTheme();
@@ -82,9 +87,6 @@ export default function CreateListing({
   const styles = useMemo(() => createStyles(colors, wideWeb), [colors, wideWeb]);
   const [step, setStep] = useState(1);
   const [confirmSaveForLater, setConfirmSaveForLater] = useState(false);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [undoDiscard, setUndoDiscard] = useState<(() => void) | null>(null);
-  const [focusRequest, setFocusRequest] = useState<{ field: keyof ListingBasicsErrors }>();
   const [localDraftSavedNotice, setLocalDraftSavedNotice] = useState(false);
   const [published, setPublished] = useState<Book | null>(null);
   // Erros da etapa 1 só aparecem depois da primeira tentativa de avançar.
@@ -106,13 +108,6 @@ export default function CreateListing({
       state.photos.length > 0 ||
       state.condition !== null,
   );
-
-  const hasPhotos = Boolean(state.photoUrl.trim() || state.photos.some((photo) => photo.trim()));
-  const photoStepLabel = hasPhotos ? "Usar estas fotos" : "Continuar sem fotos";
-
-  useEffect(() => {
-    if (hasDraftContent) setUndoDiscard(null);
-  }, [hasDraftContent]);
 
   useEffect(() => {
     if (initialDraftId) {
@@ -169,6 +164,12 @@ export default function CreateListing({
     scrollRef.current?.scrollTo?.({ y: 0, animated: false });
   }, [step]);
 
+  useEffect(() => {
+    if (userCity === DEFAULT_BATALHA_CITY && !state.neighborhood.trim() && !initialDraftId) {
+      actions.setNeighborhood(BATALHA_MEETING_POINT_NAME);
+    }
+  }, [userCity, state.neighborhood, initialDraftId, actions]);
+
   // No Android, o botão/gesto Voltar recua uma etapa em vez de abandonar o anúncio.
   useEffect(() => {
     if (published || step === 1) return;
@@ -186,13 +187,11 @@ export default function CreateListing({
       modality: state.modality,
       price: state.price,
     });
-    const firstError = (["title", "author", "price"] as const).find((field) => errors[field]);
-    if (firstError) {
+    if (Object.keys(errors).length > 0) {
       setBasicsTouched(true);
-      setFocusRequest({ field: firstError });
+      scrollRef.current?.scrollTo?.({ y: 0, animated: true });
       return;
     }
-    setFocusRequest(undefined);
     void actions.saveDraft();
     setStep(2);
   };
@@ -395,14 +394,24 @@ export default function CreateListing({
             <StepProgress currentStep={step} totalSteps={TOTAL_STEPS} stepLabel={STEP_LABELS[step]} />
           )}
 
-          <CreateListingDraftNotice
-            hasDraft={hasDraftContent}
-            onDiscard={() => setConfirmDiscard(true)}
-            onUndo={step === 1 && undoDiscard ? () => {
-              undoDiscard();
-              setUndoDiscard(null);
-            } : undefined}
-          />
+          {hasDraftContent ? (
+            <View style={styles.draftBanner}>
+              <View style={styles.draftBannerLeft}>
+                <AppIcon name="checkCircle" size={16} color={colors.nature.foliageDeep} />
+                <Text style={styles.draftBannerText}>Rascunho salvo neste aparelho</Text>
+              </View>
+              <TextButton
+                label="Limpar"
+                accessibilityLabel="Limpar rascunho"
+                onPress={() => {
+                  actions.reset();
+                  setLocalDraftSavedNotice(false);
+                  setBasicsTouched(false);
+                  setStep(1);
+                }}
+              />
+            </View>
+          ) : null}
 
           <View style={wideWeb ? styles.formCardWeb : styles.formCardMobile}>
             {step === 1 ? (
@@ -427,7 +436,6 @@ export default function CreateListing({
                 onSetPrice={actions.setPrice}
                 onSetPhotoUrl={actions.setPhotoUrl}
                 fieldErrors={basicsErrors}
-                focusRequest={focusRequest}
                 onGoToPhotos={() => setStep(2)}
                 onFocusField={handleFocusField}
               />
@@ -469,7 +477,9 @@ export default function CreateListing({
                 condition={state.condition}
                 category={state.category}
                 description={state.description}
+                synopsis={state.edition.synopsis}
                 neighborhood={state.neighborhood}
+                userCity={userCity}
                 isBox={state.isBox}
                 boxVolumesCount={state.boxVolumesCount}
                 loading={state.loading}
@@ -492,7 +502,7 @@ export default function CreateListing({
               <Text style={styles.previewLiveText}>Prévia</Text>
               <Text style={styles.previewHint}>
                 {state.title.trim()
-                  ? "Como os leitores em Piripiri verão seu anúncio"
+                  ? `Como os leitores em ${resolveRegionalCityLabel(state.neighborhood)} verão seu anúncio`
                   : "Preencha o título para ver o anúncio como os leitores verão"}
               </Text>
             </View>
@@ -537,7 +547,7 @@ export default function CreateListing({
               <View style={styles.previewLocationRow}>
                 <AppIcon name="place" size={14} color={colors.secondaryText} />
                 <Text style={styles.previewLocationText}>
-                  {state.neighborhood.trim() ? `${state.neighborhood.trim()}, Piripiri` : "Piripiri (retirada local)"}
+                  {formatListingPreviewLocation(state.neighborhood)}
                 </Text>
               </View>
               {state.condition ? (
@@ -605,7 +615,7 @@ export default function CreateListing({
                       <FilledButton label="Continuar" onPress={handleGoToStep2} />
                     ) : null}
 
-                    {step === 2 ? <FilledButton label={photoStepLabel} onPress={handleGoToStep3} /> : null}
+                    {step === 2 ? <FilledButton label="Usar estas fotos" onPress={handleGoToStep3} /> : null}
 
                     {step === 3 ? (
                       <FilledButton
@@ -625,7 +635,7 @@ export default function CreateListing({
                   <FilledButton label="Continuar" onPress={handleGoToStep2} />
                 ) : null}
 
-                {step === 2 ? <FilledButton label={photoStepLabel} onPress={handleGoToStep3} /> : null}
+                {step === 2 ? <FilledButton label="Usar estas fotos" onPress={handleGoToStep3} /> : null}
 
                 {step === 3 ? (
                   <FilledButton
@@ -657,30 +667,6 @@ export default function CreateListing({
           </View>
         </SafeAreaView>
       )}
-      {confirmDiscard ? (
-        <Dialog
-          visible
-          title="Descartar este rascunho?"
-          message="O preenchimento salvo neste aparelho será removido."
-          confirmLabel="Descartar"
-          cancelLabel="Continuar editando"
-          destructive
-          onConfirm={() => {
-            const restore = actions.reset();
-            setUndoDiscard(() => () => {
-              restore();
-              setLocalDraftSavedNotice(localDraftSavedNotice);
-              setStep(step);
-            });
-            setConfirmDiscard(false);
-            setLocalDraftSavedNotice(false);
-            setBasicsTouched(false);
-            setFocusRequest(undefined);
-            setStep(1);
-          }}
-          onCancel={() => setConfirmDiscard(false)}
-        />
-      ) : null}
       {confirmSaveForLater ? (
         <Dialog
           visible
@@ -885,5 +871,19 @@ function createStyles(colors: ColorPalette, wideWeb: boolean) {
     actionButtonsCol: { width: wideWeb ? 640 : "100%", gap: tokens.spacing[4], },
     secondaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: tokens.spacing[8], },
     secondaryRowSingle: { justifyContent: "center", },
+    draftBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: tokens.spacing[12],
+      paddingVertical: tokens.spacing[4],
+      borderRadius: tokens.radius.medium,
+      backgroundColor: colors.nature.sprout,
+      borderWidth: 1,
+      borderColor: `${colors.nature.foliage}30`,
+      gap: tokens.spacing[8],
+    },
+    draftBannerLeft: { flexDirection: "row", alignItems: "center", gap: tokens.spacing[6], flex: 1, },
+    draftBannerText: { ...tokens.typography.labelSmall, color: colors.nature.foliageDeep, fontWeight: tokens.fontWeight.medium, },
   });
 }

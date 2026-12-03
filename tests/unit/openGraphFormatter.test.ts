@@ -1,10 +1,11 @@
 import {
   buildBookOpenGraph,
   buildOpenGraphHtmlTags,
-  getIllustrativeCoverUrl,
-  injectOpenGraphIntoHtml,
+  buildSeboOpenGraph,
   DEFAULT_OG_IMAGE,
   DEFAULT_SITE_NAME,
+  getIllustrativeCoverUrl,
+  injectOpenGraphIntoHtml,
 } from "@/model/formatters/openGraphFormatter";
 
 describe("openGraphFormatter (Spec 119, ADR 0093)", () => {
@@ -136,5 +137,40 @@ describe("openGraphFormatter (Spec 119, ADR 0093)", () => {
     expect(resSemTitle).toContain("<title>Preço $&amp; e $` e $&#39; · Autor $&amp; | IpêBook Piripiri</title>");
     expect(resSemTitle.match(/<head>/g)).toHaveLength(1);
     expect(resSemTitle.match(/<\/head>/g)).toHaveLength(1);
+  });
+
+  it("monta metadados Open Graph para vitrine de Sebo Parceiro (Spec 146)", () => {
+    const meta = buildSeboOpenGraph({
+      slug: "milenabookss",
+      userId: "u-sebo-1",
+      name: "Milena Books",
+      storeAddress: "Centro, Piripiri - PI",
+      storeBio: "Acervo de literatura e acadêmicos.",
+      photoUrl: "https://imagens.exemplo.com/sebo.jpg",
+    });
+
+    expect(meta.title).toBe("Milena Books — Sebo Parceiro em Piripiri | IpêBook");
+    expect(meta.description).toContain("📍 Centro, Piripiri - PI.");
+    expect(meta.description).toContain("Acervo de literatura e acadêmicos.");
+    expect(meta.image).toBe("https://imagens.exemplo.com/sebo.jpg");
+    expect(meta.url).toBe("https://ipebook.app/sebo/milenabookss");
+    expect(meta.type).toBe("website");
+
+    const fallbackMeta = buildSeboOpenGraph({
+      userId: "u-sebo-2",
+      name: "Sebo Sem Slug",
+      photoUrl: "http://inseguro.example/foto.jpg",
+    });
+    expect(fallbackMeta.image).toBe(DEFAULT_OG_IMAGE);
+    expect(fallbackMeta.url).toBe("https://ipebook.app/perfil/u-sebo-2");
+
+    const batalhaMeta = buildSeboOpenGraph({
+      slug: "milenabookss",
+      userId: "u-sebo-3",
+      name: "Milena Books",
+      storeAddress: "Centro, Batalha - PI",
+    });
+    expect(batalhaMeta.title).toBe("Milena Books — Sebo Parceiro em Batalha | IpêBook");
+    expect(batalhaMeta.description).toContain("📍 Centro, Batalha - PI.");
   });
 });

@@ -253,6 +253,7 @@ describe('Diagnóstico de Saúde e Migrações do Supabase Remoto (Spec 049 / AD
       expect(resultado.ok).toBe(true);
       expect(resultado.funcoes.delete_user_account.existe).toBe(true);
       expect(resultado.funcoes.accept_book_request.existe).toBe(true);
+      expect(resultado.funcoes.count_completed_negotiations.existe).toBe(true);
     });
 
     it('identifica RPC ausente com código PGRST202 do PostgREST', async () => {
@@ -290,7 +291,19 @@ describe('Diagnóstico de Saúde e Migrações do Supabase Remoto (Spec 049 / AD
           v2_search_alerts: { existe: true, colunasValidas: ['modalities'] },
           v2_notifications: { existe: true },
           v2_reports: { existe: true },
-          v2_profiles: { existe: true, colunasValidas: ['photo_url', 'social_handle'] },
+          v2_profiles: {
+            existe: true,
+            colunasValidas: [
+              'photo_url',
+              'social_handle',
+              'account_type',
+              'verified_partner',
+              'store_slug',
+              'store_bio',
+              'store_address',
+              'store_hours',
+            ],
+          },
           v2_ratings: { existe: true },
           v2_user_preferences: { existe: true, colunasValidas: ['muted_types'] },
           v2_meetings: { existe: true },
@@ -306,13 +319,14 @@ describe('Diagnóstico de Saúde e Migrações do Supabase Remoto (Spec 049 / AD
           funcoes: {
             delete_user_account: { existe: true },
             accept_book_request: { existe: true },
+            count_completed_negotiations: { existe: true },
           },
         },
       };
 
       const resultado = reconciliarMigracoesLocais('supabase/migrations', contextoDiagnostico);
-      expect(resultado.total).toBe(46);
-      expect(resultado.aplicadas).toBe(46);
+      expect(resultado.total).toBe(50);
+      expect(resultado.aplicadas).toBe(50);
       expect(resultado.pendentes).toBe(0);
       expect(resultado.migracoes.every((m: any) => m.status === 'APLICADA')).toBe(true);
     });
@@ -340,14 +354,15 @@ describe('Diagnóstico de Saúde e Migrações do Supabase Remoto (Spec 049 / AD
           funcoes: {
             delete_user_account: { existe: true },
             accept_book_request: { existe: false }, // rpc ausente
+            count_completed_negotiations: { existe: false }, // rpc ausente
           },
         },
       };
 
       const resultado = reconciliarMigracoesLocais('supabase/migrations', contextoParcial);
-      expect(resultado.total).toBe(46);
-      expect(resultado.aplicadas).toBe(25);
-      expect(resultado.pendentes).toBe(21);
+      expect(resultado.total).toBe(50);
+      expect(resultado.aplicadas).toBe(27);
+      expect(resultado.pendentes).toBe(23);
 
       const pendentes = resultado.migracoes.filter((m: any) => m.status === 'PENDENTE');
       const arquivosPendentes = pendentes.map((m: any) => m.arquivo);
@@ -360,6 +375,7 @@ describe('Diagnóstico de Saúde e Migrações do Supabase Remoto (Spec 049 / AD
       expect(arquivosPendentes).toContain('202610240001_mensagens_negociacao.sql');
       expect(arquivosPendentes).toContain('202610260001_push_token_preferencias.sql');
       expect(arquivosPendentes).toContain('20261126212846_web_push_iphone.sql');
+      expect(arquivosPendentes).toContain('202612020001_sebo_parceiro.sql');
     });
   });
 
@@ -406,7 +422,7 @@ describe('Diagnóstico de Saúde e Migrações do Supabase Remoto (Spec 049 / AD
       const parsed = JSON.parse(relatorioJson);
       expect(parsed.ok).toBe(true);
       expect(parsed.url).toBe('https://projeto-vitest.supabase.co');
-      expect(parsed.migracoes.total).toBe(46);
+      expect(parsed.migracoes.total).toBe(50);
     });
 
     it('formata adequadamente falhas e pendências detectadas', async () => {

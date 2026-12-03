@@ -108,14 +108,20 @@ describe("Topo da Home — Botão de perfil e sem sino de notificações (Spec 0
   });
 
   it("renderiza o botão flutuante de anunciar livro na Home e navega ao tocar", async () => {
-    const onNavigateToCreateListing = jest.fn();
-    let screen!: Awaited<ReturnType<typeof render>>;
-    await act(async () => {
-      screen = await render(<Home onNavigateToCreateListing={onNavigateToCreateListing} />);
-    });
-    const addFab = screen.getByTestId("home-floating-add-button");
-    expect(addFab).toBeDefined();
-    fireEvent.press(addFab);
-    expect(onNavigateToCreateListing).toHaveBeenCalledTimes(1);
+    const originalOS = Platform.OS;
+    Platform.OS = "android";
+    try {
+      const onNavigateToCreateListing = jest.fn();
+      let screen!: Awaited<ReturnType<typeof render>>;
+      await act(async () => {
+        screen = await render(<Home onNavigateToCreateListing={onNavigateToCreateListing} />);
+      });
+      const addFab = screen.getByTestId("home-floating-add-button");
+      expect(addFab).toBeDefined();
+      fireEvent.press(addFab);
+      expect(onNavigateToCreateListing).toHaveBeenCalledTimes(1);
+    } finally {
+      Platform.OS = originalOS;
+    }
   });
 });

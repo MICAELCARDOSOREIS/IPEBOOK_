@@ -2,22 +2,28 @@ import { useMemo, useRef } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import {
   BOOK_CATEGORIES,
-  BOOK_CONDITIONS,
   BOOK_CONDITION_LABELS,
-  MAX_BOOK_DESCRIPTION_LENGTH,
+  BOOK_CONDITIONS,
   type BookCategory,
   type BookCondition,
+  MAX_BOOK_DESCRIPTION_LENGTH,
 } from "@/model/entities/book";
-import { DEFAULT_PIRIPIRI_LOCATION, PIRIPIRI_MEETING_POINT_NAMES } from "@/model/entities/location";
-import { fontFamily, tokens, type ColorPalette } from "@/view/tokens";
-import { useTheme } from "@/view/theme/ThemeProvider";
-import { useIsWideWeb } from "@/view/useIsWideWeb";
+import {
+  BATALHA_MEETING_POINT_ADDRESS,
+  BATALHA_MEETING_POINT_NAME,
+  DEFAULT_BATALHA_CITY,
+  DEFAULT_PIRIPIRI_LOCATION,
+  PIRIPIRI_MEETING_POINT_NAMES,
+} from "@/model/entities/location";
 import { categoryTone } from "@/view/categoryTone";
 import { Checkbox } from "@/view/components/Checkbox";
 import { Chip } from "@/view/components/Chip";
 import { InlineErrorCard } from "@/view/components/InlineErrorCard";
 import { IosCardSurface } from "@/view/components/IosCardSurface";
 import { TextField } from "@/view/components/TextField";
+import { useTheme } from "@/view/theme/ThemeProvider";
+import { type ColorPalette, fontFamily, tokens } from "@/view/tokens";
+import { useIsWideWeb } from "@/view/useIsWideWeb";
 
 /** Categorias canônicas sugeridas para publicação (ADR 0109). */
 export const LISTING_CATEGORIES = BOOK_CATEGORIES;
@@ -26,7 +32,9 @@ export type CreateListingStep3Props = {
   condition: BookCondition | null;
   category: string;
   description: string;
+  synopsis?: string;
   neighborhood?: string;
+  userCity?: string;
   isBox?: boolean;
   boxVolumesCount?: string;
   loading: boolean;
@@ -50,7 +58,9 @@ export function CreateListingStep3({
   condition,
   category,
   description,
+  synopsis,
   neighborhood = "",
+  userCity = DEFAULT_PIRIPIRI_LOCATION,
   isBox = false,
   boxVolumesCount = "",
   loading,
@@ -149,33 +159,63 @@ export function CreateListingStep3({
         ) : null}
       </IosCardSurface>
 
-      {/* 4. Local de retirada em Piripiri */}
+      {/* 4. Local de retirada conforme a cidade do cadastro */}
       <View style={styles.field}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionLabel}>Local de retirada</Text>
-          <Text style={styles.sectionHint}>Opcional · padrão Piripiri</Text>
+          <Text style={styles.sectionHint}>
+            {userCity === DEFAULT_BATALHA_CITY ? "Entrega em Batalha, PI" : "Opcional · padrão Piripiri"}
+          </Text>
         </View>
         <View style={styles.chipRow}>
-          {PIRIPIRI_MEETING_POINT_NAMES.map((locationName) => {
-            const isSelected = neighborhood === locationName;
-            return (
+          {userCity === DEFAULT_BATALHA_CITY ? (
+            <View style={{ gap: 6 }}>
               <Chip
-                key={locationName}
                 size="regular"
-                label={locationName}
-                accessibilityLabel={`Local de retirada ${locationName}`}
-                selected={isSelected}
-                onPress={() =>
-                  onSetNeighborhood?.(isSelected ? DEFAULT_PIRIPIRI_LOCATION : locationName)
+                label={BATALHA_MEETING_POINT_NAME}
+                accessibilityLabel={`Local de retirada ${BATALHA_MEETING_POINT_NAME}`}
+                selected={
+                  neighborhood === BATALHA_MEETING_POINT_NAME ||
+                  neighborhood === DEFAULT_BATALHA_CITY ||
+                  !neighborhood.trim()
                 }
+                onPress={() => onSetNeighborhood?.(BATALHA_MEETING_POINT_NAME)}
                 disabled={loading}
               />
-            );
-          })}
+              <Text style={styles.sectionHint}>{BATALHA_MEETING_POINT_ADDRESS}</Text>
+            </View>
+          ) : (
+            PIRIPIRI_MEETING_POINT_NAMES.map((locationName) => {
+              const isSelected = neighborhood === locationName;
+              return (
+                <Chip
+                  key={locationName}
+                  size="regular"
+                  label={locationName}
+                  accessibilityLabel={`Local de retirada ${locationName}`}
+                  selected={isSelected}
+                  onPress={() =>
+                    onSetNeighborhood?.(isSelected ? DEFAULT_PIRIPIRI_LOCATION : locationName)
+                  }
+                  disabled={loading}
+                />
+              );
+            })
+          )}
         </View>
       </View>
 
-      {/* 5. Descrição detalhada do anúncio */}
+      {/* 5. Sinopse encontrada pelo ISBN (quando disponível) */}
+      {synopsis?.trim() ? (
+        <IosCardSurface variant="neutral" style={styles.synopsisCard}>
+          <Text style={styles.synopsisTitle}>Sinopse preenchida pelo ISBN</Text>
+          <Text numberOfLines={5} style={styles.synopsisBody}>
+            {synopsis.trim()}
+          </Text>
+        </IosCardSurface>
+      ) : null}
+
+      {/* 6. Descrição detalhada do anúncio */}
       <View
         style={styles.field}
         onLayout={(event) => {
@@ -245,6 +285,24 @@ function createStyles(colors: ColorPalette, wideWeb: boolean) {
     boxVolumesContainer: {
       paddingLeft: tokens.spacing[8],
       paddingTop: tokens.spacing[4],
+    },
+    synopsisCard: {
+      padding: tokens.spacing[16],
+      borderRadius: tokens.radius.medium,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.book.paperEdge,
+      gap: tokens.spacing[6],
+    },
+    synopsisTitle: {
+      ...tokens.typography.footnote,
+      fontFamily: fontFamily.semiBold,
+      color: colors.m3.primary,
+    },
+    synopsisBody: {
+      ...tokens.typography.footnote,
+      color: colors.secondaryText,
+      lineHeight: 20,
     },
   });
 }

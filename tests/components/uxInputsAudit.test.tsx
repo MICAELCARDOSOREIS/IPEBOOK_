@@ -28,7 +28,7 @@ describe("auditoria de inputs, foco Web, textos e ícones (Spec 136 / UX)", () =
       </ThemeProvider>,
     );
 
-    const input = screen.getByLabelText("Buscar ponto de encontro em Piripiri");
+    const input = screen.getByLabelText("Buscar cidade");
     const flat = StyleSheet.flatten(input.props.style);
     expect(flat?.fontSize).toBeGreaterThanOrEqual(16);
   });

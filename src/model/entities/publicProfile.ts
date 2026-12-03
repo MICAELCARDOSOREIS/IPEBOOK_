@@ -1,3 +1,5 @@
+export type ProfileAccountType = "reader" | "sebo";
+
 export type PublicProfile = Readonly<{
   userId: string;
   name: string;
@@ -8,10 +10,25 @@ export type PublicProfile = Readonly<{
   completedNegotiations: number;
   photoUrl?: string;
   socialHandle?: string;
+  accountType?: ProfileAccountType;
+  verifiedPartner?: boolean;
+  storeSlug?: string;
+  storeBio?: string;
+  storeAddress?: string;
+  storeHours?: string;
 }>;
 
 export type ProfileEdits = Readonly<{
   name: string;
   photoUrl?: string;
   socialHandle?: string;
+  storeBio?: string;
+  storeAddress?: string;
+  storeHours?: string;
 }>;
+
+/** Resumo exibido no diretório público de sebos parceiros (/sebos, Spec 146). */
+export type SeboDirectoryEntry = PublicProfile &
+  Readonly<{
+    availableListingsCount: number;
+  }>;

@@ -3,7 +3,7 @@ import type {
   StoredUserPreferences,
   UserPreferencesUpdate,
 } from "@/model/datasources/iUserPreferencesDataSource";
-import { PIRIPIRI_NEIGHBORHOODS } from "@/model/entities/location";
+import { PIRIPIRI_NEIGHBORHOODS, REGIONAL_BETA_CITIES } from "@/model/entities/location";
 import {
   NOTIFICATION_TYPES,
   type NotificationType,
@@ -23,7 +23,11 @@ function toPreferences(stored: StoredUserPreferences): UserPreferences {
 }
 
 function isKnownNeighborhood(value: string | undefined): value is UserPreferences["neighborhood"] {
-  return value !== undefined && (PIRIPIRI_NEIGHBORHOODS as readonly string[]).includes(value);
+  return (
+    value !== undefined &&
+    ((PIRIPIRI_NEIGHBORHOODS as readonly string[]).includes(value) ||
+      (REGIONAL_BETA_CITIES as readonly string[]).includes(value))
+  );
 }
 
 /** Mantém só tipos de aviso conhecidos e sem repetição; descarta o que a pessoa não pode escolher (Spec 099). */
@@ -68,7 +72,7 @@ export class UserPreferencesUseCases implements IUserPreferencesUseCases {
     if (edits.neighborhood !== undefined) {
       const neighborhood = edits.neighborhood.trim() || undefined;
       if (neighborhood && !isKnownNeighborhood(neighborhood)) {
-        throw new ValidationError("Selecione um bairro válido de Piripiri.");
+        throw new ValidationError("Selecione uma cidade ou bairro válido de Piripiri ou Batalha.");
       }
       neighborhoodToSave = neighborhood;
     } else {

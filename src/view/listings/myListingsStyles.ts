@@ -10,7 +10,7 @@ export function createMyListingsStyles(colors: ColorPalette) {
       flexDirection: "row",
       alignItems: "center",
       paddingHorizontal: tokens.spacing[16],
-      paddingTop: tokens.spacing[8],
+      paddingTop: Platform.OS === "ios" ? tokens.spacing[8] : tokens.spacing[12],
       paddingBottom: tokens.spacing[12],
       gap: tokens.spacing[8],
     },
@@ -218,7 +218,7 @@ export function createMyListingsStyles(colors: ColorPalette) {
     scroll: {
       paddingTop: Platform.OS === "ios" ? tokens.spacing[4] : 0,
       paddingBottom: tokens.spacing[96] + tokens.spacing[64],
-      gap: tokens.spacing[8],
+      gap: tokens.spacing[16],
     },
     statsRow: {
       flexDirection: "row",
@@ -233,7 +233,7 @@ export function createMyListingsStyles(colors: ColorPalette) {
       borderRadius: tokens.radius.card,
       ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : {}),
       paddingHorizontal: tokens.spacing[6],
-      paddingVertical: tokens.spacing[8],
+      paddingVertical: tokens.spacing[10],
       gap: tokens.spacing[4],
       elevation: 1,
       shadowColor: colors.m3.shadow,
@@ -326,23 +326,20 @@ export function createMyListingsStyles(colors: ColorPalette) {
       color: colors.m3.primary,
       fontWeight: tokens.fontWeight.semiBold,
     },
-    // Abas em pílulas centralizadas no celular para equilibrar as margens laterais.
+    // Abas em pílulas que quebram linha (no celular, sem rolagem horizontal que corta o último chip).
     segmentRowAndroid: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: tokens.spacing[8],
     },
-    segmentRowWideLeft: {
-      justifyContent: "flex-start",
-    },
     summaryRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
       gap: tokens.spacing[12],
-      paddingVertical: tokens.spacing[2],
-      paddingBottom: tokens.spacing[4],
+      paddingVertical: tokens.spacing[6],
+      paddingBottom: tokens.spacing[8],
       paddingHorizontal: tokens.spacing[4],
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.book.paperEdge,

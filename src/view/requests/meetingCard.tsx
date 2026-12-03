@@ -3,7 +3,7 @@ import * as Linking from "expo-linking";
 import { StyleSheet, Text, View } from "react-native";
 import { makeMeetingViewModel } from "@/di/container";
 import type { Meeting } from "@/model/entities/meeting";
-import { PIRIPIRI_MEETING_POINTS } from "@/model/entities/meetingPoint";
+import { findMeetingPointByName } from "@/model/entities/meetingPoint";
 import { fontFamily, tokens, type ColorPalette } from "@/view/tokens";
 import { useTheme } from "@/view/theme/ThemeProvider";
 import { describeMeetingCountdown, formatMeetingWhen } from "@/view/meetingFormat";
@@ -130,7 +130,7 @@ export function MeetingCard({
     );
   }
 
-  const point = PIRIPIRI_MEETING_POINTS.find((item) => item.name === meeting.pointName);
+  const point = findMeetingPointByName(meeting.pointName);
   const mine = meeting.proposedBy === sessionUserId;
   const confirmed = meeting.status === "confirmed";
   const pastMeetings = (state.history ?? []).filter((m) => m.id !== meeting.id);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Book } from "@/model/entities/book";
 import { DomainError } from "@/model/errors";
 import type { IBookUseCases } from "@/usecase/iBookUseCases";
-import { notifyBooksCatalogMutated, registerBooksMemoryCache } from "@/viewmodel/sessionCacheRegistry";
+import { notifyBooksCatalogMutated, registerBooksMemoryCache, subscribeBooksCatalogMutated } from "@/viewmodel/sessionCacheRegistry";
 import { useAppForegroundRefresh, useDebouncedRealtimeCallback } from "@/viewmodel/useRealtimeSync";
 
 export type MyListingsState = {
@@ -25,6 +25,10 @@ export type MyListingsActions = {
 const sessionMyListingsCache = new Map<string, readonly Book[]>();
 
 registerBooksMemoryCache(() => {
+  sessionMyListingsCache.clear();
+});
+
+subscribeBooksCatalogMutated(() => {
   sessionMyListingsCache.clear();
 });
 

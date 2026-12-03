@@ -1,5 +1,6 @@
-import type React from "react";
 import { act, fireEvent, render } from "@testing-library/react-native";
+import type React from "react";
+import { Platform, StyleSheet } from "react-native";
 import type { PublicProfile } from "@/model/entities/publicProfile";
 import { PublicProfile as PublicProfileView } from "@/view/listings/publicProfile";
 
@@ -13,9 +14,9 @@ jest.mock("@/viewmodel/useChatWithUser", () => ({
 
 import * as Linking from "expo-linking";
 import { useAuthViewModel } from "@/viewmodel/useAuthViewModel";
-import { usePublicProfileViewModel } from "@/viewmodel/usePublicProfileViewModel";
 import { useChatWithUser } from "@/viewmodel/useChatWithUser";
 import { useProfileSafetyViewModel } from "@/viewmodel/useProfileSafetyViewModel";
+import { usePublicProfileViewModel } from "@/viewmodel/usePublicProfileViewModel";
 
 const profile = (over: Partial<PublicProfile> = {}): PublicProfile => ({
   userId: "ana",
@@ -54,11 +55,7 @@ function setup(
 }
 
 async function renderView(props: Partial<React.ComponentProps<typeof PublicProfileView>> = {}) {
-  let screen!: Awaited<ReturnType<typeof render>>;
-  await act(async () => {
-    screen = await render(<PublicProfileView userId="ana" {...props} />);
-  });
-  return screen;
+  return render(<PublicProfileView userId="ana" {...props} />);
 }
 
 describe("PublicProfile (spec 018 / issue #73)", () => {
@@ -117,7 +114,7 @@ describe("PublicProfile (spec 018 / issue #73)", () => {
     const reload = setup(null, { error: "Usuário não encontrado." });
     const screen = await renderView();
     expect(screen.getByRole("alert").props.children).toBe("Usuário não encontrado.");
-    await act(async () => { fireEvent.press(screen.getByText("Tentar novamente")); });
+    await fireEvent.press(screen.getByText("Tentar novamente"));
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -131,7 +128,7 @@ describe("PublicProfile (spec 018 / issue #73)", () => {
     const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
     setup(profile({ socialHandle: "@anapaula" }));
     const screen = await renderView();
-    fireEvent.press(screen.getByLabelText("Abrir Instagram @anapaula"));
+    await fireEvent.press(screen.getByLabelText("Abrir Instagram @anapaula"));
     expect(openURL).toHaveBeenCalledWith("https://instagram.com/anapaula");
     openURL.mockRestore();
   });
@@ -159,7 +156,7 @@ describe("PublicProfile (spec 018 / issue #73)", () => {
     setup(profile());
     const onBack = jest.fn();
     const screen = await renderView({ onBack });
-    fireEvent.press(screen.getByLabelText("Voltar"));
+    await fireEvent.press(screen.getByLabelText("Voltar"));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
@@ -167,7 +164,7 @@ describe("PublicProfile (spec 018 / issue #73)", () => {
     setup(profile({ userId: "ana", name: "Ana Paula" }));
     start.mockClear();
     const screen = await renderView();
-    fireEvent.press(screen.getByText("Conversar com Ana Paula"));
+    await fireEvent.press(screen.getByText("Conversar com Ana Paula"));
     expect(start).toHaveBeenCalledTimes(1);
   });
 
@@ -219,5 +216,187 @@ describe("PublicProfile (spec 018 / issue #73)", () => {
     const screen = await renderView();
     expect(screen.getByText("Conversar com Biblioteca")).toBeDefined();
     expect(screen.getByLabelText("Conversar com Biblioteca Comunitária de Piripiri")).toBeDefined();
+  });
+
+  it("exibe selo, bio, endereço e horário quando é Sebo Parceiro verificado (Spec 146)", async () => {
+    setup(
+      profile({
+        name: "Milena Books",
+        accountType: "sebo",
+        verifiedPartner: true,
+        storeSlug: "milenabookss",
+        storeBio: "Acervo de literatura e acadêmicos.",
+        storeAddress: "Centro, Piripiri - PI",
+        storeHours: "Seg a Sáb, 08h às 18h",
+        socialHandle: "@milenabookss",
+      }),
+    );
+    const screen = await renderView({ slug: "milenabookss" });
+    expect(screen.getByTestId("sebo-partner-badge")).toBeDefined();
+    expect(screen.getByTestId("sebo-storefront-info")).toBeDefined();
+    expect(screen.getByText("Acervo de literatura e acadêmicos.")).toBeDefined();
+    expect(screen.getByText(/Centro, Piripiri - PI/)).toBeDefined();
+    expect(screen.getByText(/Seg a Sáb, 08h às 18h/)).toBeDefined();
+    expect(screen.getByLabelText("Compartilhar vitrine de Milena Books no WhatsApp")).toBeDefined();
+  });
+
+  it("exibe o endereço de Batalha na vitrine sem duplicar Batalha, PI no cabeçalho", async () => {
+    setup(
+      profile({
+        userId: "sebo-batalha",
+        name: "Milena Books",
+        accountType: "sebo",
+        verifiedPartner: true,
+        storeSlug: "milenabookss",
+        storeAddress: "Centro, Batalha - PI",
+      }),
+    );
+    const screen = await renderView({ slug: "milenabookss", onOpenSebos: jest.fn() });
+    expect(screen.getByText("Centro, Batalha - PI")).toBeDefined();
+    expect(screen.queryByText("Batalha, PI")).toBeNull();
+    expect(screen.queryByText("Piripiri, PI")).toBeNull();
+  });
+
+  it("encaminha visitante deslogado para entrar ao clicar em Conversar ou Denunciar quando onRequireSignIn existe", async () => {
+    setup(profile({ userId: "sebo-1", name: "Milena Books" }));
+    start.mockClear();
+    const onRequireSignIn = jest.fn();
+    const screen = await renderView({ onRequireSignIn });
+
+    await fireEvent.press(screen.getByLabelText("Conversar com Milena Books"));
+    await fireEvent.press(screen.getByLabelText("Denunciar ou bloquear"));
+
+    expect(onRequireSignIn).toHaveBeenCalledTimes(2);
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("garante título nível 1, alvo tátil Web >= 48 dp no Instagram, cópia do link e atalhos da loja para o titular", async () => {
+    const prevOS = Platform.OS;
+    const prevClipboard = (globalThis as { navigator?: { clipboard?: unknown } }).navigator?.clipboard;
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Platform.OS = "web";
+    Object.defineProperty(globalThis, "navigator", {
+      value: { ...(globalThis.navigator ?? {}), clipboard: { writeText } },
+      configurable: true,
+    });
+    const onCreateListing = jest.fn();
+    const onEditProfile = jest.fn();
+
+    try {
+      setup(
+        profile({
+          userId: "sebo-1",
+          name: "Milena Books",
+          accountType: "sebo",
+          verifiedPartner: true,
+          storeSlug: "milenabookss",
+          socialHandle: "@milenabookss",
+        }),
+        { viewerId: "sebo-1" },
+      );
+
+      const screen = await renderView({ slug: "milenabookss", onCreateListing, onEditProfile });
+      expect(screen.getByText("Milena Books").props["aria-level"]).toBe(1);
+
+      const socialLink = screen.getByLabelText("Abrir Instagram @milenabookss");
+      const socialStyle = StyleSheet.flatten(socialLink.props.style as never) as { minHeight?: number };
+      expect(socialStyle.minHeight).toBeGreaterThanOrEqual(48);
+
+      await fireEvent.press(screen.getByLabelText("Copiar link da vitrine de Milena Books"));
+      expect(writeText).toHaveBeenCalledWith("https://ipebook.app/sebo/milenabookss");
+      expect(screen.getByText("Link copiado!")).toBeDefined();
+      expect(screen.getByText("Link da vitrine copiado para compartilhar.").props.accessibilityLiveRegion).toBe("polite");
+
+      expect(screen.getByLabelText("Anunciar livro no seu sebo")).toBeDefined();
+      expect(screen.getByTestId("sebo-owner-banner")).toBeDefined();
+      expect(screen.getByText("ipebook.app/sebo/milenabookss")).toBeDefined();
+      await fireEvent.press(screen.getByLabelText("Anunciar livro no seu sebo"));
+      await fireEvent.press(screen.getByLabelText("Editar dados do sebo"));
+      expect(onCreateListing).toHaveBeenCalledTimes(1);
+      expect(onEditProfile).toHaveBeenCalledTimes(1);
+    } finally {
+      Platform.OS = prevOS;
+      Object.defineProperty(globalThis, "navigator", {
+        value: { ...(globalThis.navigator ?? {}), clipboard: prevClipboard },
+        configurable: true,
+      });
+    }
+  });
+
+  it("remove métricas sociais e denúncia da vitrine /sebo/[slug] e leva ao perfil ao tocar em Ver perfil", async () => {
+    const onOpenProfile = jest.fn();
+    setup(
+      profile({
+        userId: "sebo-1",
+        name: "Milena Books",
+        accountType: "sebo",
+        verifiedPartner: true,
+        storeSlug: "milenabookss",
+      }),
+    );
+
+    const screen = await renderView({ slug: "milenabookss", onOpenProfile });
+
+    expect(screen.getByTestId("sebo-showcase-header")).toBeDefined();
+    expect(screen.getByTestId("sebo-showcase-actions")).toBeDefined();
+    expect(screen.queryByTestId("sebo-owner-banner")).toBeNull();
+    expect(screen.queryByText("WhatsApp")).toBeNull();
+    expect(screen.getByLabelText("Compartilhar vitrine de Milena Books no WhatsApp")).toBeDefined();
+    expect(screen.queryByText("Sem avaliações ainda")).toBeNull();
+    expect(screen.queryByText("Negociações concluídas")).toBeNull();
+    expect(screen.queryByText(/Na comunidade desde/)).toBeNull();
+    expect(screen.queryByLabelText("Denunciar ou bloquear")).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText("Ver perfil de Milena Books"));
+    expect(onOpenProfile).toHaveBeenCalledWith("sebo-1");
+  });
+
+  it("exibe métricas, entrada na comunidade, denúncia e atalho para a vitrine ao abrir o perfil do sebo em /perfil/[userId]", async () => {
+    const onOpenSebo = jest.fn();
+    setup(
+      profile({
+        userId: "sebo-1",
+        name: "Milena Books",
+        accountType: "sebo",
+        verifiedPartner: true,
+        storeSlug: "milenabookss",
+      }),
+    );
+
+    const screen = await renderView({ userId: "sebo-1", onOpenSebo });
+
+    expect(screen.getByText("Sem avaliações ainda")).toBeDefined();
+    expect(screen.getByText("Negociações concluídas")).toBeDefined();
+    expect(screen.getByText(/Na comunidade desde/)).toBeDefined();
+    expect(screen.getByLabelText("Denunciar ou bloquear")).toBeDefined();
+    expect(screen.queryByTestId("owner-listings")).toBeNull();
+    expect(screen.queryByText(/Acervo de/)).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText("Abrir vitrine do sebo Milena Books"));
+    expect(onOpenSebo).toHaveBeenCalledWith("milenabookss");
+  });
+
+  it("organiza /perfil/[userId] em duas colunas equilibradas na Web larga", async () => {
+    const useIsWideWebModule = await import("@/view/useIsWideWeb");
+    const wideSpy = jest.spyOn(useIsWideWebModule, "useIsWideWeb").mockReturnValue(true);
+
+    try {
+      setup(
+        profile({
+          userId: "sebo-1",
+          name: "Milena Books",
+          accountType: "sebo",
+          verifiedPartner: true,
+          storeSlug: "milenabookss",
+        }),
+      );
+
+      const screen = await renderView({ userId: "sebo-1", onOpenSebo: jest.fn() });
+      expect(screen.getByTestId("profile-wide-columns")).toBeDefined();
+      expect(screen.getByTestId("profile-wide-left")).toBeDefined();
+      expect(screen.getByTestId("profile-wide-right")).toBeDefined();
+    } finally {
+      wideSpy.mockRestore();
+    }
   });
 });

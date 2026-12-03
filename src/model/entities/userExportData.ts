@@ -42,7 +42,18 @@ export interface UserExportData {
   userId: string;
   exportedAt: string;
   account: User | null;
-  profile: { name: string; joinedAt: string; photoUrl?: string; socialHandle?: string } | null;
+  profile: {
+    name: string;
+    joinedAt: string;
+    photoUrl?: string;
+    socialHandle?: string;
+    accountType?: "reader" | "sebo";
+    verifiedPartner?: boolean;
+    storeSlug?: string;
+    storeBio?: string;
+    storeAddress?: string;
+    storeHours?: string;
+  } | null;
   preferences: ExportedUserPreferences | null;
   listings: ExportedBook[];
   sentRequests: ExportedBookRequest[];

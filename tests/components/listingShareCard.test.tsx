@@ -5,7 +5,7 @@ import { ListingShareCard } from "@/view/components/ListingShareCard";
 const book = { id: "b1", title: "Dom Casmurro", author: "Machado de Assis", modality: "sale" as const, price: 25, neighborhood: "Centro", photoUrl: "https://cdn/capa.jpg" };
 
 describe("ListingShareCard (Spec 092)", () => {
-  it("mostra título, autor, preço, bairro e o endereço por escrito, e avisa quando a capa carrega", async () => {
+  it("mostra título, autor, preço e bairro sem exibir a URL dentro da imagem, e avisa quando a capa carrega", async () => {
     const onCoverSettled = jest.fn();
     const screen = await render(<ListingShareCard book={book} url="https://ipebook.app/livro/b1" onCoverSettled={onCoverSettled} />);
     expect(screen.getByText("Dom Casmurro")).toBeDefined();
@@ -13,7 +13,7 @@ describe("ListingShareCard (Spec 092)", () => {
     expect(screen.getByText("Venda")).toBeDefined();
     expect(screen.getByText("R$ 25,00")).toBeDefined();
     expect(screen.getByText("Centro, Piripiri")).toBeDefined();
-    expect(screen.getByText("ipebook.app/livro/b1")).toBeDefined();
+    expect(screen.queryByText("ipebook.app/livro/b1")).toBeNull();
     // A capa é uma <Image>; ao terminar de carregar, avisa quem vai capturar o cartão.
     const cover = screen.toJSON() as { children?: unknown[] } | null;
     expect(cover).not.toBeNull();

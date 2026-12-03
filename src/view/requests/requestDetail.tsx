@@ -6,13 +6,8 @@ import { IosBlurBottomBar } from "@/view/components/IosBlurBottomBar";
 import { useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
 import { triggerHaptic } from "@/view/haptics";
 import { LoadingState } from "@/view/components/LoadingState";
-import {
-  makeAuthViewModel,
-  makeDeliveryStatus,
-  makeNegotiationRatingViewModel,
-  makeRequestDetailViewModel,
-} from "@/di/container";
-import { tokens, type ColorPalette } from "@/view/tokens";
+import { makeAuthViewModel, makeDeliveryStatus, makeNegotiationRatingViewModel, makeRequestDetailViewModel } from "@/di/container";
+import { fontFamily, tokens, type ColorPalette } from "@/view/tokens";
 import { useTheme } from "@/view/theme/ThemeProvider";
 import { formatPrice } from "@/view/formatPrice";
 import { COMMUNITY_MEMBER } from "@/view/requests/receivedRequests";
@@ -26,9 +21,7 @@ import { useIsWideWeb } from "@/view/useIsWideWeb";
 import { Avatar } from "@/view/components/Avatar";
 import { AppIcon } from "@/view/components/AppIcon";
 import { NegotiationRatingModal } from "@/view/requests/NegotiationRatingModal";
-import { NegotiationStepper } from "@/view/requests/NegotiationStepper";
 import { FilledButton } from "@/view/components/FilledButton";
-import { TextButton } from "@/view/components/TextButton";
 import { Dialog } from "@/view/components/Dialog";
 import { WEB_MAX_WIDTH, WEB_GUTTER } from "@/view/webLayout";
 import { useGuardedPress } from "@/view/useGuardedPress";
@@ -42,6 +35,7 @@ export type RequestDetailProps = {
   requestId: string;
   sessionUserId: string;
   onBack?: () => void;
+  onCancelSuccess?: (isOwner: boolean, bookId: string) => void;
   onNavigateToBookDetail?: (bookId: string) => void;
   /** Abre `06.04`/`06.13` para combinar ou reagendar (Spec 052). */
   onScheduleMeeting?: () => void;
@@ -60,6 +54,7 @@ export function RequestDetail({
   requestId,
   sessionUserId,
   onBack,
+  onCancelSuccess,
   onNavigateToBookDetail,
   onScheduleMeeting,
   onOpenChat,
@@ -102,6 +97,7 @@ export function RequestDetail({
   const [ratingModalVisible, setRatingModalVisible] = useState(false);
   const [cancellingRequest, setCancellingRequest] = useState(false);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   // Web larga: coluna mais larga; livro e encontro de um lado, entrega e pessoa do outro.
   const wide = useIsWideWeb();
   // Concluída pela entrega por QR (Spec 095); a avaliação sozinha vale para negociações anteriores.
@@ -192,8 +188,8 @@ export function RequestDetail({
           isIos && (iosGlass ? styles.iosChatButtonGlass : styles.iosChatButtonOpaque),
         ])}
       >
-        <AppIcon name="chat" size={20} color={isIos ? colors.m3.onPrimary : colors.m3.onSecondaryContainer} />
-        <Text style={[styles.chatButtonText, isIos && styles.iosChatButtonText]}>Conversar</Text>
+        <AppIcon name="chat" size={20} color={colors.m3.onPrimary} />
+        <Text style={styles.chatButtonText}>Conversar</Text>
       </Pressable>
     </View>
   ) : null;
@@ -205,12 +201,34 @@ export function RequestDetail({
       </IosBlurBottomBar>
     ) : null;
 
+  const canCancelNegotiation = Boolean(detail && !closed && !completed && actions.cancelRequest);
+  const cancelHeaderButton = canCancelNegotiation ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={detail?.isOwner ? "Cancelar negociação" : "Desistir deste pedido"}
+      hitSlop={8}
+      onPress={() => {
+        setCancelError(null);
+        setConfirmCancelOpen(true);
+      }}
+      style={withPress(styles.headerCancelButton)}
+    >
+      <AppIcon name="close" size={22} color={colors.m3.onSurfaceVariant} />
+    </Pressable>
+  ) : undefined;
+
   return (
     <ScrollEdgeScreen
-      testID="request-detail-screen"
       style={styles.page}
-      edges={Platform.OS === "android" && fixedBottomChatBar ? ["top", "left", "right"] : undefined}
-      header={<TopAppBar title="Acompanhar encontro" onBack={guardedBack} contentMaxWidth={wide ? WIDE_CONTENT_MAX_WIDTH : undefined} />}
+      edges={fixedBottomChatBar ? ["top", "left", "right"] : undefined}
+      header={
+        <TopAppBar
+          title="Acompanhar encontro"
+          onBack={guardedBack}
+          rightAction={cancelHeaderButton}
+          contentMaxWidth={wide ? WIDE_CONTENT_MAX_WIDTH : undefined}
+        />
+      }
       overlay={fixedBottomChatBar}
     >
       <ScrollEdgeScrollView
@@ -271,7 +289,53 @@ export function RequestDetail({
               ) : null}
 
               {/* Onde a negociação está: aceita → encontro combinado → concluída. */}
-              {closed ? null : <NegotiationStepper steps={progress} currentStep={currentStep} />}
+              {closed ? null : (
+              <View
+                accessible
+                accessibilityRole="progressbar"
+                accessibilityLabel={`Andamento: ${progress.filter((item) => item.done).length} de ${progress.length} etapas. ${progress.find((item) => !item.done)?.label ?? "Tudo concluído"}`}
+                style={styles.progressRow}
+              >
+                {progress.map((item, index) => {
+                  const current = index === currentStep;
+                  const nextDone = progress[index + 1]?.done;
+                  return (
+                  <View
+                    key={item.label}
+                    accessibilityLabel={current ? `Etapa atual: ${item.label}` : undefined}
+                    style={styles.progressItem}
+                  >
+                    <View style={styles.progressDotRow}>
+                      <View
+                        style={[
+                          styles.progressLine,
+                          index > 0 && item.done && styles.progressLineDone,
+                          index === 0 && styles.progressLineHidden,
+                        ]}
+                      />
+                      <View style={[styles.progressDot, item.done && styles.progressDotDone, current && styles.progressDotCurrent]}>
+                        {item.done ? (
+                          <AppIcon name="check" size={14} color={colors.surface} />
+                        ) : (
+                          <Text style={[styles.progressNumber, current && styles.progressNumberCurrent]}>{index + 1}</Text>
+                        )}
+                      </View>
+                      <View
+                        style={[
+                          styles.progressLine,
+                          index < progress.length - 1 && item.done && (nextDone || index + 1 === currentStep) && styles.progressLineDone,
+                          index === progress.length - 1 && styles.progressLineHidden,
+                        ]}
+                      />
+                    </View>
+                    <Text style={[styles.progressLabel, item.done && styles.progressLabelDone, current && styles.progressLabelCurrent]}>
+                      {item.label}
+                    </Text>
+                  </View>
+                  );
+                })}
+              </View>
+              )}
               {awaitingMyConfirmation && !completed ? (
                 <View accessibilityRole="alert" style={styles.yourTurn}>
                   <AppIcon name="info" size={18} color={colors.actionDeep} />
@@ -326,16 +390,6 @@ export function RequestDetail({
                         : "Quem anunciou ainda não respondeu. O encontro é combinado depois do aceite."
                       : "Esta negociação foi encerrada e não terá encontro."}
                   </Text>
-                  {awaitingAnswer && !detail.isOwner && actions.cancelRequest ? (
-                    <View style={styles.cancelRequestRow}>
-                      <TextButton
-                        label="Desistir deste pedido"
-                        tone="danger"
-                        accessibilityLabel="Desistir deste pedido"
-                        onPress={() => setConfirmCancelOpen(true)}
-                      />
-                    </View>
-                  ) : null}
                 </View>
               ) : (
                 <MeetingCard
@@ -438,23 +492,40 @@ export function RequestDetail({
 
       <Dialog
         visible={confirmCancelOpen}
-        title="Desistir do pedido?"
-        message="Se desistir agora, o pedido será cancelado e quem anunciou será informado."
-        confirmLabel="Sim, desistir"
+        title={detail?.isOwner ? "Cancelar negociação?" : "Desistir da negociação?"}
+        message={
+          cancelError ??
+          (detail?.isOwner
+            ? "Se cancelar agora, quem pediu será informado e o livro volta a ficar disponível no catálogo."
+            : "Se desistir agora, a negociação será cancelada e o livro volta a ficar disponível para outras pessoas.")
+        }
+        confirmLabel={detail?.isOwner ? "Sim, cancelar" : "Sim, desistir"}
         cancelLabel="Voltar"
         destructive
         loading={cancellingRequest}
         onConfirm={async () => {
           if (!actions.cancelRequest) return;
           setCancellingRequest(true);
+          setCancelError(null);
           try {
             await actions.cancelRequest();
             setConfirmCancelOpen(false);
+            if (isIos) triggerHaptic("success");
+            if (onCancelSuccess && detail) {
+              onCancelSuccess(detail.isOwner, detail.book.id);
+            } else {
+              onBack?.();
+            }
+          } catch (error) {
+            setCancelError(error instanceof Error ? error.message : "Não foi possível cancelar agora.");
           } finally {
             setCancellingRequest(false);
           }
         }}
-        onCancel={() => setConfirmCancelOpen(false)}
+        onCancel={() => {
+          setCancelError(null);
+          setConfirmCancelOpen(false);
+        }}
       />
 
       {detail ? (
@@ -480,6 +551,7 @@ export function RequestDetail({
 export type RequestDetailScreenProps = {
   requestId: string;
   onBack?: () => void;
+  onCancelSuccess?: (isOwner: boolean, bookId: string) => void;
   onRequireSignIn?: () => void;
   onNavigateToBookDetail?: (bookId: string) => void;
   onScheduleMeeting?: () => void;
@@ -492,6 +564,7 @@ export type RequestDetailScreenProps = {
 export default function RequestDetailScreen({
   requestId,
   onBack,
+  onCancelSuccess,
   onRequireSignIn,
   onNavigateToBookDetail,
   onScheduleMeeting,
@@ -514,6 +587,7 @@ export default function RequestDetailScreen({
       requestId={requestId}
       sessionUserId={authState.user.id}
       onBack={onBack}
+      onCancelSuccess={onCancelSuccess}
       onNavigateToBookDetail={onNavigateToBookDetail}
       onScheduleMeeting={onScheduleMeeting}
       onOpenChat={onOpenChat}
@@ -525,6 +599,29 @@ export default function RequestDetailScreen({
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
+    progressRow: { flexDirection: "row", justifyContent: "space-between" },
+    progressItem: { flex: 1, alignItems: "center", gap: tokens.spacing[4] },
+    progressDotRow: { flexDirection: "row", alignItems: "center", width: "100%" },
+    progressLine: { flex: 1, height: 2, backgroundColor: colors.m3.outlineVariant },
+    progressLineDone: { backgroundColor: colors.action },
+    progressLineHidden: { backgroundColor: "transparent" },
+    progressDot: {
+      width: 24,
+      height: 24,
+      borderRadius: tokens.radius.cardSmall,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: colors.m3.outline,
+    },
+    progressDotDone: { backgroundColor: colors.action, borderColor: colors.action },
+    progressNumber: { ...tokens.typography.labelMedium, color: colors.m3.onSurfaceVariant },
+    progressLabel: { ...tokens.typography.labelMedium, color: colors.m3.onSurfaceVariant, textAlign: "center" },
+    progressLabelDone: { color: colors.text },
+    // Etapa em andamento (Spec 083): contorno e número verdes, rótulo em negrito.
+    progressDotCurrent: { borderColor: colors.action, borderWidth: 2 },
+    progressNumberCurrent: { color: colors.action, fontWeight: tokens.fontWeight.bold },
+    progressLabelCurrent: { color: colors.action, fontWeight: tokens.fontWeight.bold },
     yourTurn: {
       flexDirection: "row",
       alignItems: "center",
@@ -659,8 +756,8 @@ function createStyles(colors: ColorPalette) {
   sectionHeader: {
     flex: 1,
     ...tokens.typography.titleMedium,
-    fontFamily: tokens.typography.displayLarge.fontFamily,
-    color: colors.text,
+    fontFamily: fontFamily.semiBold,
+    color: colors.m3.onSurface,
   },
   bodyText: {
     ...tokens.typography.bodyMedium,
@@ -691,7 +788,7 @@ function createStyles(colors: ColorPalette) {
     maxWidth: 520,
     paddingHorizontal: tokens.spacing[16],
     paddingTop: tokens.spacing[12],
-    paddingBottom: tokens.spacing[8],
+    paddingBottom: Platform.OS === "web" ? tokens.spacing[12] : tokens.spacing[8],
   },
   personText: { flex: 1, minWidth: 0, gap: tokens.spacing[2] },
   personName: { ...tokens.typography.bodyLarge, fontWeight: tokens.fontWeight.semiBold, color: colors.m3.onSurface },
@@ -701,11 +798,10 @@ function createStyles(colors: ColorPalette) {
     alignItems: "center",
     justifyContent: "center",
     gap: tokens.spacing[8],
-    minHeight: 50,
-    minWidth: 140,
+    minHeight: tokens.accessibility.touchTarget,
     paddingHorizontal: tokens.spacing[20],
     borderRadius: tokens.radius.full,
-    backgroundColor: colors.m3.secondaryContainer,
+    backgroundColor: colors.action,
   },
   iosChatButtonGlass: {
     borderCurve: "continuous",
@@ -722,9 +818,6 @@ function createStyles(colors: ColorPalette) {
   chatButtonText: {
     ...tokens.typography.labelLarge,
     fontWeight: tokens.fontWeight.semiBold,
-    color: colors.m3.onSecondaryContainer,
-  },
-  iosChatButtonText: {
     color: colors.m3.onPrimary,
   },
   infoCard: {
@@ -773,35 +866,18 @@ function createStyles(colors: ColorPalette) {
     color: colors.secondaryText,
     lineHeight: 18,
   },
-  pointsList: {
-    gap: tokens.spacing[10],
-    marginTop: tokens.spacing[6],
-  },
-  pointRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: tokens.spacing[8],
-    paddingVertical: tokens.spacing[4],
-  },
-  pointTextContainer: {
-    flex: 1,
-    gap: tokens.spacing[2],
-  },
-  pointName: {
-    ...tokens.typography.bodyMedium,
-    fontWeight: tokens.fontWeight.semiBold,
-    color: colors.text,
-  },
-  pointAddress: {
-    ...tokens.typography.footnote,
-    color: colors.secondaryText,
-  },
-  cancelRequestRow: {
+  pointsList: { gap: tokens.spacing[10], marginTop: tokens.spacing[6] },
+  pointRow: { flexDirection: "row", alignItems: "flex-start", gap: tokens.spacing[8], paddingVertical: tokens.spacing[4] },
+  pointTextContainer: { flex: 1, gap: tokens.spacing[2] },
+  pointName: { ...tokens.typography.bodyMedium, fontWeight: tokens.fontWeight.semiBold, color: colors.text },
+  pointAddress: { ...tokens.typography.footnote, color: colors.secondaryText },
+  headerCancelButton: {
+    width: 40,
+    height: 40,
     alignItems: "center",
-    marginTop: tokens.spacing[4],
-    paddingTop: tokens.spacing[4],
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.m3.outlineVariant,
+    justifyContent: "center",
+    borderRadius: tokens.radius.full,
+    ...(Platform.OS === "web" ? ({ cursor: "pointer", userSelect: "none" } as never) : {}),
   },
   });
 }

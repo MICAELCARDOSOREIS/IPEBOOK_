@@ -14,6 +14,26 @@ export class ShareUseCases implements IShareUseCases {
     return `/livro/${bookId.trim()}`;
   }
 
+  buildSeboSharePath(target: { slug?: string; userId: string }): string {
+    const cleanSlug = target.slug?.trim().toLowerCase();
+    if (cleanSlug) return `/sebo/${cleanSlug}`;
+    const cleanUserId = target.userId?.trim();
+    if (!cleanUserId) throw new ValidationError("Perfil inválido.");
+    return `/perfil/${cleanUserId}`;
+  }
+
+  buildSeboWhatsAppMessage(sebo: { name: string; storeAddress?: string }, url: string): string {
+    const lines = [
+      `📚 *${sebo.name.trim()}* no IpêBook`,
+      sebo.storeAddress?.trim()
+        ? `📍 ${sebo.storeAddress.trim()} · Piripiri, PI`
+        : "📍 Piripiri · PI",
+      "🌿 Confira o acervo disponível para compra, troca e doação:",
+      url.trim(),
+    ];
+    return lines.join("\n");
+  }
+
   buildShareMessage(listing: ShareableListing, url: string): string {
     const priceText =
       listing.modality === "sale" && listing.price ? ` por R$ ${listing.price.toFixed(2)}` : "";

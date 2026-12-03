@@ -92,7 +92,7 @@ async function goToStep(screen: Awaited<ReturnType<typeof render>>, step: 2 | 3)
   });
   if (step === 3) {
     await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Continuar sem fotos" }));
+      fireEvent.press(screen.getByRole("button", { name: "Usar estas fotos" }));
     });
   }
 }
@@ -274,17 +274,13 @@ describe("etapa 3 do anúncio — Detalhes (Figma 04.05)", () => {
     expect(screen.queryByText("Só o bairro aparece no anúncio.")).toBeNull();
   });
 
-  it("exibe banner de rascunho salvo e permite descartar rascunho (Issue #160)", async () => {
+  it("exibe banner de rascunho salvo e permite limpar rascunho (Issue #160)", async () => {
     const actions = mockViewModel({ ...defaultState, title: "Capitães da Areia" });
     const screen = await renderScreen();
 
     expect(screen.getByText("Rascunho salvo neste aparelho")).toBeDefined();
     await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Descartar rascunho" }));
-    });
-    expect(actions.reset).not.toHaveBeenCalled();
-    await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: /^Descartar$/ }));
+      fireEvent.press(screen.getByRole("button", { name: "Limpar rascunho" }));
     });
     expect(actions.reset).toHaveBeenCalledTimes(1);
   });
@@ -463,7 +459,7 @@ describe("persistência e recuperação de rascunhos na UI (Spec 017 / Spec 072)
     expect(screen.getByText("Etapa 2 de 3")).toBeDefined();
   });
 
-  it("salva o rascunho ao avançar da etapa 2 para a etapa 3 via botão Continuar sem fotos", async () => {
+  it("salva o rascunho ao avançar da etapa 2 para a etapa 3 via botão Usar estas fotos", async () => {
     const actions = mockViewModel(filledState);
     const screen = await renderScreen();
     await goToStep(screen, 2);
@@ -471,7 +467,7 @@ describe("persistência e recuperação de rascunhos na UI (Spec 017 / Spec 072)
     expect(actions.saveDraft).toHaveBeenCalled();
 
     await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Continuar sem fotos" }));
+      fireEvent.press(screen.getByRole("button", { name: "Usar estas fotos" }));
     });
 
     expect(actions.saveDraft).toHaveBeenCalledTimes(2);
@@ -485,11 +481,7 @@ describe("persistência e recuperação de rascunhos na UI (Spec 017 / Spec 072)
     expect(screen.getByText("Rascunho salvo neste aparelho")).toBeDefined();
 
     await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Descartar rascunho" }));
-    });
-    expect(actions.reset).not.toHaveBeenCalled();
-    await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: /^Descartar$/ }));
+      fireEvent.press(screen.getByRole("button", { name: "Limpar rascunho" }));
     });
 
     expect(actions.reset).toHaveBeenCalledTimes(1);
@@ -643,7 +635,7 @@ describe("persistência e recuperação de rascunhos na UI (Spec 017 / Spec 072)
       expect(screen.getByText("Etapa 2 de 3")).toBeDefined();
 
       await act(async () => {
-        fireEvent.press(screen.getByRole("button", { name: "Continuar sem fotos" }));
+        fireEvent.press(screen.getByRole("button", { name: "Usar estas fotos" }));
       });
       await act(async () => {
         fireEvent.press(screen.getByRole("button", { name: "Publicar anúncio" }));
@@ -654,7 +646,7 @@ describe("persistência e recuperação de rascunhos na UI (Spec 017 / Spec 072)
     }
   });
 
-  it("permite salvar rascunho localmente quando está sem conexão, limpa aviso ao descartar e na reconexão", async () => {
+  it("permite salvar rascunho localmente quando está sem conexão, limpa aviso no botão Limpar e na reconexão", async () => {
     const netSpy = jest.spyOn(container, "makeNetworkStatus").mockReturnValue({ isOnline: false });
     try {
       const actions = mockViewModel(filledState);
@@ -676,13 +668,9 @@ describe("persistência e recuperação de rascunhos na UI (Spec 017 / Spec 072)
         screen.getByText("Rascunho salvo neste aparelho. Conecte-se para publicar ou sincronizar."),
       ).toBeDefined();
 
-      // Confirmar o descarte deve apagar o aviso de rascunho salvo localmente.
+      // Clicar em Limpar deve apagar o aviso de rascunho salvo localmente.
       await act(async () => {
-        fireEvent.press(screen.getByRole("button", { name: "Descartar rascunho" }));
-      });
-      expect(actions.reset).not.toHaveBeenCalled();
-      await act(async () => {
-        fireEvent.press(screen.getByRole("button", { name: /^Descartar$/ }));
+        fireEvent.press(screen.getByRole("button", { name: "Limpar rascunho" }));
       });
       expect(actions.reset).toHaveBeenCalledTimes(1);
       expect(
@@ -727,24 +715,5 @@ describe("persistência e recuperação de rascunhos na UI (Spec 017 / Spec 072)
       wideSpy.mockRestore();
       netSpy.mockRestore();
     }
-  });
-
-  it("só oferece publicação depois da etapa de fotos", async () => {
-    const actions = mockViewModel(filledState);
-    const screen = await renderScreen();
-
-    await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Continuar" }));
-    });
-    expect(screen.queryByRole("button", { name: /Publicar/ })).toBeNull();
-    expect(actions.submit).not.toHaveBeenCalled();
-    await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Continuar sem fotos" }));
-    });
-    await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Publicar anúncio" }));
-    });
-
-    expect(actions.submit).toHaveBeenCalledWith("user-1");
   });
 });

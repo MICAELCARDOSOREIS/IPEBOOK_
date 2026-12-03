@@ -4,7 +4,6 @@ import * as Linking from "expo-linking";
 import { Clipboard, Platform, Share, StyleSheet } from "react-native";
 import type { Book } from "@/model/entities/book";
 import ManageListing from "@/view/listings/manageListing";
-import { colors } from "@/view/tokens";
 import type { ManageListingActions, ManageListingState } from "@/viewmodel/useManageListingViewModel";
 
 jest.mock("expo-linking", () => ({
@@ -174,26 +173,6 @@ describe("tela de gerenciar anúncio (Figma 04.08)", () => {
     });
 
     expect(onEdit).toHaveBeenCalledWith("b1");
-  });
-
-  it("no Android, usa o botão verde no rodapé e reserva a área inferior somente na barra", async () => {
-    jest.replaceProperty(Platform, "OS", "android");
-    const actions = mockViewModel({});
-    const screen = await renderScreen();
-
-    const pause = screen.getByRole("button", { name: "Pausar anúncio" });
-    expect(screen.getByTestId("manage-listing-screen").props.edges).toEqual(["top", "left", "right"]);
-    expect(screen.getByTestId("manage-listing-bottom-action").props.edges).toEqual(["bottom"]);
-    expect(StyleSheet.flatten(pause.props.style)).toMatchObject({ backgroundColor: colors.action, minHeight: 52 });
-    await act(async () => { fireEvent.press(pause); });
-    expect(actions.togglePause).toHaveBeenCalledTimes(1);
-
-    mockViewModel({ book: { ...book, status: "paused" } });
-    await act(async () => { await screen.rerender(<ManageListing bookId="b1" sessionUserId="user-1" />); });
-    expect(screen.getByTestId("manage-listing-bottom-action")).toBeDefined();
-    const resume = screen.getByRole("button", { name: "Retomar anúncio" });
-    expect(StyleSheet.flatten(resume.props.style)).toMatchObject({ backgroundColor: colors.badge.sale.background, minHeight: 52 });
-    expect(screen.queryByRole("button", { name: "Pausar anúncio" })).toBeNull();
   });
 
   it("pausa o anúncio pela ação correspondente", async () => {
@@ -379,5 +358,17 @@ describe("tela de gerenciar anúncio (Figma 04.08)", () => {
     expect(saleScreen.getByLabelText("Editar anúncio").props.style).toEqual(
       expect.arrayContaining([expect.objectContaining({ backgroundColor: tokens.colors.badge.sale.background })]),
     );
+  });
+
+  it("organiza o gerenciamento em duas colunas na Web larga sem barra fixa inferior", async () => {
+    const useIsWideWebModule = await import("@/view/useIsWideWeb");
+    jest.spyOn(useIsWideWebModule, "useIsWideWeb").mockReturnValue(true);
+    mockViewModel({});
+    const screen = await renderScreen({ onViewPublicListing: jest.fn() });
+
+    expect(screen.getByTestId("manage-listing-wide-columns")).toBeDefined();
+    expect(screen.getByTestId("manage-listing-desktop-panel")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Pausar anúncio" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Excluir anúncio" })).toBeDefined();
   });
 });

@@ -1,4 +1,4 @@
-import type { Book, BookCondition, BookModality } from "@/model/entities/book";
+import type { BookCondition, BookModality } from "@/model/entities/book";
 import {
   BOOK_CONDITIONS,
   MAX_BOOK_DESCRIPTION_LENGTH,
@@ -114,7 +114,7 @@ export function validateBookPayload(input: unknown): BookValidationResult {
   }
 
   if (!isValidBetaLocation(raw.city as string | undefined, raw.state as string | undefined)) {
-    errors.push("O Ipebook está em fase beta exclusivamente em Piripiri, PI.");
+    errors.push("O Ipebook está em fase beta exclusivamente em Piripiri e Batalha, PI.");
   }
 
   if (raw.photoUrl !== undefined && raw.photoUrl !== null) {

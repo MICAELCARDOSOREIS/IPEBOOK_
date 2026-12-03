@@ -2,22 +2,22 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { BOOK_CATEGORIES, type Book } from "@/model/entities/book";
 import type { IBookUseCases } from "@/usecase/iBookUseCases";
 import type { ISearchHistoryUseCases } from "@/usecase/iSearchHistoryUseCases";
-import { useHomeViewModel } from "@/viewmodel/useHomeViewModel";
 import {
+  type ActiveFilter,
   DEFAULT_SEARCH_FILTERS,
   activeFilters as deriveActiveFilters,
   describeResults,
   filterBooks,
   removeFilter,
-  sortBooks,
-  type ActiveFilter,
   type SearchConditionFilter,
   type SearchFilterKey,
   type SearchFilters,
   type SearchModalityFilter,
   type SearchPriceRange,
   type SearchSortOption,
+  sortBooks,
 } from "@/viewmodel/searchFilters";
+import { useHomeViewModel } from "@/viewmodel/useHomeViewModel";
 
 export type {
   ActiveFilter,
@@ -117,11 +117,11 @@ export function useSearchViewModel(
   // Com um local específico escolhido, avisa quando o vazio vem só do local.
   const isAllLocations =
     neighborhood === "all" ||
+    neighborhood === "Todas as cidades" ||
     neighborhood === "Todos os bairros" ||
     neighborhood === "Todos os bairros (Piripiri)" ||
     neighborhood === "Piripiri (Todos os locais)" ||
-    neighborhood === "Piripiri (Todos)" ||
-    neighborhood === "Piripiri";
+    neighborhood === "Piripiri (Todos)";
 
   const matchesInOtherNeighborhoods = useMemo(
     () =>

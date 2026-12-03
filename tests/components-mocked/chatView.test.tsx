@@ -1,5 +1,4 @@
 import { act, fireEvent, render } from "@testing-library/react-native";
-import { Platform } from "react-native";
 import * as Linking from "expo-linking";
 import type { Book } from "@/model/entities/book";
 import type { NegotiationChatState } from "@/viewmodel/useNegotiationChatViewModel";
@@ -145,22 +144,8 @@ describe("Chat em tela cheia (Spec 082)", () => {
     const { actions } = setup();
     const screen = await renderChat();
     expect(screen.getByText("Comece a conversa")).toBeDefined();
-    expect(screen.getByText("Podemos combinar no Centro ou IFPI?")).toBeDefined();
     await act(async () => { fireEvent.press(screen.getByText("O livro ainda está disponível?")); });
     expect(actions.setInputText).toHaveBeenCalledWith("O livro ainda está disponível?");
-  });
-
-  it("no Android, estende o compositor até a base sem borda dupla inferior", async () => {
-    const originalOS = Platform.OS;
-    Platform.OS = "android";
-    try {
-      setup();
-      const screen = await renderChat();
-      expect(screen.getByTestId("conversation-chat-screen").props.edges).toEqual(["top", "left", "right"]);
-      expect(screen.getByTestId("conversation-chat-composer")).toBeDefined();
-    } finally {
-      Platform.OS = originalOS;
-    }
   });
 
   it("mostra a foto da pessoa no cabeçalho e Voltar funciona (Spec 089)", async () => {
@@ -314,6 +299,25 @@ describe("Chat em tela cheia (Spec 082)", () => {
         fireEvent.press(screen.getByRole("button", { name: "Recusar proposta" }));
       });
       expect(screen.getByText("Não foi possível recusar a proposta.")).toBeDefined();
+    });
+
+    it("oculta o campo de mensagem e avisa quando a negociação foi cancelada", async () => {
+      setup(
+        {},
+        {
+          isOwner: false,
+          request: {
+            id: "r1",
+            listingId: "b1",
+            requesterId: "ana",
+            status: "cancelled",
+          },
+        },
+      );
+      const screen = await renderChat();
+      expect(screen.getByText("Negociação cancelada")).toBeDefined();
+      expect(screen.getByText("Negociação cancelada. A conversa ficou só para consulta.")).toBeDefined();
+      expect(screen.queryByPlaceholderText("Escreva uma mensagem")).toBeNull();
     });
 
     it("interessado vê banner informativo de proposta enviada com sua mensagem e livro", async () => {

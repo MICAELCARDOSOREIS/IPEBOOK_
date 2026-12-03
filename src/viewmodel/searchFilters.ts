@@ -120,15 +120,22 @@ function matchesNeighborhood(book: Book, neighborhood: string): boolean {
   const norm = neighborhood.trim().toLowerCase();
   if (
     norm === "all" ||
+    norm === "todas as cidades" ||
     norm === "todos os bairros" ||
     norm === "todos os bairros (piripiri)" ||
     norm === "piripiri (todos os locais)" ||
-    norm === "piripiri (todos)" ||
-    norm === "piripiri"
+    norm === "piripiri (todos)"
   ) {
     return true;
   }
   const bookLoc = (book.neighborhood || "").trim().toLowerCase();
+  const bookCity = (book.city || "").trim().toLowerCase();
+  if (norm === "piripiri") {
+    return !bookCity.includes("batalha") && !bookLoc.includes("batalha");
+  }
+  if (norm.includes("batalha")) {
+    return bookLoc.includes("batalha") || bookCity.includes("batalha");
+  }
   if (!bookLoc) return false;
   return bookLoc === norm || bookLoc.includes(norm) || norm.includes(bookLoc);
 }

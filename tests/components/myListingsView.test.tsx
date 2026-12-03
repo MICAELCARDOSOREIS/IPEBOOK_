@@ -213,24 +213,30 @@ describe("tela de Meus Anúncios (ISO/IEC 25010 - Usabilidade e Acessibilidade)"
 
     expect(screen.getByText("Sua estante começa com um livro")).toBeDefined();
     expect(screen.getByText("Sua estante começa com um livro")).toBeDefined();
-    const btn = screen.getByRole("button", { name: "Anunciar livro" });
+    const btn = screen.getByRole("button", { name: "Cadastrar anúncio" });
     fireEvent.press(btn);
     expect(onNavigateToCreateListing).toHaveBeenCalledTimes(1);
   });
 
   it("no celular o Anunciar livro é um único FAB do Material 3 no canto inferior, não um botão no cabeçalho", async () => {
-    const livro: Book = { id: "b13", title: "Iracema", author: "Alencar", modality: "trade", ownerId: "user-1", status: "available" };
-    mockViewModel({ books: [livro] });
-    let screen!: Awaited<ReturnType<typeof render>>;
-    await act(async () => {
-      screen = await render(<MyListings sessionUserId="user-1" onNavigateToCreateListing={jest.fn()} />);
-    });
-    const fabs = screen.getAllByLabelText("Anunciar livro");
-    expect(fabs).toHaveLength(1);
-    const raw = fabs[0].props.style;
-    const resolved = typeof raw === "function" ? raw({ pressed: false }) : raw;
-    const style = Object.assign({}, ...[resolved].flat(Infinity).filter(Boolean));
-    expect(style).toMatchObject({ position: "absolute", width: 56, height: 56 });
+    const originalOS = Platform.OS;
+    Platform.OS = "android";
+    try {
+      const livro: Book = { id: "b13", title: "Iracema", author: "Alencar", modality: "trade", ownerId: "user-1", status: "available" };
+      mockViewModel({ books: [livro] });
+      let screen!: Awaited<ReturnType<typeof render>>;
+      await act(async () => {
+        screen = await render(<MyListings sessionUserId="user-1" onNavigateToCreateListing={jest.fn()} />);
+      });
+      const fabs = screen.getAllByLabelText("Anunciar livro");
+      expect(fabs).toHaveLength(1);
+      const raw = fabs[0].props.style;
+      const resolved = typeof raw === "function" ? raw({ pressed: false }) : raw;
+      const style = Object.assign({}, ...[resolved].flat(Infinity).filter(Boolean));
+      expect(style).toMatchObject({ position: "absolute", width: 56, height: 56 });
+    } finally {
+      Platform.OS = originalOS;
+    }
   });
 
   it("lista cada anúncio como linha com resumo e seta para o gerenciamento (Spec 043, RN-04)", async () => {
@@ -485,29 +491,35 @@ describe("tela de Meus Anúncios (ISO/IEC 25010 - Usabilidade e Acessibilidade)"
   });
 
   it("oferece o botão Anunciar livro quando já existe estante (Figma 05.01)", async () => {
-    const livro: Book = {
-      id: "b12",
-      title: "Memórias Póstumas",
-      author: "Machado de Assis",
-      modality: "donation",
-      ownerId: "user-1",
-      status: "available",
-    };
-    mockViewModel({ books: [livro] });
-    const onNavigateToCreateListing = jest.fn();
-    let screen!: Awaited<ReturnType<typeof render>>;
+    const originalOS = Platform.OS;
+    Platform.OS = "android";
+    try {
+      const livro: Book = {
+        id: "b12",
+        title: "Memórias Póstumas",
+        author: "Machado de Assis",
+        modality: "donation",
+        ownerId: "user-1",
+        status: "available",
+      };
+      mockViewModel({ books: [livro] });
+      const onNavigateToCreateListing = jest.fn();
+      let screen!: Awaited<ReturnType<typeof render>>;
 
-    await act(async () => {
-      screen = await render(
-        <MyListings sessionUserId="user-1" onNavigateToCreateListing={onNavigateToCreateListing} />,
-      );
-    });
+      await act(async () => {
+        screen = await render(
+          <MyListings sessionUserId="user-1" onNavigateToCreateListing={onNavigateToCreateListing} />,
+        );
+      });
 
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText("Anunciar livro"));
-    });
+      await act(async () => {
+        fireEvent.press(screen.getByLabelText("Anunciar livro"));
+      });
 
-    expect(onNavigateToCreateListing).toHaveBeenCalledTimes(1);
+      expect(onNavigateToCreateListing).toHaveBeenCalledTimes(1);
+    } finally {
+      Platform.OS = originalOS;
+    }
   });
 
   it("filtra a estante por status (Todos, Ativos, Pausados, Reservados) e mostra estado vazio contextual (Issue #161)", async () => {

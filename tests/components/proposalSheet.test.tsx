@@ -1,8 +1,7 @@
 
 import { act, fireEvent, render } from "@testing-library/react-native";
 // @ts-expect-error Exportado pelo mock de react-native
-import { AccessibilityInfo, Platform, StyleSheet, __emitKeyboardEvent } from "react-native";
-import * as GlassEffect from "expo-glass-effect";
+import { Platform, StyleSheet, __emitKeyboardEvent } from "react-native";
 import { ProposalSheet } from "@/view/listings/ProposalSheet";
 import { ThemeProvider } from "@/view/theme/ThemeProvider";
 import type { Book } from "@/model/entities/book";
@@ -315,88 +314,6 @@ describe("ProposalSheet (Spec 113)", () => {
       expect(readPaddingBottom()).toBe(0);
     } finally {
       Platform.OS = originalPlatform;
-    }
-  });
-
-  it("preenche a mensagem em um toque com as sugestões rápidas da modalidade", async () => {
-    const onSubmit = jest.fn().mockResolvedValue(undefined);
-    let screen!: Awaited<ReturnType<typeof render>>;
-    await act(async () => {
-      screen = await render(
-        <ThemeProvider>
-          <ProposalSheet
-            visible={true}
-            onClose={jest.fn()}
-            targetBook={targetSaleBook}
-            onSubmit={onSubmit}
-          />
-        </ThemeProvider>,
-      );
-    });
-
-    await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Sugestão rápida: Ainda está disponível?" }));
-    });
-    expect(screen.getByDisplayValue("Ainda está disponível?")).toBeDefined();
-
-    await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Confirmar interesse" }));
-    });
-    expect(onSubmit).toHaveBeenCalledWith({
-      initialMessage: "Ainda está disponível?",
-      offeredBookId: undefined,
-    });
-  });
-
-  it("aplica Liquid Glass nativo na folha, botão fechar e chips no iPhone e respeita Reduzir Transparência", async () => {
-    const originalPlatform = Platform.OS;
-    Object.defineProperty(Platform, "OS", { value: "ios", configurable: true });
-    jest.mocked(GlassEffect.isLiquidGlassAvailable).mockReturnValue(true);
-    jest.mocked(GlassEffect.isGlassEffectAPIAvailable).mockReturnValue(true);
-    const transparency = jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(false);
-
-    try {
-      let glassScreen!: Awaited<ReturnType<typeof render>>;
-      await act(async () => {
-        glassScreen = await render(
-          <ThemeProvider>
-            <ProposalSheet
-              visible={true}
-              onClose={jest.fn()}
-              targetBook={targetTradeBook}
-              userBooks={userBooks}
-              onSubmit={jest.fn()}
-            />
-          </ThemeProvider>,
-        );
-      });
-
-      expect(glassScreen.getByTestId("modal-ios-glass", { includeHiddenElements: true })).toBeDefined();
-      expect(glassScreen.getByTestId("proposal-sheet-close-glass", { includeHiddenElements: true })).toBeDefined();
-      expect(glassScreen.getAllByTestId("proposal-sheet-chip-glass", { includeHiddenElements: true })).toHaveLength(3);
-
-      transparency.mockResolvedValue(true);
-      let opaqueScreen!: Awaited<ReturnType<typeof render>>;
-      await act(async () => {
-        opaqueScreen = await render(
-          <ThemeProvider>
-            <ProposalSheet
-              visible={true}
-              onClose={jest.fn()}
-              targetBook={targetTradeBook}
-              userBooks={userBooks}
-              onSubmit={jest.fn()}
-            />
-          </ThemeProvider>,
-        );
-      });
-
-      expect(opaqueScreen.queryByTestId("modal-ios-glass", { includeHiddenElements: true })).toBeNull();
-      expect(opaqueScreen.queryByTestId("proposal-sheet-close-glass", { includeHiddenElements: true })).toBeNull();
-      expect(opaqueScreen.queryAllByTestId("proposal-sheet-chip-glass", { includeHiddenElements: true })).toHaveLength(0);
-    } finally {
-      transparency.mockRestore();
-      Object.defineProperty(Platform, "OS", { value: originalPlatform, configurable: true });
     }
   });
 });

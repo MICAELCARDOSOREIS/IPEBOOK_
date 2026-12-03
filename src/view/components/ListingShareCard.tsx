@@ -10,8 +10,8 @@ import { IpeRibbon } from "@/view/components/IpeRibbon";
 export type ListingShareCardProps = {
   book: Pick<Book, "id" | "title" | "author" | "modality" | "price" | "neighborhood" | "photoUrl"> &
     Partial<Pick<Book, "condition" | "category" | "isBox" | "boxVolumesCount">>;
-  /** Endereço do anúncio, escrito na imagem (sem `https://`). */
-  url: string;
+  /** @deprecated O link vai no texto compartilhado junto com a imagem, não dentro do cartão. */
+  url?: string;
   /** Chamado quando a capa terminou de carregar (ou falhou): a captura espera por isso. */
   onCoverSettled?: () => void;
 };
@@ -34,7 +34,7 @@ function offerText(book: ListingShareCardProps["book"]): string {
  * claro de propósito: a imagem tem que ficar igual para quem a recebe.
  */
 export const ListingShareCard = forwardRef<ComponentRef<typeof View>, ListingShareCardProps>(function ListingShareCard(
-  { book, url, onCoverSettled },
+  { book, onCoverSettled },
   ref,
 ) {
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -44,7 +44,6 @@ export const ListingShareCard = forwardRef<ComponentRef<typeof View>, ListingSha
   }, [book.photoUrl]);
 
   const tone = tokens.colors.badge[book.modality];
-  const display = url.replace(/^https?:\/\//, "");
   const styles = useMemo(() => createStyles(), []);
   const illustrative = useMemo(() => getIllustrativeCover(book.id), [book.id]);
 
@@ -58,11 +57,11 @@ export const ListingShareCard = forwardRef<ComponentRef<typeof View>, ListingSha
         <IpeMark size={36} />
         <View style={styles.headerTexts}>
           <Text style={styles.brand}>IpêBook</Text>
-          <Text style={styles.tagline}>Livros de quem mora perto de você · Piripiri, PI</Text>
+          <Text style={styles.tagline} numberOfLines={1}>Livros perto de você · Piripiri</Text>
         </View>
       </View>
 
-      <View style={[styles.coverArea, { backgroundColor: tone.background }]}>
+      <View style={styles.coverArea}>
         {hasValidPhoto ? (
           <View style={styles.coverFrame}>
             <Image
@@ -129,12 +128,6 @@ export const ListingShareCard = forwardRef<ComponentRef<typeof View>, ListingSha
         <Text style={styles.author} numberOfLines={1}>{book.author}</Text>
         {metaDetails ? <Text style={styles.metaDetails} numberOfLines={1}>{metaDetails}</Text> : null}
         {book.neighborhood ? <Text style={styles.where}>{`${book.neighborhood}, Piripiri`}</Text> : null}
-        <Text style={styles.trustLine}>Ponto recomendado em Piripiri · Confirmação por QR Code</Text>
-      </View>
-
-      <View style={styles.linkPill}>
-        <Text style={styles.linkLabel}>Veja no IpêBook</Text>
-        <Text style={styles.link} numberOfLines={1}>{display}</Text>
       </View>
     </View>
   );
@@ -142,22 +135,26 @@ export const ListingShareCard = forwardRef<ComponentRef<typeof View>, ListingSha
 
 function createStyles() {
   const light = tokens.colors;
-  const brown = light.ipe.onContainer;
   return StyleSheet.create({
     card: {
-      width: 340,
-      gap: tokens.spacing[12],
-      padding: tokens.spacing[16],
+      width: 360,
+      gap: tokens.spacing[14],
+      padding: tokens.spacing[18],
       borderRadius: tokens.radius.extraLarge,
-      borderWidth: 6,
-      borderColor: light.ipe.trunk,
-      backgroundColor: light.ipe.container,
+      borderWidth: 1,
+      borderColor: light.border,
+      backgroundColor: light.background,
     },
-    header: { flexDirection: "row", alignItems: "center", gap: tokens.spacing[8] },
+    header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: tokens.spacing[8] },
     headerTexts: { flex: 1 },
-    brand: { ...tokens.typography.titleBar, fontFamily: fontFamily.brand, fontWeight: tokens.fontWeight.bold, color: brown },
-    tagline: { ...tokens.typography.captionSmall, fontWeight: tokens.fontWeight.semiBold, letterSpacing: tokens.letterSpacing.taglineCompact, color: brown, opacity: 0.8 },
-    coverArea: { alignItems: "center", paddingVertical: tokens.spacing[16], borderRadius: tokens.radius.card },
+    brand: { ...tokens.typography.titleBar, fontFamily: fontFamily.brand, fontWeight: tokens.fontWeight.bold, color: light.text },
+    tagline: { ...tokens.typography.captionSmall, fontWeight: tokens.fontWeight.medium, color: light.secondaryText },
+    coverArea: {
+      alignItems: "center",
+      paddingVertical: tokens.spacing[20],
+      borderRadius: tokens.radius.large,
+      backgroundColor: light.actionDeep,
+    },
     coverFrame: {
       width: COVER_WIDTH,
       height: COVER_HEIGHT,
@@ -206,14 +203,10 @@ function createStyles() {
       ...tokens.typography.captionSmall,
       fontWeight: tokens.fontWeight.bold,
     },
-    offer: { ...tokens.typography.titleBlock, fontWeight: tokens.fontWeight.bold, color: brown },
-    title: { ...tokens.typography.brandTitle, color: brown },
-    author: { ...tokens.typography.subheadline, color: brown, opacity: 0.85 },
-    metaDetails: { ...tokens.typography.footnote, fontWeight: tokens.fontWeight.medium, color: brown, opacity: 0.78 },
-    where: { ...tokens.typography.footnote, fontWeight: tokens.fontWeight.semiBold, color: brown, opacity: 0.85 },
-    trustLine: { ...tokens.typography.captionSmall, fontWeight: tokens.fontWeight.semiBold, color: light.nature.foliage },
-    linkPill: { alignItems: "center", paddingVertical: tokens.spacing[8], borderRadius: tokens.radius.medium, backgroundColor: light.ipe.trunk },
-    linkLabel: { ...tokens.typography.captionSmall, fontWeight: tokens.fontWeight.semiBold, letterSpacing: tokens.letterSpacing.tagline, textTransform: "uppercase", color: light.ipe.container, opacity: 0.85 },
-    link: { ...tokens.typography.titleMedium, fontWeight: tokens.fontWeight.bold, color: light.ipe.container },
+    offer: { ...tokens.typography.titleBlock, fontWeight: tokens.fontWeight.bold, color: light.text },
+    title: { ...tokens.typography.brandTitle, fontFamily: fontFamily.brand, color: light.text },
+    author: { ...tokens.typography.subheadline, color: light.secondaryText },
+    metaDetails: { ...tokens.typography.footnote, fontWeight: tokens.fontWeight.medium, color: light.secondaryText },
+    where: { ...tokens.typography.footnote, fontWeight: tokens.fontWeight.semiBold, color: light.text },
   });
 }

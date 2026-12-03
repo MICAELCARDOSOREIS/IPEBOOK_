@@ -274,6 +274,14 @@ export class SupabaseUserDataExportDataSource implements IUserDataExportDataSour
               joinedAt: profileRes.data.created_at,
               photoUrl: profileRes.data.photo_url ?? undefined,
               socialHandle: profileRes.data.social_handle ?? undefined,
+              ...(profileRes.data.account_type ? { accountType: profileRes.data.account_type } : {}),
+              ...(profileRes.data.verified_partner !== undefined && profileRes.data.verified_partner !== null
+                ? { verifiedPartner: Boolean(profileRes.data.verified_partner) }
+                : {}),
+              ...(profileRes.data.store_slug ? { storeSlug: profileRes.data.store_slug } : {}),
+              ...(profileRes.data.store_bio ? { storeBio: profileRes.data.store_bio } : {}),
+              ...(profileRes.data.store_address ? { storeAddress: profileRes.data.store_address } : {}),
+              ...(profileRes.data.store_hours ? { storeHours: profileRes.data.store_hours } : {}),
             }
           : null,
         preferences,

@@ -27,6 +27,7 @@ import { useGuardedPress } from "@/view/useGuardedPress";
 import { useOnRefocus } from "@/view/useRefocusKey";
 import { useIsWideWeb } from "@/view/useIsWideWeb";
 import { withPress } from "@/view/pressFeedback";
+import { WEB_GUTTER, WEB_MAX_WIDTH } from "@/view/webLayout";
 
 export type ManageListingProps = {
   bookId: string;
@@ -62,7 +63,6 @@ export default function ManageListing({
   const [shareState, shareActions] = makeShareListingViewModel();
   const { colors } = useTheme();
   const isIos = Platform.OS === "ios";
-  const isAndroid = Platform.OS === "android";
   const opaqueIos = useOpaqueIosSurfaces();
   const iosGlass = isIos && !opaqueIos;
   const styles = useMemo(() => createManageListingStyles(colors), [colors]);
@@ -81,8 +81,9 @@ export default function ManageListing({
   }, [shareState.linkCopied, shareActions.dismissLinkCopied]);
 
   const handleRemove = async () => {
-    const removed = await actions.remove();
+    // Fecha o Modal antes da chamada assíncrona para evitar conflito de transição no UIKit do iOS ao navegar de volta.
     setConfirmingRemoval(false);
+    const removed = await actions.remove();
     if (removed) guardedRemoved();
   };
 
@@ -107,12 +108,14 @@ export default function ManageListing({
     await shareActions.copyLink(state.book.id);
   };
 
-  const contentMaxWidth = wide ? 1120 : 560;
+  const contentMaxWidth = wide ? WEB_MAX_WIDTH : 560;
+  const contentHorizontalPadding = wide ? WEB_GUTTER : tokens.spacing[16];
 
   if (state.loading) {
     return (
       <ScreenContainer
         maxWidth={contentMaxWidth}
+        paddingHorizontal={contentHorizontalPadding}
         header={<TopAppBar contentMaxWidth={contentMaxWidth} title="Gerenciar anúncio" onBack={guardedBack} />}
         scroll={false}
       >
@@ -127,6 +130,7 @@ export default function ManageListing({
     return (
       <ScreenContainer
         maxWidth={contentMaxWidth}
+        paddingHorizontal={contentHorizontalPadding}
         header={<TopAppBar contentMaxWidth={contentMaxWidth} title="Gerenciar anúncio" onBack={guardedBack} />}
         scroll={false}
       >
@@ -146,8 +150,17 @@ export default function ManageListing({
   const reserved = book.status === "reserved";
   const locked = reserved || delivered;
   const canOpenAcceptedChat = reserved && Boolean(state.acceptedRequestId) && Boolean(onOpenChat);
-  const useDefaultBottomActionTone = canOpenAcceptedChat || (isAndroid && book.status === "available");
-  const location = [book.neighborhood, book.city, book.state].filter(Boolean).join(" · ");
+  const cityName = book.city?.trim() || "Piripiri";
+  const neighborhoodPart = book.neighborhood?.trim();
+  const location = [
+    neighborhoodPart,
+    book.city?.trim() && book.city.trim().toLowerCase() !== neighborhoodPart?.toLowerCase()
+      ? book.city.trim()
+      : null,
+    book.state?.trim(),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const shareUrl = `${SHARE_BASE_URL}/livro/${book.id}`;
   const shareUrlDisplay = shareUrl.replace(/^https?:\/\//, "");
   const shareStatusNotice = paused
@@ -219,7 +232,7 @@ export default function ManageListing({
       }
     : {
         title: "Anúncio ativo",
-        hint: "Visível no catálogo de Piripiri.",
+        hint: `Visível no catálogo de ${cityName}.`,
         icon: "checkCircle",
         tone: "active",
         iconColor: modalityTheme.outlineAccent,
@@ -259,12 +272,301 @@ export default function ManageListing({
     </Pressable>
   );
 
+  const primaryStatusAction = (
+    <FilledButton
+      label={canOpenAcceptedChat ? "Ir para a conversa" : paused ? "Retomar anúncio" : "Pausar anúncio"}
+      accessibilityHint={
+        canOpenAcceptedChat
+          ? "Abre a conversa da negociação aceita para combinar o encontro."
+          : paused
+            ? "Reativa este anúncio para voltar a ser encontrado pelos leitores."
+            : "Oculta temporariamente este livro das buscas e do catálogo sem apagá-lo."
+      }
+      backgroundColor={canOpenAcceptedChat ? undefined : modalityTheme.accentBg}
+      textColor={canOpenAcceptedChat ? undefined : modalityTheme.accentText}
+      disabled={canOpenAcceptedChat ? state.busy : state.busy || locked}
+      loading={state.busy}
+      onPress={() => {
+        if (canOpenAcceptedChat && state.acceptedRequestId) {
+          guardedOpenChat(state.acceptedRequestId);
+          return;
+        }
+        void actions.togglePause();
+      }}
+    />
+  );
+
+  const bookOverviewSummary = (
+    <View
+      style={styles.bookSummary}
+      accessible={true}
+      accessibilityRole="summary"
+      accessibilityLabel={bookSummaryA11y}
+    >
+      <View style={styles.bookRow}>
+        <BookCover
+          id={book.id}
+          title={book.title}
+          photoUrl={book.photoUrl}
+          variant="list"
+        />
+        <View style={styles.bookTexts}>
+          <Text accessibilityRole="header" style={styles.bookTitle}>
+            {book.title}
+          </Text>
+          <Text style={styles.bookAuthor}>
+            {book.author}
+          </Text>
+
+          <View style={styles.tagRow}>
+            <Tag variant={book.modality} />
+            {book.price !== undefined ? (
+              <Text style={[styles.price, { color: modalityTheme.outlineAccent }]}>
+                {formatPrice(book.price)}
+              </Text>
+            ) : null}
+          </View>
+
+          <View style={styles.metaRow}>
+            {book.condition ? (
+              <View style={styles.metaBadge}>
+                <Text style={styles.bookMeta}>{BOOK_CONDITION_LABELS[book.condition]}</Text>
+              </View>
+            ) : null}
+            {location ? (
+              <View style={styles.metaBadge}>
+                <AppIcon name="place" size={13} color={colors.secondaryText} />
+                <Text style={styles.bookMeta}>
+                  {location}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+
+  const statusSummaryBox = (
+    <View
+      accessible={true}
+      accessibilityRole="summary"
+      accessibilityLiveRegion="polite"
+      accessibilityLabel={`Status do anúncio: ${statusConfig.title}. ${statusConfig.hint}`}
+      style={[
+        styles.statusBox,
+        wide && styles.statusBoxWide,
+        statusConfig.tone === "paused" && styles.statusBoxPaused,
+        statusConfig.tone === "reserved" && styles.statusBoxReserved,
+        (statusConfig.tone === "active" || delivered) && {
+          backgroundColor: modalityTheme.softBg,
+          borderColor: modalityTheme.softBorder,
+        },
+      ]}
+    >
+      <View style={styles.statusHeader}>
+        <View style={[styles.statusIconBadge, { backgroundColor: statusConfig.badgeBg }]}>
+          <AppIcon
+            name={statusConfig.icon}
+            size={20}
+            color={statusConfig.iconColor}
+          />
+        </View>
+        <View style={styles.statusTitleGroup}>
+          <Text style={styles.statusTitle}>{statusConfig.title}</Text>
+          <Text style={styles.statusHint}>{statusConfig.hint}</Text>
+        </View>
+      </View>
+    </View>
+  );
+
+  const editAndViewActions = (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Editar anúncio"
+        accessibilityHint="Abre o formulário para editar o anúncio."
+        accessibilityState={{ disabled: locked }}
+        disabled={locked}
+        onPress={() => guardedEdit(book.id)}
+        style={
+          locked
+            ? [
+                styles.shortcut,
+                styles.primaryShortcut,
+                { backgroundColor: modalityTheme.accentBg, borderColor: modalityTheme.accentBg },
+                styles.actionCardDisabled,
+              ]
+            : withPress([
+                styles.shortcut,
+                styles.primaryShortcut,
+                { backgroundColor: modalityTheme.accentBg, borderColor: modalityTheme.accentBg },
+              ], colors.m3.focusRing)
+        }
+      >
+        <AppIcon name="edit" size={18} color={modalityTheme.accentText} />
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
+          style={[styles.primaryShortcutText, { color: modalityTheme.accentText }]}
+        >
+          Editar anúncio
+        </Text>
+      </Pressable>
+      {onViewPublicListing ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ver anúncio como leitor"
+          accessibilityHint="Abre a visualização pública do anúncio."
+          onPress={() => guardedViewPublic(book.id)}
+          style={withPress([
+            styles.shortcut,
+            { borderColor: modalityTheme.outlineAccent },
+            isIos && (iosGlass ? styles.iosSafetyGlass : styles.iosSafetyOpaque),
+          ], colors.m3.focusRing)}
+        >
+          {iosGlass ? <IosGlassBackdrop isInteractive style={styles.iosSafetyGlassShape} /> : null}
+          <AppIcon name="visibility" size={18} color={modalityTheme.outlineAccent} />
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            style={[styles.shortcutText, { color: modalityTheme.outlineAccent }]}
+          >
+            Ver anúncio
+          </Text>
+        </Pressable>
+      ) : null}
+    </>
+  );
+
+  const deleteListingButton = (
+    <>
+      {state.error ? <InlineErrorCard message={state.error} /> : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Excluir anúncio"
+        accessibilityHint="Abre o diálogo de confirmação para remover definitivamente este anúncio da sua estante."
+        accessibilityState={{ disabled: state.busy || locked }}
+        disabled={state.busy || locked}
+        onPress={() => setConfirmingRemoval(true)}
+        style={
+          state.busy || locked
+            ? [
+                styles.deleteShortcutRow,
+                wide && styles.deleteButtonWide,
+                isIos && (iosGlass ? styles.iosSafetyGlass : styles.iosSafetyOpaque),
+                styles.actionCardDisabled,
+              ]
+            : withPress([
+                styles.deleteShortcutRow,
+                wide && styles.deleteButtonWide,
+                isIos && (iosGlass ? styles.iosSafetyGlass : styles.iosSafetyOpaque),
+              ], colors.m3.focusRing)
+        }
+      >
+        {iosGlass && !(state.busy || locked) ? (
+          <IosGlassBackdrop style={styles.iosSafetyGlassShape} />
+        ) : null}
+        <AppIcon name="delete" size={18} color={locked ? colors.secondaryText : colors.error} />
+        <Text style={[styles.deleteShortcutText, (state.busy || locked) && styles.textDisabled]}>
+          Excluir anúncio
+        </Text>
+      </Pressable>
+    </>
+  );
+
+  const lockedNotice = locked ? (
+    <View style={styles.reservedWarningBox}>
+      <AppIcon name="info" size={16} color={colors.actionDeep} />
+      <Text style={styles.deleteHint}>
+        {delivered
+          ? "O anúncio de um livro entregue fica no histórico."
+          : "A exclusão fica indisponível enquanto houver uma negociação em andamento."}
+      </Text>
+    </View>
+  ) : null;
+
+  const shareSection = (
+    <View style={[styles.shareSectionCard, wide && styles.shareSectionCardWide]}>
+      <View style={styles.shareSectionHeader}>
+        <Text accessibilityRole="header" style={styles.sectionHeaderTitle}>
+          Divulgação
+        </Text>
+        <Text style={styles.shareSectionSubtitle}>
+          Envie seu livro para leitores de {cityName} pelo WhatsApp ou copie o link direto.
+        </Text>
+      </View>
+
+      {shareStatusNotice ? (
+        <View style={styles.shareNoticeBox}>
+          <AppIcon name="info" size={16} color={colors.m3.onSurfaceVariant} />
+          <Text style={styles.shareNoticeText}>{shareStatusNotice}</Text>
+        </View>
+      ) : null}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Divulgar no WhatsApp"
+        accessibilityHint={`Abre o WhatsApp com mensagem formatada para enviar a grupos ou status de ${cityName}.`}
+        accessibilityState={{ disabled: shareState.sharing, busy: shareState.sharing }}
+        disabled={shareState.sharing}
+        onPress={() => void handleShareWhatsApp()}
+        style={withPress([
+          styles.actionCard,
+          shareState.sharing && styles.actionCardDisabled,
+        ], colors.m3.focusRing)}
+      >
+        <View style={[styles.actionIconWrapper, { backgroundColor: colors.nature.sprout }]}>
+          <AppIcon name="whatsapp" size={22} color={colors.nature.foliageDeep} />
+        </View>
+        <View style={styles.actionTexts}>
+          <Text style={styles.actionTitle}>Divulgar no WhatsApp</Text>
+          <Text style={styles.actionHint}>Envie direto para status e grupos de {cityName}.</Text>
+        </View>
+        <AppIcon name="chevronRight" size={20} color={colors.secondaryText} />
+      </Pressable>
+
+      <View style={styles.shareLinkRow}>
+        <View style={styles.shareLinkInfo}>
+          <AppIcon name="link" size={16} color={colors.m3.onSurfaceVariant} />
+          <Text style={styles.shareLinkUrl} numberOfLines={1}>
+            {shareUrlDisplay}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Copiar link do anúncio"
+          accessibilityHint="Copia o endereço direto deste anúncio para colar em outras redes."
+          accessibilityState={{ disabled: shareState.sharing, busy: shareState.sharing }}
+          disabled={shareState.sharing}
+          onPress={() => void handleCopyLink()}
+          style={withPress([
+            styles.copyLinkPill,
+            shareState.linkCopied && styles.copyLinkPillCopied,
+            shareState.sharing && styles.actionCardDisabled,
+          ], colors.m3.focusRing)}
+        >
+          <AppIcon
+            name={shareState.linkCopied ? "check" : "copy"}
+            size={15}
+            color={shareState.linkCopied ? colors.nature.foliageDeep : colors.m3.onSecondaryContainer}
+          />
+          <Text style={[styles.copyLinkPillText, shareState.linkCopied && styles.copyLinkPillTextCopied]}>
+            {shareState.linkCopied ? "Copiado" : "Copiar link"}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
   return (
     <ScreenContainer
-      testID="manage-listing-screen"
-      edges={isAndroid ? ["top", "left", "right"] : undefined}
       maxWidth={contentMaxWidth}
-      paddingBottom={isIos ? tokens.spacing[96] + tokens.spacing[16] : tokens.spacing[24]}
+      edges={!wide ? ["top", "left", "right"] : undefined}
+      paddingHorizontal={contentHorizontalPadding}
+      paddingBottom={wide ? tokens.spacing[40] : isIos ? tokens.spacing[96] + tokens.spacing[16] : tokens.spacing[96]}
       header={
         <TopAppBar
           contentMaxWidth={contentMaxWidth}
@@ -275,33 +577,11 @@ export default function ManageListing({
       }
       overlay={
         <>
-          <IosBlurBottomBar
-            testID="manage-listing-bottom-action"
-            style={[styles.bottomBar, isAndroid && styles.androidBottomBar]}
-            innerStyle={{ maxWidth: contentMaxWidth }}
-          >
-              <FilledButton
-                label={canOpenAcceptedChat ? "Ir para a conversa" : paused ? "Retomar anúncio" : "Pausar anúncio"}
-                accessibilityHint={
-                  canOpenAcceptedChat
-                    ? "Abre a conversa da negociação aceita para combinar o encontro."
-                    : paused
-                      ? "Reativa este anúncio para voltar a ser encontrado pelos leitores."
-                      : "Oculta temporariamente este livro das buscas e do catálogo sem apagá-lo."
-                }
-                backgroundColor={useDefaultBottomActionTone ? undefined : modalityTheme.accentBg}
-                textColor={useDefaultBottomActionTone ? undefined : modalityTheme.accentText}
-                disabled={canOpenAcceptedChat ? state.busy : state.busy || locked}
-                loading={state.busy}
-                onPress={() => {
-                  if (canOpenAcceptedChat && state.acceptedRequestId) {
-                    guardedOpenChat(state.acceptedRequestId);
-                    return;
-                  }
-                  void actions.togglePause();
-                }}
-              />
-          </IosBlurBottomBar>
+          {!wide ? (
+            <IosBlurBottomBar style={styles.bottomBar} innerStyle={{ maxWidth: contentMaxWidth }}>
+              {primaryStatusAction}
+            </IosBlurBottomBar>
+          ) : null}
           <Dialog
             visible={confirmingRemoval}
             title="Excluir anúncio?"
@@ -376,7 +656,7 @@ export default function ManageListing({
         </>
       }
     >
-      <View style={styles.content}>
+      <View style={[styles.content, wide && styles.contentWide]}>
         {shareState.linkCopied ? (
           <View
             style={styles.toastBanner}
@@ -402,260 +682,41 @@ export default function ManageListing({
 
         {state.error ? <InlineErrorCard message={state.error} /> : null}
 
-        <View style={styles.overview}>
-          <View style={[styles.overviewDetails, wide && styles.overviewDetailsWide]}>
-            <View
-              style={styles.bookSummary}
-              accessible={true}
-              accessibilityRole="summary"
-              accessibilityLabel={bookSummaryA11y}
-            >
-              <View style={styles.bookRow}>
-                <BookCover
-                  id={book.id}
-                  title={book.title}
-                  photoUrl={book.photoUrl}
-                  variant="list"
-                />
-                <View style={styles.bookTexts}>
-                  <Text accessibilityRole="header" style={styles.bookTitle}>
-                    {book.title}
-                  </Text>
-                  <Text style={styles.bookAuthor}>
-                    {book.author}
-                  </Text>
-
-                  <View style={styles.tagRow}>
-                    <Tag variant={book.modality} />
-                    {book.price !== undefined ? (
-                      <Text style={[styles.price, { color: modalityTheme.outlineAccent }]}>
-                        {formatPrice(book.price)}
-                      </Text>
-                    ) : null}
-                  </View>
-
-                  <View style={styles.metaRow}>
-                    {book.condition ? (
-                      <View style={styles.metaBadge}>
-                        <Text style={styles.bookMeta}>{BOOK_CONDITION_LABELS[book.condition]}</Text>
-                      </View>
-                    ) : null}
-                    {location ? (
-                      <View style={styles.metaBadge}>
-                        <AppIcon name="place" size={13} color={colors.secondaryText} />
-                        <Text style={styles.bookMeta}>
-                          {location}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-                </View>
+        {wide ? (
+          <View testID="manage-listing-wide-columns" style={styles.columnsWide}>
+            <View style={styles.leftColumnWide}>
+              <View style={[styles.overview, styles.overviewWide]}>
+                <View style={styles.overviewDetails}>{bookOverviewSummary}</View>
+                <View style={styles.shortcuts}>{editAndViewActions}</View>
               </View>
+              {shareSection}
             </View>
-
-            <View
-              accessible={true}
-              accessibilityRole="summary"
-              accessibilityLiveRegion="polite"
-              accessibilityLabel={`Status do anúncio: ${statusConfig.title}. ${statusConfig.hint}`}
-              style={[
-                styles.statusBox,
-                wide && styles.statusBoxWide,
-                statusConfig.tone === "paused" && styles.statusBoxPaused,
-                statusConfig.tone === "reserved" && styles.statusBoxReserved,
-                (statusConfig.tone === "active" || delivered) && {
-                  backgroundColor: modalityTheme.softBg,
-                  borderColor: modalityTheme.softBorder,
-                },
-              ]}
-            >
-              <View style={styles.statusHeader}>
-                <View style={[styles.statusIconBadge, { backgroundColor: statusConfig.badgeBg }]}>
-                  <AppIcon
-                    name={statusConfig.icon}
-                    size={20}
-                    color={statusConfig.iconColor}
-                  />
-                </View>
-                <View style={styles.statusTitleGroup}>
-                  <Text style={styles.statusTitle}>{statusConfig.title}</Text>
-                  <Text style={styles.statusHint}>{statusConfig.hint}</Text>
-                </View>
+            <View testID="manage-listing-desktop-panel" style={styles.rightColumnWide}>
+              <View style={styles.managePanelCard}>
+                {statusSummaryBox}
+                {primaryStatusAction}
+                {lockedNotice}
+                <View style={styles.panelDivider} />
+                {deleteListingButton}
               </View>
             </View>
           </View>
-
-          <View style={styles.shortcuts}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Editar anúncio"
-              accessibilityHint="Abre o formulário para editar o anúncio."
-              accessibilityState={{ disabled: locked }}
-              disabled={locked}
-              onPress={() => guardedEdit(book.id)}
-              style={
-                locked
-                  ? [
-                      styles.shortcut,
-                      styles.primaryShortcut,
-                      { backgroundColor: modalityTheme.accentBg, borderColor: modalityTheme.accentBg },
-                      styles.actionCardDisabled,
-                    ]
-                  : withPress([
-                      styles.shortcut,
-                      styles.primaryShortcut,
-                      { backgroundColor: modalityTheme.accentBg, borderColor: modalityTheme.accentBg },
-                    ])
-              }
-            >
-              <AppIcon name="edit" size={18} color={modalityTheme.accentText} />
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}
-                style={[styles.primaryShortcutText, { color: modalityTheme.accentText }]}
-              >
-                Editar anúncio
-              </Text>
-            </Pressable>
-            {onViewPublicListing ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Ver anúncio como leitor"
-                accessibilityHint="Abre a visualização pública do anúncio."
-                onPress={() => guardedViewPublic(book.id)}
-                style={withPress([
-                  styles.shortcut,
-                  { borderColor: modalityTheme.outlineAccent },
-                  isIos && (iosGlass ? styles.iosSafetyGlass : styles.iosSafetyOpaque),
-                ])}
-              >
-                {iosGlass ? <IosGlassBackdrop isInteractive style={styles.iosSafetyGlassShape} /> : null}
-                <AppIcon name="visibility" size={18} color={modalityTheme.outlineAccent} />
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.85}
-                  style={[styles.shortcutText, { color: modalityTheme.outlineAccent }]}
-                >
-                  Ver anúncio
-                </Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Excluir anúncio"
-              accessibilityHint="Abre o diálogo de confirmação para remover definitivamente este anúncio da sua estante."
-              accessibilityState={{ disabled: state.busy || locked }}
-              disabled={state.busy || locked}
-              onPress={() => setConfirmingRemoval(true)}
-              style={
-                state.busy || locked
-                  ? [
-                      styles.deleteShortcutRow,
-                      isIos && (iosGlass ? styles.iosSafetyGlass : styles.iosSafetyOpaque),
-                      styles.actionCardDisabled,
-                    ]
-                  : withPress([
-                      styles.deleteShortcutRow,
-                      isIos && (iosGlass ? styles.iosSafetyGlass : styles.iosSafetyOpaque),
-                    ])
-              }
-            >
-              {iosGlass && !(state.busy || locked) ? (
-                <IosGlassBackdrop isInteractive style={styles.iosSafetyGlassShape} />
-              ) : null}
-              <AppIcon name="delete" size={18} color={locked ? colors.secondaryText : colors.error} />
-              <Text style={[styles.deleteShortcutText, (state.busy || locked) && styles.textDisabled]}>
-                Excluir anúncio
-              </Text>
-            </Pressable>
-          </View>
-          {locked ? (
-            <View style={styles.reservedWarningBox}>
-              <AppIcon name="info" size={16} color={colors.actionDeep} />
-              <Text style={styles.deleteHint}>
-                {delivered
-                  ? "O anúncio de um livro entregue fica no histórico."
-                  : "A exclusão fica indisponível enquanto houver uma negociação em andamento."}
-              </Text>
+        ) : (
+          <>
+            <View style={styles.overview}>
+              <View style={styles.overviewDetails}>
+                {bookOverviewSummary}
+                {statusSummaryBox}
+              </View>
+              <View style={styles.shortcuts}>
+                {editAndViewActions}
+                {deleteListingButton}
+              </View>
+              {lockedNotice}
             </View>
-          ) : null}
-        </View>
-
-        <View style={styles.shareSectionCard}>
-          <View style={styles.shareSectionHeader}>
-            <Text accessibilityRole="header" style={styles.sectionHeaderTitle}>
-              Divulgação
-            </Text>
-            <Text style={styles.shareSectionSubtitle}>
-              Envie seu livro para leitores de Piripiri pelo WhatsApp ou copie o link direto.
-            </Text>
-          </View>
-
-          {shareStatusNotice ? (
-            <View style={styles.shareNoticeBox}>
-              <AppIcon name="info" size={16} color={colors.m3.onSurfaceVariant} />
-              <Text style={styles.shareNoticeText}>{shareStatusNotice}</Text>
-            </View>
-          ) : null}
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Divulgar no WhatsApp"
-            accessibilityHint="Abre o WhatsApp com mensagem formatada para enviar a grupos ou status de Piripiri."
-            accessibilityState={{ disabled: shareState.sharing, busy: shareState.sharing }}
-            disabled={shareState.sharing}
-            onPress={() => void handleShareWhatsApp()}
-            style={({ pressed }) => [
-              styles.actionCard,
-              pressed && styles.actionCardPressed,
-              shareState.sharing && styles.actionCardDisabled,
-            ]}
-          >
-            <View style={[styles.actionIconWrapper, { backgroundColor: colors.nature.sprout }]}>
-              <AppIcon name="whatsapp" size={22} color={colors.nature.foliageDeep} />
-            </View>
-            <View style={styles.actionTexts}>
-              <Text style={styles.actionTitle}>Divulgar no WhatsApp</Text>
-              <Text style={styles.actionHint}>Envie direto para status e grupos de Piripiri.</Text>
-            </View>
-            <AppIcon name="chevronRight" size={20} color={colors.secondaryText} />
-          </Pressable>
-
-          <View style={styles.shareLinkRow}>
-            <View style={styles.shareLinkInfo}>
-              <AppIcon name="link" size={16} color={colors.m3.onSurfaceVariant} />
-              <Text style={styles.shareLinkUrl} numberOfLines={1}>
-                {shareUrlDisplay}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Copiar link do anúncio"
-              accessibilityHint="Copia o endereço direto deste anúncio para colar em outras redes."
-              accessibilityState={{ disabled: shareState.sharing, busy: shareState.sharing }}
-              disabled={shareState.sharing}
-              onPress={() => void handleCopyLink()}
-              style={({ pressed }) => [
-                styles.copyLinkPill,
-                shareState.linkCopied && styles.copyLinkPillCopied,
-                pressed && styles.actionCardPressed,
-                shareState.sharing && styles.actionCardDisabled,
-              ]}
-            >
-              <AppIcon
-                name={shareState.linkCopied ? "check" : "copy"}
-                size={15}
-                color={shareState.linkCopied ? colors.nature.foliageDeep : colors.m3.onSecondaryContainer}
-              />
-              <Text style={[styles.copyLinkPillText, shareState.linkCopied && styles.copyLinkPillTextCopied]}>
-                {shareState.linkCopied ? "Copiado" : "Copiar link"}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
+            {shareSection}
+          </>
+        )}
       </View>
     </ScreenContainer>
   );

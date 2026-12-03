@@ -422,7 +422,7 @@ export default function BookDetail({
         )
       ) : null}
       <ScrollView
-        {...standardVerticalScrollProps}
+        {...standardVerticalScrollProps} bounces={false} contentInsetAdjustmentBehavior="never"
         scrollEventThrottle={isIos && !wideWeb ? 16 : undefined}
         onScroll={
           isIos && !wideWeb
@@ -791,7 +791,7 @@ const PRIMARY_ACTION_LABEL: Record<BookModality, string> = {
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
-    offscreen: { position: "absolute", left: -10000, top: 0 },
+    offscreen: { position: "absolute", left: 0, top: 0, opacity: 0, zIndex: -1 },
     page: { flex: 1, backgroundColor: colors.background },
     iosStatusBarShield: {
       position: "absolute",
