@@ -136,6 +136,162 @@ export function CreateListingSuccess({
     </View>
   ) : null;
 
+  const headerBlock = (
+    <View style={styles.headerBlock}>
+      <Manchete texto="Seu livro ganhou" realce="um novo começo." />
+      <Text style={styles.subtitle}>
+        {`O anúncio já aparece para leitores de ${resolveRegionalCityLabel(published.city ?? published.neighborhood)}.`}
+      </Text>
+      <View style={styles.successBadge}>
+        <View style={styles.successIconCircle}>
+          <AppIcon name="check" size={15} color={colors.surface} />
+        </View>
+        <Text style={styles.successBadgeText}>Publicado com sucesso</Text>
+      </View>
+    </View>
+  );
+
+  const publishedCardBlock = (
+    <View style={styles.publishedCard}>
+      <View style={styles.coverWrapper}>
+        <BookCover
+          id={published.id}
+          title={published.title}
+          photoUrl={published.photoUrl}
+          variant="list"
+        />
+      </View>
+      <View style={styles.publishedTexts}>
+        <View style={styles.modalityRow}>
+          <Tag variant={published.modality} />
+          <View style={styles.locationChip}>
+            <AppIcon name="place" size={13} color={colors.secondaryText} />
+            <Text style={styles.locationText}>
+              {formatRegionalCityState(published.city ?? published.neighborhood)}
+            </Text>
+          </View>
+        </View>
+        <Text style={styles.publishedTitle} numberOfLines={2}>
+          {published.title}
+        </Text>
+        <Text style={styles.publishedAuthor} numberOfLines={1}>
+          {published.author}
+        </Text>
+        {published.price !== undefined ? (
+          <Text style={styles.publishedPrice}>{formatPrice(published.price)}</Text>
+        ) : null}
+      </View>
+    </View>
+  );
+
+  const stepsBlock = (
+    <View style={styles.stepsContainer}>
+      <View style={styles.sectionHeaderRow}>
+        <AppIcon name="info" size={16} color={colors.action} />
+        <Text style={styles.sectionLabel}>Próximos passos</Text>
+      </View>
+
+      <View style={styles.nextStep}>
+        <View style={styles.stepNumberBadge}>
+          <Text style={styles.nextStepNumber}>1</Text>
+        </View>
+        <View style={styles.nextStepTexts}>
+          <Text style={styles.nextStepTitle}>Espere o primeiro contato</Text>
+          <Text style={styles.nextStepHint}>
+            Você recebe uma notificação quando alguém se interessar.
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.stepDivider} />
+
+      <View style={styles.nextStep}>
+        <View style={styles.stepNumberBadge}>
+          <Text style={styles.nextStepNumber}>2</Text>
+        </View>
+        <View style={styles.nextStepTexts}>
+          <Text style={styles.nextStepTitle}>Combine em local público</Text>
+          <Text style={styles.nextStepHint}>
+            Escolham juntos um ponto recomendado e o horário.
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.stepDivider} />
+
+      <View style={styles.nextStep}>
+        <View style={styles.stepNumberBadge}>
+          <Text style={styles.nextStepNumber}>3</Text>
+        </View>
+        <View style={styles.nextStepTexts}>
+          <Text style={styles.nextStepTitle}>Conclua pelo app</Text>
+          <Text style={styles.nextStepHint}>
+            No encontro, confirme a entrega via QR code com facilidade e segurança.
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+
+  const wideActionsBlock = (
+    <View style={styles.actionsBlock}>
+      {shareState.error ? <InlineErrorCard message={shareState.error} /> : null}
+      <Animated.View style={{ transform: [{ scale: whatsappScale }] }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Divulgar no WhatsApp"
+          accessibilityHint="Abre o WhatsApp para divulgar o anúncio em grupos ou status de Piripiri."
+          onPress={handleShareWhatsApp}
+          onPressIn={whatsappPressIn}
+          onPressOut={whatsappPressOut}
+          style={[
+            styles.whatsappPrimaryButton,
+            isWhatsappPressed && styles.whatsappButtonPressed,
+          ]}
+        >
+          <AppIcon name="whatsapp" size={20} color={colors.nature.onFoliage} />
+          <Text style={styles.whatsappPrimaryButtonText}>Divulgar no WhatsApp</Text>
+        </Pressable>
+      </Animated.View>
+
+      <FilledButton
+        label="Ver estante"
+        onPress={guardedViewMyListings}
+      />
+
+      <View style={styles.secondaryActionsRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Compartilhar anúncio"
+          accessibilityHint="Abre opções para copiar link ou enviar anúncio por outros apps."
+          onPress={handleShare}
+          style={({ pressed }) => [
+            styles.secondaryLinkButton,
+            pressed && styles.secondaryLinkPressed,
+          ]}
+        >
+          <AppIcon name="share" size={16} color={colors.action} />
+          <Text style={styles.secondaryLinkText}>Compartilhar anúncio</Text>
+        </Pressable>
+
+        <View style={styles.secondaryDivider} />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Voltar ao início"
+          accessibilityHint="Retorna para a tela inicial do aplicativo."
+          onPress={guardedGoHome}
+          style={({ pressed }) => [
+            styles.secondaryLinkButton,
+            pressed && styles.secondaryLinkPressed,
+          ]}
+        >
+          <Text style={styles.secondaryLinkText}>Voltar ao início</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
   return (
     <ScrollEdgeScreen edges={["top", "left", "right"]} style={styles.page} header={null} overlay={fixedFooter}>
       <IpePetalsCelebration />
@@ -144,180 +300,44 @@ export function CreateListingSuccess({
         {...standardVerticalScrollProps}
       >
         <View style={[styles.content, wideWeb && styles.contentWide]}>
-          <View style={styles.headerBlock}>
-            <Manchete texto="Seu livro ganhou" realce="um novo começo." />
-            <Text style={styles.subtitle}>
-              {`O anúncio já aparece para leitores de ${resolveRegionalCityLabel(published.city ?? published.neighborhood)}.`}
-            </Text>
-            <View style={styles.successBadge}>
-              <View style={styles.successIconCircle}>
-                <AppIcon name="check" size={15} color={colors.surface} />
-              </View>
-              <Text style={styles.successBadgeText}>Publicado com sucesso</Text>
-            </View>
-          </View>
-
-          {/* Cartão de destaque do livro publicado */}
-          <View style={styles.publishedCard}>
-            <View style={styles.coverWrapper}>
-              <BookCover
-                id={published.id}
-                title={published.title}
-                photoUrl={published.photoUrl}
-                variant="list"
-              />
-            </View>
-            <View style={styles.publishedTexts}>
-              <View style={styles.modalityRow}>
-                <Tag variant={published.modality} />
-                <View style={styles.locationChip}>
-                  <AppIcon name="place" size={13} color={colors.secondaryText} />
-                  <Text style={styles.locationText}>
-                    {formatRegionalCityState(published.city ?? published.neighborhood)}
-                  </Text>
-                </View>
-              </View>
-              <Text style={styles.publishedTitle} numberOfLines={2}>
-                {published.title}
-              </Text>
-              <Text style={styles.publishedAuthor} numberOfLines={1}>
-                {published.author}
-              </Text>
-              {published.price !== undefined ? (
-                <Text style={styles.publishedPrice}>{formatPrice(published.price)}</Text>
-              ) : null}
-            </View>
-          </View>
-
-          {/* Próximos passos com design M3 refinado */}
-          <View style={styles.stepsContainer}>
-            <View style={styles.sectionHeaderRow}>
-              <AppIcon name="info" size={16} color={colors.action} />
-              <Text style={styles.sectionLabel}>Próximos passos</Text>
-            </View>
-
-            <View style={styles.nextStep}>
-              <View style={styles.stepNumberBadge}>
-                <Text style={styles.nextStepNumber}>1</Text>
-              </View>
-              <View style={styles.nextStepTexts}>
-                <Text style={styles.nextStepTitle}>Espere o primeiro contato</Text>
-                <Text style={styles.nextStepHint}>
-                  Você recebe uma notificação quando alguém se interessar.
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.stepDivider} />
-
-            <View style={styles.nextStep}>
-              <View style={styles.stepNumberBadge}>
-                <Text style={styles.nextStepNumber}>2</Text>
-              </View>
-              <View style={styles.nextStepTexts}>
-                <Text style={styles.nextStepTitle}>Combine em local público</Text>
-                <Text style={styles.nextStepHint}>
-                  Escolham juntos um ponto recomendado e o horário.
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.stepDivider} />
-
-            <View style={styles.nextStep}>
-              <View style={styles.stepNumberBadge}>
-                <Text style={styles.nextStepNumber}>3</Text>
-              </View>
-              <View style={styles.nextStepTexts}>
-                <Text style={styles.nextStepTitle}>Conclua pelo app</Text>
-                <Text style={styles.nextStepHint}>
-                  No encontro, confirme a entrega via QR code com facilidade e segurança.
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          {/* Ações secundárias no scroll no mobile (Estante / Compartilhar); no desktop ficam todas aqui */}
           {wideWeb ? (
-            <View style={styles.actionsBlock}>
-              {shareState.error ? <InlineErrorCard message={shareState.error} /> : null}
-              <Animated.View style={{ transform: [{ scale: whatsappScale }] }}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Divulgar no WhatsApp"
-                  accessibilityHint="Abre o WhatsApp para divulgar o anúncio em grupos ou status de Piripiri."
-                  onPress={handleShareWhatsApp}
-                  onPressIn={whatsappPressIn}
-                  onPressOut={whatsappPressOut}
-                  style={[
-                    styles.whatsappPrimaryButton,
-                    isWhatsappPressed && styles.whatsappButtonPressed,
-                  ]}
-                >
-                  <AppIcon name="whatsapp" size={20} color={colors.nature.onFoliage} />
-                  <Text style={styles.whatsappPrimaryButtonText}>Divulgar no WhatsApp</Text>
-                </Pressable>
-              </Animated.View>
-
-              <FilledButton
-                label="Ver estante"
-                onPress={guardedViewMyListings}
-              />
-
-              <View style={styles.secondaryActionsRow}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Compartilhar anúncio"
-                  accessibilityHint="Abre opções para copiar link ou enviar anúncio por outros apps."
-                  onPress={handleShare}
-                  style={({ pressed }) => [
-                    styles.secondaryLinkButton,
-                    pressed && styles.secondaryLinkPressed,
-                  ]}
-                >
-                  <AppIcon name="share" size={16} color={colors.action} />
-                  <Text style={styles.secondaryLinkText}>Compartilhar anúncio</Text>
-                </Pressable>
-
-                <View style={styles.secondaryDivider} />
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Voltar ao início"
-                  accessibilityHint="Retorna para a tela inicial do aplicativo."
-                  onPress={guardedGoHome}
-                  style={({ pressed }) => [
-                    styles.secondaryLinkButton,
-                    pressed && styles.secondaryLinkPressed,
-                  ]}
-                >
-                  <Text style={styles.secondaryLinkText}>Voltar ao início</Text>
-                </Pressable>
+            <View style={styles.wideColumns} testID="create-listing-success-wide">
+              <View style={styles.wideLeftCol}>
+                {headerBlock}
+                {publishedCardBlock}
+              </View>
+              <View style={styles.wideRightCol}>
+                {stepsBlock}
+                {wideActionsBlock}
               </View>
             </View>
           ) : (
-            <View style={styles.mobileSecondaryBlock}>
-              {shareState.error ? <InlineErrorCard message={shareState.error} /> : null}
-              <View style={styles.secondaryActionsRow}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Ver estante"
-                  onPress={guardedViewMyListings}
-                  style={({ pressed }) => [
-                    styles.secondaryLinkButton,
-                    pressed && styles.secondaryLinkPressed,
-                  ]}
-                >
-                  <AppIcon name="shelf" size={16} color={colors.action} />
-                  <Text style={styles.secondaryLinkText}>Ver estante</Text>
-                </Pressable>
+            <>
+              {headerBlock}
+              {publishedCardBlock}
+              {stepsBlock}
+              <View style={styles.mobileSecondaryBlock}>
+                {shareState.error ? <InlineErrorCard message={shareState.error} /> : null}
+                <View style={styles.secondaryActionsRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Ver estante"
+                    onPress={guardedViewMyListings}
+                    style={({ pressed }) => [
+                      styles.secondaryLinkButton,
+                      pressed && styles.secondaryLinkPressed,
+                    ]}
+                  >
+                    <AppIcon name="shelf" size={16} color={colors.action} />
+                    <Text style={styles.secondaryLinkText}>Ver estante</Text>
+                  </Pressable>
 
-                <View style={styles.secondaryDivider} />
+                  <View style={styles.secondaryDivider} />
 
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Compartilhar anúncio"
-                  accessibilityHint="Abre opções para copiar link ou enviar anúncio por outros apps."
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Compartilhar anúncio"
+                    accessibilityHint="Abre opções para copiar link ou enviar anúncio por outros apps."
                   onPress={handleShare}
                   style={({ pressed }) => [
                     styles.secondaryLinkButton,
@@ -325,10 +345,11 @@ export function CreateListingSuccess({
                   ]}
                 >
                   <AppIcon name="share" size={16} color={colors.action} />
-                  <Text style={styles.secondaryLinkText}>Compartilhar anúncio</Text>
-                </Pressable>
+                    <Text style={styles.secondaryLinkText}>Compartilhar anúncio</Text>
+                  </Pressable>
+                </View>
               </View>
-            </View>
+            </>
           )}
         </View>
       </ScrollEdgeScrollView>
@@ -360,12 +381,27 @@ function createStyles(colors: ColorPalette) {
       gap: tokens.spacing[16],
     },
     contentWide: {
-      maxWidth: 680,
+      maxWidth: 1020,
       backgroundColor: colors.m3.surfaceContainerLow,
       borderRadius: tokens.radius.xxl,
       borderWidth: 1,
       borderColor: colors.book.paperEdge,
-      padding: tokens.spacing[32],
+      padding: tokens.spacing[28],
+    },
+    wideColumns: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: tokens.spacing[24],
+    },
+    wideLeftCol: {
+      flex: 1.05,
+      minWidth: 0,
+      gap: tokens.spacing[16],
+    },
+    wideRightCol: {
+      flex: 1,
+      minWidth: 0,
+      gap: tokens.spacing[16],
     },
     headerBlock: {
       gap: tokens.spacing[6],

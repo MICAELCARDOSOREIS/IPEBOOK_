@@ -108,7 +108,7 @@ export function createPublicProfileStyles(colors: ColorPalette, wideWeb: boolean
       gap: tokens.spacing[8],
     },
     storePrimaryAction: {
-      ...(wideWeb ? { flexGrow: 0, minWidth: 176 } : { width: "100%" }),
+      width: "100%",
     },
     heroCard: {
       gap: tokens.spacing[14],
@@ -144,6 +144,39 @@ export function createPublicProfileStyles(colors: ColorPalette, wideWeb: boolean
       flex: 1.48,
       minWidth: 0,
       gap: tokens.spacing[16],
+    },
+    seboWidePage: {
+      flex: 1,
+      minHeight: 0,
+      width: "100%",
+      maxWidth: WEB_MAX_WIDTH,
+      alignSelf: "center",
+      paddingHorizontal: WEB_GUTTER,
+      paddingTop: tokens.spacing[8],
+      gap: tokens.spacing[12],
+    },
+    seboWideColumns: {
+      flex: 1,
+      minHeight: 0,
+      flexDirection: "row",
+      alignItems: "stretch",
+      gap: tokens.spacing[24],
+    },
+    seboWideLeft: {
+      width: 396,
+      flexShrink: 0,
+      minHeight: 0,
+    },
+    seboWideLeftContent: {
+      paddingBottom: tokens.spacing[24],
+    },
+    seboWideRightScroll: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 0,
+    },
+    seboWideRightContent: {
+      paddingBottom: tokens.spacing[32],
     },
     wideBelow: { flexDirection: "row", alignItems: "flex-start", gap: tokens.spacing[24] },
     wideBelowMain: { flex: 1 },
@@ -200,17 +233,20 @@ export function createPublicProfileStyles(colors: ColorPalette, wideWeb: boolean
       color: colors.m3.onSurfaceVariant,
     },
     socialBadge: {
+      justifyContent: "center",
+      minHeight: Platform.OS === "web" ? tokens.accessibility.touchTarget : 38,
+      ...(Platform.OS === "web" ? ({ cursor: "pointer", userSelect: "none" } as never) : {}),
+    },
+    socialBadgePill: {
       flexDirection: "row",
       alignItems: "center",
-      minHeight: Platform.OS === "web" ? tokens.accessibility.touchTarget : 38,
-      gap: tokens.spacing[6],
-      paddingHorizontal: tokens.spacing[12],
+      gap: tokens.spacing[4],
+      paddingHorizontal: tokens.spacing[10],
       paddingVertical: tokens.spacing[4],
       borderRadius: tokens.radius.full,
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.book.paperEdge,
-      ...(Platform.OS === "web" ? ({ cursor: "pointer", userSelect: "none" } as never) : {}),
     },
     socialHandle: {
       ...tokens.typography.footnote,

@@ -357,7 +357,7 @@ function createStyles(colors: ColorPalette, wideWeb: boolean) {
       ...(Platform.OS === "ios" ? { borderCurve: "continuous" as const } : {}),
       backgroundColor: colors.m3.surfaceContainerLow,
       borderWidth: 1,
-      borderColor: `${colors.cover.wine}45`,
+      borderColor: colors.book.paperEdge,
       ...iosNeutralCardStyle(colors),
     },
     ownerShowcaseTextCol: {
@@ -386,21 +386,21 @@ function createStyles(colors: ColorPalette, wideWeb: boolean) {
       gap: tokens.spacing[10],
     },
     ownerButtonsRow: {
-      flexDirection: wideWeb ? "row" : "column",
-      alignItems: wideWeb ? "center" : "stretch",
+      flexDirection: "column",
+      alignItems: "stretch",
       gap: tokens.spacing[8],
     },
     ownerPrimaryButtonWrap: {
-      ...(wideWeb ? { minWidth: 184 } : { width: "100%" }),
+      width: "100%",
     },
     ownerSecondaryPair: {
       flexDirection: "row",
       alignItems: "center",
       gap: tokens.spacing[8],
-      ...(wideWeb ? {} : { width: "100%" }),
+      width: "100%",
     },
     ownerSecondaryHalf: {
-      ...(wideWeb ? {} : { flex: 1 }),
+      flex: 1,
     },
     whatsappIconButton: {
       width: tokens.accessibility.touchTarget,

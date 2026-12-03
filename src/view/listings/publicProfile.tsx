@@ -170,6 +170,133 @@ export function PublicProfile({
     void chat.start();
   }, [auth.user?.id, chat, guardedRequireSignIn, onRequireSignIn]);
 
+  const breadcrumbBlock =
+    wideWeb && profile ? (
+      <Breadcrumb
+        items={[
+          { label: "Início", onPress: guardedBack, accessibilityLabel: "Voltar para o início" },
+          isSeboShowcase && onOpenSebos
+            ? { label: "Sebos parceiros", onPress: guardedOpenSebos, accessibilityLabel: "Ver sebos parceiros" }
+            : { label: isSeboShowcase ? "Sebo parceiro" : "Comunidade" },
+          { label: profile.name, isCurrent: true },
+        ]}
+        style={styles.breadcrumb}
+      />
+    ) : null;
+
+  const seboHeroCard =
+    isSeboShowcase && profile ? (
+      <View style={styles.storeHeroCard} testID="sebo-showcase-header">
+        <View style={styles.storeIdentityRow}>
+          <View style={[styles.storeAvatarWrapper, isIos && styles.iosAvatarShadow]}>
+            <Avatar name={profile.name} photoUrl={profile.photoUrl} size={wideWeb ? 80 : 64} />
+          </View>
+          <View style={styles.storeIdentityMeta}>
+            <Text accessibilityRole="header" aria-level={1} style={styles.storeName}>
+              {profile.name}
+            </Text>
+            <View style={styles.storeBadgesRow}>
+              <SeboPartnerBadge />
+              {!profile.storeAddress?.trim() ? (
+                <View style={styles.storeCityInline}>
+                  <AppIcon name="place" size={13} color={colors.nature.foliageDeep} />
+                  <Text style={styles.storeCityText}>{profileCityState}</Text>
+                </View>
+              ) : null}
+              {instagramHandle ? (
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel={`Abrir Instagram @${instagramHandle}`}
+                  accessibilityHint="Abre o Instagram deste sebo no aplicativo ou navegador"
+                  hitSlop={8}
+                  onPress={() => {
+                    if (isIos) triggerHaptic("light");
+                    void Linking.openURL(`https://instagram.com/${instagramHandle}`).catch(() => {});
+                  }}
+                  style={withPress(styles.socialBadge)}
+                >
+                  <View style={styles.socialBadgePill}>
+                    <Text style={styles.socialHandle}>{`@${instagramHandle}`}</Text>
+                    <AppIcon name="chevronRight" size={14} color={colors.action} />
+                  </View>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+        </View>
+
+        <SeboStorefrontInfo profile={profile} wideWeb={wideWeb} />
+
+        <View style={styles.storeActionsRow} testID="sebo-showcase-actions">
+          {!isOwnProfile ? (
+            <View style={styles.storePrimaryAction}>
+              <FilledButton
+                label={wideWeb ? chatButtonLabel : "Conversar"}
+                accessibilityLabel={`Conversar com ${profile.name}`}
+                accessibilityHint="Abre ou inicia uma conversa sobre os livros deste sebo"
+                backgroundColor={colors.cover.wine}
+                textColor={colors.cover.text}
+                loading={chat.busy}
+                onPress={startChatFlow}
+              />
+            </View>
+          ) : null}
+          <SeboStorefrontActions
+            profile={profile}
+            resolvedUserId={resolvedUserId}
+            wideWeb={wideWeb}
+            isOwnProfile={isOwnProfile}
+            linkCopied={shareState.linkCopied}
+            shareError={shareState.error}
+            manualShareLink={shareState.manualShareLink}
+            onShareWhatsApp={
+              shareActions.shareSeboToWhatsApp
+                ? () =>
+                    void shareActions.shareSeboToWhatsApp?.({
+                      userId: resolvedUserId,
+                      slug: profile.storeSlug,
+                      name: profile.name,
+                      storeAddress: profile.storeAddress,
+                    })
+                : undefined
+            }
+            onCopyLink={
+              shareActions.copySeboLink
+                ? () =>
+                    void shareActions.copySeboLink?.({
+                      userId: resolvedUserId,
+                      slug: profile.storeSlug,
+                    })
+                : undefined
+            }
+            onOpenProfile={onOpenProfile ? () => guardedOpenProfile(resolvedUserId) : undefined}
+            onCreateListing={onCreateListing ? guardedCreateListing : undefined}
+            onEditProfile={onEditProfile ? guardedEditProfile : undefined}
+          />
+        </View>
+
+        {chat.notice ? (
+          <Text accessibilityRole="alert" style={styles.feedbackText}>
+            {chat.notice}
+          </Text>
+        ) : null}
+      </View>
+    ) : null;
+
+  const seboShowcaseListings =
+    isSeboShowcase && profile ? (
+      <OwnerListings
+        ownerId={resolvedUserId}
+        ownerName={profile.name}
+        onOpenBook={guardedOpenBook}
+        wideWeb={wideWeb}
+        isSebo
+        isOwnProfile={isOwnProfile}
+        onCreateListing={onCreateListing ? guardedCreateListing : undefined}
+        onConsultStock={!isOwnProfile ? startChatFlow : undefined}
+      />
+    ) : null;
+
   return (
     <ScrollEdgeScreen
       edges={["top", "bottom", "left", "right"]}
@@ -184,6 +311,29 @@ export function PublicProfile({
     >
       {/* 1. Barra Superior M3 Oficial com botão voltar e título padronizado */}
 
+      {wideWeb && isSeboShowcase && !state.loading && !state.error && profile ? (
+        <View style={styles.seboWidePage} testID="sebo-wide-split">
+          {breadcrumbBlock}
+          <View style={styles.seboWideColumns}>
+            <ScrollEdgeScrollView
+              style={styles.seboWideLeft}
+              contentContainerStyle={styles.seboWideLeftContent}
+              {...standardVerticalScrollProps}
+              showsVerticalScrollIndicator={false}
+            >
+              {seboHeroCard}
+            </ScrollEdgeScrollView>
+            <ScrollEdgeScrollView
+              ref={scrollViewRef}
+              style={styles.seboWideRightScroll}
+              contentContainerStyle={[styles.seboWideRightContent, { paddingBottom: scrollBottomPadding.withoutBottomBar }]}
+              {...standardVerticalScrollProps}
+            >
+              {seboShowcaseListings}
+            </ScrollEdgeScrollView>
+          </View>
+        </View>
+      ) : (
       <ScrollEdgeScrollView
         ref={scrollViewRef}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: scrollBottomPadding.withoutBottomBar }]}
@@ -200,124 +350,11 @@ export function PublicProfile({
           </View>
         ) : profile ? (
           <View style={styles.container}>
-            {wideWeb ? (
-              <Breadcrumb
-                items={[
-                  { label: "Início", onPress: guardedBack, accessibilityLabel: "Voltar para o início" },
-                  isSeboShowcase && onOpenSebos
-                    ? { label: "Sebos parceiros", onPress: guardedOpenSebos, accessibilityLabel: "Ver sebos parceiros" }
-                    : { label: isSeboShowcase ? "Sebo parceiro" : "Comunidade" },
-                  { label: profile.name, isCurrent: true },
-                ]}
-                style={styles.breadcrumb}
-              />
-            ) : null}
+            {breadcrumbBlock}
             {isSeboShowcase ? (
               <>
-                <View style={styles.storeHeroCard} testID="sebo-showcase-header">
-                  <View style={styles.storeIdentityRow}>
-                    <View style={[styles.storeAvatarWrapper, isIos && styles.iosAvatarShadow]}>
-                      <Avatar name={profile.name} photoUrl={profile.photoUrl} size={wideWeb ? 80 : 64} />
-                    </View>
-                    <View style={styles.storeIdentityMeta}>
-                      <Text accessibilityRole="header" aria-level={1} style={styles.storeName}>
-                        {profile.name}
-                      </Text>
-                      <View style={styles.storeBadgesRow}>
-                        <SeboPartnerBadge />
-                        {!profile.storeAddress?.trim() ? (
-                          <View style={styles.storeCityInline}>
-                            <AppIcon name="place" size={13} color={colors.nature.foliageDeep} />
-                            <Text style={styles.storeCityText}>{profileCityState}</Text>
-                          </View>
-                        ) : null}
-                        {instagramHandle ? (
-                          <Pressable
-                            accessibilityRole="link"
-                            accessibilityLabel={`Abrir Instagram @${instagramHandle}`}
-                            accessibilityHint="Abre o Instagram deste sebo no aplicativo ou navegador"
-                            hitSlop={8}
-                            onPress={() => {
-                              if (isIos) triggerHaptic("light");
-                              void Linking.openURL(`https://instagram.com/${instagramHandle}`).catch(() => {});
-                            }}
-                            style={withPress(styles.socialBadge)}
-                          >
-                            <Text style={styles.socialHandle}>{`@${instagramHandle}`}</Text>
-                            <AppIcon name="chevronRight" size={14} color={colors.action} />
-                          </Pressable>
-                        ) : null}
-                      </View>
-                    </View>
-                  </View>
-
-                  <SeboStorefrontInfo profile={profile} wideWeb={wideWeb} />
-
-                  <View style={styles.storeActionsRow} testID="sebo-showcase-actions">
-                    {!isOwnProfile ? (
-                      <View style={styles.storePrimaryAction}>
-                        <FilledButton
-                          label={wideWeb ? chatButtonLabel : "Conversar"}
-                          accessibilityLabel={`Conversar com ${profile.name}`}
-                          accessibilityHint="Abre ou inicia uma conversa sobre os livros deste sebo"
-                          backgroundColor={colors.cover.wine}
-                          textColor={colors.cover.text}
-                          loading={chat.busy}
-                          onPress={startChatFlow}
-                        />
-                      </View>
-                    ) : null}
-                    <SeboStorefrontActions
-                      profile={profile}
-                      resolvedUserId={resolvedUserId}
-                      wideWeb={wideWeb}
-                      isOwnProfile={isOwnProfile}
-                      linkCopied={shareState.linkCopied}
-                      shareError={shareState.error}
-                      manualShareLink={shareState.manualShareLink}
-                      onShareWhatsApp={
-                        shareActions.shareSeboToWhatsApp
-                          ? () =>
-                              void shareActions.shareSeboToWhatsApp?.({
-                                userId: resolvedUserId,
-                                slug: profile.storeSlug,
-                                name: profile.name,
-                                storeAddress: profile.storeAddress,
-                              })
-                          : undefined
-                      }
-                      onCopyLink={
-                        shareActions.copySeboLink
-                          ? () =>
-                              void shareActions.copySeboLink?.({
-                                userId: resolvedUserId,
-                                slug: profile.storeSlug,
-                              })
-                          : undefined
-                      }
-                      onOpenProfile={onOpenProfile ? () => guardedOpenProfile(resolvedUserId) : undefined}
-                      onCreateListing={onCreateListing ? guardedCreateListing : undefined}
-                      onEditProfile={onEditProfile ? guardedEditProfile : undefined}
-                    />
-                  </View>
-
-                  {chat.notice ? (
-                    <Text accessibilityRole="alert" style={styles.feedbackText}>
-                      {chat.notice}
-                    </Text>
-                  ) : null}
-                </View>
-
-                <OwnerListings
-                  ownerId={resolvedUserId}
-                  ownerName={profile.name}
-                  onOpenBook={guardedOpenBook}
-                  wideWeb={wideWeb}
-                  isSebo
-                  isOwnProfile={isOwnProfile}
-                  onCreateListing={onCreateListing ? guardedCreateListing : undefined}
-                  onConsultStock={!isOwnProfile ? startChatFlow : undefined}
-                />
+                {seboHeroCard}
+                {seboShowcaseListings}
               </>
             ) : (
               (() => {
@@ -348,8 +385,10 @@ export function PublicProfile({
                           onPress={() => void Linking.openURL(`https://instagram.com/${instagramHandle}`).catch(() => {})}
                           style={withPress(styles.socialBadge)}
                         >
-                          <Text style={styles.socialHandle}>{`@${instagramHandle}`}</Text>
-                          <AppIcon name="chevronRight" size={14} color={colors.action} />
+                          <View style={styles.socialBadgePill}>
+                            <Text style={styles.socialHandle}>{`@${instagramHandle}`}</Text>
+                            <AppIcon name="chevronRight" size={14} color={colors.action} />
+                          </View>
                         </Pressable>
                       ) : null}
                     </View>
@@ -553,6 +592,7 @@ export function PublicProfile({
           </View>
         ) : null}
       </ScrollEdgeScrollView>
+      )}
       {profile ? (
         <ProfileSafetySheet
           visible={safetyOpen}
