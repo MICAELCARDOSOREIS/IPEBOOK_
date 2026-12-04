@@ -30,7 +30,7 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [
     type: "request_accepted",
     read: true,
     createdAt: "2026-10-13T09:15:00.000Z",
-    actionUrl: "/meus-pedidos",
+    actionUrl: "/conversas",
   },
 ];
 

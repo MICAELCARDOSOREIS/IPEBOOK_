@@ -18,7 +18,7 @@ export function resolveNotificationRoute(notification: Pick<AppNotification, "ty
     case "request_rejected":
     case "request_cancelled":
     case "meeting_update":
-      return "/meus-pedidos";
+      return "/conversas";
     case "new_message":
       return "/conversas";
     case "rating_received":

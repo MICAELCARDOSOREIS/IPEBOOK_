@@ -9,7 +9,7 @@ export default function EncontrosRoute() {
     <RequireAuth onRequireSignIn={() => replaceOnce("/entrar")}>
       <MeetingHistory
         focusKey={focusKey}
-        onBack={() => backOnce()}
+        onBack={() => backOnce("/perfil")}
         onNavigateToNegotiation={(requestId) => pushOnce(`/negociacao/${requestId}`)}
       />
     </RequireAuth>

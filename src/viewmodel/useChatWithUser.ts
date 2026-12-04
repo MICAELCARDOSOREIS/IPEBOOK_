@@ -7,24 +7,24 @@ export type ChatWithUserDeps = {
 };
 
 export const NO_CONVERSATION_MESSAGE =
-  "Ainda não há conversa com essa pessoa. O chat abre quando uma negociação é aceita: peça um dos livros dela para começar.";
+  "Não há conversa ativa com essa pessoa. Para começar outra, peça um livro disponível e aguarde a proposta ser aceita.";
 const LOAD_ERROR = "Não foi possível abrir a conversa. Tente novamente.";
 
-/** Negociação aceita entre a pessoa logada e `userId`, a mais recente primeiro na lista recebida. */
+/** Negociação aceita e ainda reservada entre a pessoa logada e `userId`. */
 export function findAcceptedRequestWith(
   userId: string,
   sent: readonly RequestWithListing[],
   received: readonly RequestWithListing[],
 ): string | null {
-  const fromSent = sent.find((e) => e.request.status === "accepted" && e.listing.ownerId === userId);
+  const fromSent = sent.find((e) => e.request.status === "accepted" && e.listing.status === "reserved" && e.listing.ownerId === userId);
   if (fromSent) return fromSent.request.id;
-  const fromReceived = received.find((e) => e.request.status === "accepted" && e.request.requesterId === userId);
+  const fromReceived = received.find((e) => e.request.status === "accepted" && e.listing.status === "reserved" && e.request.requesterId === userId);
   return fromReceived?.request.id ?? null;
 }
 
 /**
- * "Conversar" no perfil público (Spec 091): o chat pertence a uma negociação aceita, então abre a
- * conversa existente com a pessoa ou explica como começar uma. Ignora toque repetido enquanto busca.
+ * "Conversar" no perfil público (Spec 091): abre uma negociação aceita e ainda em andamento,
+ * ou explica como começar outra. Ignora toque repetido enquanto busca.
  */
 export function useChatWithUser(
   sessionUserId: string | null,

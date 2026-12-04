@@ -37,7 +37,8 @@ export default function TabsLayout() {
           {/* biome-ignore lint/correctness/noReactNativeRawText: NativeTabs.Trigger.Label exige string literal para o UITabBar nativo */}
           <NativeTabs.Trigger.Label>Explorar</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="meus-anuncios">
+        {/* A Estante calcula o recuo do cabeçalho no ScrollEdgeScreen. */}
+        <NativeTabs.Trigger name="meus-anuncios" disableAutomaticContentInsets>
           <NativeTabs.Trigger.Icon sf={{ default: "books.vertical", selected: "books.vertical.fill" }} />
           {/* biome-ignore lint/correctness/noReactNativeRawText: NativeTabs.Trigger.Label exige string literal para o UITabBar nativo */}
           <NativeTabs.Trigger.Label>Estante</NativeTabs.Trigger.Label>

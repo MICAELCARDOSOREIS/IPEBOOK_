@@ -49,7 +49,7 @@ const DESTINATION_ROUTES: Record<NavigationDestination, Href> = {
   home: "/",
   search: "/pesquisa",
   shelf: "/meus-anuncios",
-  conversations: "/meus-pedidos",
+  conversations: "/conversas",
   profile: "/perfil" as Href,
 };
 

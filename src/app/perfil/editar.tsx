@@ -7,7 +7,7 @@ export default function EditarPerfilRoute() {
     <RequireAuth onRequireSignIn={() => replaceOnce("/entrar")}>
       <Profile
         onNavigateToSignIn={() => replaceOnce("/entrar")}
-        onBack={() => backOnce()}
+        onBack={() => backOnce("/perfil")}
       />
     </RequireAuth>
   );

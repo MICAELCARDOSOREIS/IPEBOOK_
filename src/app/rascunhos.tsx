@@ -12,7 +12,7 @@ export default function RascunhosRoute() {
     <RequireAuth onRequireSignIn={() => replaceOnce("/entrar")}>
       <DraftsScreen
         focusKey={focusKey}
-        onBack={() => backOnce()}
+        onBack={() => backOnce("/meus-anuncios")}
         onRequireSignIn={() => replaceOnce("/entrar")}
         onResume={(bookId) => pushOnce(`/anunciar?rascunho=${bookId}` as never)}
         onNavigateToCreateListing={() => pushOnce("/anunciar")}

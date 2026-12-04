@@ -19,10 +19,10 @@ describe("resolveNotificationRoute", () => {
 
   it("resolve rota padrão por tipo quando actionUrl não está presente", () => {
     expect(resolveNotificationRoute({ type: "request_received" })).toBe("/pedidos-recebidos");
-    expect(resolveNotificationRoute({ type: "request_accepted" })).toBe("/meus-pedidos");
-    expect(resolveNotificationRoute({ type: "request_rejected" })).toBe("/meus-pedidos");
-    expect(resolveNotificationRoute({ type: "request_cancelled" })).toBe("/meus-pedidos");
-    expect(resolveNotificationRoute({ type: "meeting_update" })).toBe("/meus-pedidos");
+    expect(resolveNotificationRoute({ type: "request_accepted" })).toBe("/conversas");
+    expect(resolveNotificationRoute({ type: "request_rejected" })).toBe("/conversas");
+    expect(resolveNotificationRoute({ type: "request_cancelled" })).toBe("/conversas");
+    expect(resolveNotificationRoute({ type: "meeting_update" })).toBe("/conversas");
     expect(resolveNotificationRoute({ type: "new_message" })).toBe("/conversas");
     expect(resolveNotificationRoute({ type: "rating_received" })).toBe("/perfil");
     expect(resolveNotificationRoute({ type: "favorite_update" })).toBe("/favoritos");

@@ -17,10 +17,10 @@ afterEach(async () => {
   });
 });
 
-const book = (ownerId: string): Book => ({ id: "b", title: "Livro", author: "A", ownerId, modality: "trade", status: "available" });
-const entry = (id: string, requesterId: string, ownerId: string, status: "pending" | "accepted" | "rejected"): RequestWithListing => ({
+const book = (ownerId: string, status: Book["status"] = "reserved"): Book => ({ id: "b", title: "Livro", author: "A", ownerId, modality: "trade", status });
+const entry = (id: string, requesterId: string, ownerId: string, status: "pending" | "accepted" | "rejected", listingStatus: Book["status"] = "reserved"): RequestWithListing => ({
   request: { id, listingId: "b", requesterId, status },
-  listing: book(ownerId),
+  listing: book(ownerId, listingStatus),
 });
 
 async function renderHook(deps: ChatWithUserDeps, onOpen: (id: string) => void) {
@@ -41,6 +41,9 @@ describe("findAcceptedRequestWith (Spec 091)", () => {
     expect(findAcceptedRequestWith("ana", [], [entry("r1", "ana", "me", "accepted")])).toBe("r1");
     expect(findAcceptedRequestWith("ana", [entry("s2", "me", "ana", "pending")], [entry("r2", "ana", "me", "rejected")])).toBeNull();
     expect(findAcceptedRequestWith("ana", [entry("s3", "me", "caio", "accepted")], [])).toBeNull();
+    expect(findAcceptedRequestWith("ana", [entry("antiga", "me", "ana", "accepted", "delivered")], [])).toBeNull();
+    expect(findAcceptedRequestWith("ana", [entry("antiga", "me", "ana", "accepted", "delivered"), entry("ativa", "me", "ana", "accepted")], [])).toBe("ativa");
+    expect(findAcceptedRequestWith("ana", [], [entry("antiga", "ana", "me", "accepted", "delivered"), entry("ativa", "ana", "me", "accepted")])).toBe("ativa");
   });
 });
 
@@ -59,6 +62,17 @@ describe("useChatWithUser (Spec 091)", () => {
   it("explica como começar quando não há negociação aceita", async () => {
     const onOpen = jest.fn();
     const hook = await renderHook({ listSentRequests: jest.fn().mockResolvedValue([]), listReceivedRequests: jest.fn().mockResolvedValue([]) }, onOpen);
+    await act(async () => { await hook.current.start(); });
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(hook.current.notice).toBe(NO_CONVERSATION_MESSAGE);
+  });
+
+  it("não abre uma conversa de entrega já concluída", async () => {
+    const onOpen = jest.fn();
+    const hook = await renderHook(
+      { listSentRequests: jest.fn().mockResolvedValue([entry("antiga", "me", "ana", "accepted", "delivered")]), listReceivedRequests: jest.fn().mockResolvedValue([]) },
+      onOpen,
+    );
     await act(async () => { await hook.current.start(); });
     expect(onOpen).not.toHaveBeenCalled();
     expect(hook.current.notice).toBe(NO_CONVERSATION_MESSAGE);

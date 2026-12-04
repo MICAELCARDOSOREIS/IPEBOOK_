@@ -10,9 +10,9 @@ export default function CombinarEncontroRoute() {
   const screen = (
     <ScheduleMeetingScreen
       requestId={id ?? ""}
-      onBack={() => backOnce()}
+      onBack={() => backOnce(id ? `/negociacao/${id}` : "/conversas")}
       onRequireSignIn={Platform.OS === "web" ? undefined : requireSignIn}
-      onSent={() => backOnce()}
+      onSent={() => backOnce(id ? `/negociacao/${id}` : "/conversas")}
     />
   );
   return Platform.OS === "web" ? <RequireAuth onRequireSignIn={requireSignIn}>{screen}</RequireAuth> : screen;

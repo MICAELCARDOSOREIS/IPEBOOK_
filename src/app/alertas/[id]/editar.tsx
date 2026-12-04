@@ -9,8 +9,8 @@ export default function EditAlertRoute() {
     <RequireAuth onRequireSignIn={() => replaceOnce("/entrar")}>
       <EditAlertScreen
         alertId={id ?? ""}
-        onBack={() => backOnce()}
-        onSaved={() => backOnce()}
+        onBack={() => backOnce(id ? `/alertas/${id}` : "/alertas")}
+        onSaved={() => backOnce(id ? `/alertas/${id}` : "/alertas")}
       />
     </RequireAuth>
   );

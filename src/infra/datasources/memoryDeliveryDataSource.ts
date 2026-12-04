@@ -59,6 +59,10 @@ export class MemoryDeliveryDataSource implements IDeliveryDataSource {
       stored.attempts += 1;
       throw new DataSourceError(DELIVERY_ATTEMPT_MESSAGES.incorreto);
     }
+    const request = await this.requests.findById(requestId);
+    const book = request ? await this.books.findById(request.listingId) : null;
+    // Replica o trigger v2_delivery_marks_book_delivered do banco real.
+    if (book?.status === "reserved") await this.books.updateStatus(book.id, "delivered");
     this.codes.delete(requestId);
     const delivery: Delivery = { requestId, completedAt: this.now().toISOString(), completedBy: actorId };
     this.completed.set(requestId, delivery);

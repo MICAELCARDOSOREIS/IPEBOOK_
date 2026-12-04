@@ -6,9 +6,10 @@ import { MemoryNotificationDataSource } from "@/infra/datasources/memoryNotifica
 describe("MemoryDeliveryDataSource (Spec 095)", () => {
   let notifications: MemoryNotificationDataSource;
   let deliveries: MemoryDeliveryDataSource;
+  let books: MemoryBookDataSource;
 
   beforeEach(() => {
-    const books = new MemoryBookDataSource([
+    books = new MemoryBookDataSource([
       { id: "livro", title: "Dom Casmurro", author: "Machado", ownerId: "dono", modality: "trade", status: "reserved" },
     ]);
     const requests = new MemoryBookRequestDataSource([{ id: "aceito", listingId: "livro", requesterId: "leitora", status: "accepted" }]);
@@ -19,6 +20,7 @@ describe("MemoryDeliveryDataSource (Spec 095)", () => {
   it("avisa o leitor quando quem confirma é o anunciante", async () => {
     const { code } = await deliveries.createCode("aceito", "dono");
     await deliveries.complete("aceito", code, "dono");
+    expect((await books.findById("livro"))?.status).toBe("delivered");
     expect((await notifications.listByUser("leitora")).map((a) => a.title)).toEqual(["Entrega confirmada"]);
     expect(await notifications.listByUser("dono")).toHaveLength(0);
   });
