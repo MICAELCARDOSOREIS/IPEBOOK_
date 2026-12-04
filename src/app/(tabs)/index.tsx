@@ -25,7 +25,7 @@ export default function Index() {
       onNavigateToSignIn={() => pushOnce("/entrar")}
       onNavigateToBookDetail={(bookId) => pushOnce(`/livro/${bookId}`)}
       onNavigateToNotifications={() => pushOnce("/notificacoes")}
-      onNavigateToConversations={() => pushOnce("/meus-pedidos")}
+      onNavigateToConversations={() => pushOnce("/conversas")}
       onNavigateToCreateListing={() => pushOnce("/anunciar")}
       onNavigateToProfile={() => pushOnce("/perfil")}
       onNavigateToHelp={() => pushOnce("/ajuda")}

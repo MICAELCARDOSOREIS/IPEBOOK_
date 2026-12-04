@@ -13,7 +13,7 @@ export default function SearchAlertsRoute() {
       <SearchAlertsScreen
         key={focusKey}
         initialQuery={termo}
-        onBack={() => backOnce()}
+        onBack={() => backOnce("/pesquisa")}
         onSearchBooks={() => pushOnce("/pesquisa")}
         onManageAlert={(id) => pushOnce({ pathname: "/alertas/[id]", params: { id } })}
         onLogin={() => pushOnce({ pathname: "/entrar", params: { retorno: "alertas", termo: termo ?? "" } })}

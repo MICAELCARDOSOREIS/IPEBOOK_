@@ -10,7 +10,7 @@ export default function PerfilPublico() {
   const content = (
     <PublicProfile
       userId={userId}
-      onBack={() => backOnce()}
+      onBack={() => backOnce("/pesquisa")}
       onRequireSignIn={() =>
         pushOnce(
           userId

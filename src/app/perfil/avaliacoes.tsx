@@ -6,7 +6,7 @@ export default function AvaliacoesRoute() {
   return (
     <RequireAuth onRequireSignIn={() => replaceOnce("/entrar")}>
       <ReceivedRatingsScreen
-        onBack={() => backOnce()}
+        onBack={() => backOnce("/perfil")}
         onNavigateToSignIn={() => replaceOnce("/entrar")}
       />
     </RequireAuth>

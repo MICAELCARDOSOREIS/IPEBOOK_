@@ -461,7 +461,7 @@ const CENARIOS = [
   },
   {
     nome: "6. Ciclo completo entre 2 contas: anúncio, pedido, aceite, chat, encontro, entrega e avaliação",
-    async executar(page) {
+    async executar(page, baseUrl) {
       await page.setViewport(1440, 900, false);
       const contaA = {
         nome: "Vendedora E2E",
@@ -507,7 +507,10 @@ const CENARIOS = [
       await page.clickByText("Aceitar", { exact: true });
       await page.waitForText("Aceitar este pedido?");
       await page.clickByText("Aceitar pedido", { exact: true });
-      await page.waitForText("Ver detalhes do encontro", { timeoutMs: 10000 });
+      await page.waitFor("location.pathname.startsWith('/negociacao/')", {
+        timeoutMs: 10000,
+        message: "aceite abre os detalhes da negociação",
+      });
 
       await page.clickBySelector('[aria-label^="Conversar com"]');
       await page.fillInput('[aria-label="Campo de mensagem"]', "Oi, combinamos a entrega hoje?");
@@ -691,6 +694,15 @@ const CENARIOS = [
       await page.clickBySelector('[aria-label="5 estrelas"]');
       await page.clickBySelector('[aria-label="Confirmar e enviar avaliação"]');
       await page.waitForText("Avaliação já enviada", { timeoutMs: 15000 });
+
+      // O reload do backend em memória encerra a sessão; o link antigo deve
+      // chegar ao login com retorno para o endereço canônico.
+      await page.goto(`${baseUrl}/meus-pedidos`);
+      await page.waitFor("location.pathname === '/entrar' && new URLSearchParams(location.search).get('returnTo') === '/conversas'", {
+        timeoutMs: 10000,
+        message: "link legado preserva Conversas como destino após entrar",
+      });
+      await page.waitForText("Entrar com e-mail", { timeoutMs: 10000 });
     },
   },
   {

@@ -7,7 +7,7 @@ import { backOnce, pushOnce, replaceOnce } from "@/view/pushOnce";
 export default function SebosRoute() {
   const content = (
     <SeboDirectory
-      onBack={() => backOnce()}
+      onBack={() => backOnce("/pesquisa")}
       onOpenSebo={(slug) => pushOnce(`/sebo/${slug}` as never)}
     />
   );

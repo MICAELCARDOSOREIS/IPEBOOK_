@@ -11,7 +11,7 @@ export default function FavoritesRoute() {
     <RequireAuth onRequireSignIn={() => replaceOnce({ pathname: "/entrar", params: { retorno: "favoritos" } })}>
       <FavoritesScreen
         focusKey={focusKey}
-        onBack={() => backOnce()}
+        onBack={() => backOnce("/pesquisa")}
         onLogin={() => pushOnce({ pathname: "/entrar", params: { retorno: "favoritos" } })}
         onBook={(id) => pushOnce(`/livro/${id}`)}
         onExploreBooks={() => pushOnce("/")}

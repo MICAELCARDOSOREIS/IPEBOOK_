@@ -13,7 +13,7 @@ export default function ManageAlertRoute() {
       <ManageAlertScreen
         key={focusKey}
         alertId={id ?? ""}
-        onBack={() => backOnce()}
+        onBack={() => backOnce("/alertas")}
         onEditAlert={(alertId) => pushOnce({ pathname: "/alertas/[id]/editar", params: { id: alertId } })}
         onAlertDeleted={() => replaceOnce("/alertas")}
       />

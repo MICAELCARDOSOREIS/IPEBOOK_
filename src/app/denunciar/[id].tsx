@@ -10,7 +10,7 @@ export default function DenunciarLivro() {
     <RequireAuth onRequireSignIn={() => replaceOnce("/entrar")}>
       <ReportListingScreen
         listingId={id}
-        onBack={() => backOnce()}
+        onBack={() => backOnce(id ? `/livro/${id}` : "/pesquisa")}
         onNavigateToLogin={() => pushOnce("/entrar")}
       />
     </RequireAuth>

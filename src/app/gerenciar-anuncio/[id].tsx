@@ -17,7 +17,7 @@ export default function GerenciarAnuncioRoute() {
         onViewPublicListing={(bookId) => pushOnce(`/livro/${bookId}`)}
         onOpenChat={(requestId) => pushOnce(`/conversa/${requestId}` as never)}
         onRemoved={() => (router.canGoBack() ? backOnce() : replaceOnce("/meus-anuncios"))}
-        onBack={() => backOnce()}
+        onBack={() => backOnce("/meus-anuncios")}
         onRequireSignIn={() => replaceOnce("/entrar")}
       />
     </RequireAuth>

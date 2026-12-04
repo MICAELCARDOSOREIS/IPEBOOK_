@@ -10,7 +10,7 @@ export default function AjudaRoute() {
         if (router.canGoBack()) backOnce();
         else replaceOnce(WEB_BETA_ONLY ? "/bem-vindo" : "/");
       }}
-      onOpenConversations={WEB_BETA_ONLY ? undefined : () => pushOnce("/meus-pedidos")}
+      onOpenConversations={WEB_BETA_ONLY ? undefined : () => pushOnce("/conversas")}
     />
   );
 }

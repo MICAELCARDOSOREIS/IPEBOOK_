@@ -6,7 +6,7 @@ export default function ConfiguracoesRoute() {
   return (
     <RequireAuth onRequireSignIn={() => replaceOnce("/entrar")}>
       <Settings
-        onBack={() => backOnce()}
+        onBack={() => backOnce("/perfil")}
         onNavigateToTerms={() => pushOnce("/termos")}
         onNavigateToPrivacy={() => pushOnce("/excluir-conta")}
         onNavigateToBlockedUsers={() => pushOnce("/perfil/bloqueados")}
