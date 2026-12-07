@@ -39,4 +39,18 @@ describe("AboutSections — página que apresenta o app (Spec 092)", () => {
     expect(open).toHaveBeenCalledWith("https://instagram.com/ipebook");
     expect(full.getByText("@ipebook")).toBeDefined();
   });
+
+  it("quando autenticado, oculta Criar conta e Entrar e exibe Voltar para o app", async () => {
+    const onBackToApp = jest.fn();
+    const screen = await render(
+      <AboutSections authenticated onBackToApp={onBackToApp} onStart={jest.fn()} onSignIn={jest.fn()} />,
+    );
+
+    expect(screen.queryByLabelText("Criar conta grátis")).toBeNull();
+    expect(screen.queryByLabelText("Já tenho conta, entrar")).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Voltar para o app" }));
+    });
+    expect(onBackToApp).toHaveBeenCalledTimes(1);
+  });
 });

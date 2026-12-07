@@ -16,6 +16,9 @@ export type AboutSectionsProps = {
   onTerms?: () => void;
   /** Spec 108: chamada final para o teste do app em vez de criar conta e entrar. */
   betaInvite?: boolean;
+  /** Quando a pessoa já está autenticada, oculta botões de cadastro/login e oferece retorno ao app. */
+  authenticated?: boolean;
+  onBackToApp?: () => void;
 };
 
 const STEPS = [
@@ -35,7 +38,15 @@ const SAFETY = [
  * Seções da página que apresenta o app na web (Spec 092): como funciona, segurança, chamada final para
  * Criar conta e Entrar, e rodapé com Ajuda, Termos e contato. Vem depois da chamada principal da boas-vindas.
  */
-export function AboutSections({ onStart, onSignIn, onHelp, onTerms, betaInvite = false }: AboutSectionsProps) {
+export function AboutSections({
+  onStart,
+  onSignIn,
+  onHelp,
+  onTerms,
+  betaInvite = false,
+  authenticated = false,
+  onBackToApp,
+}: AboutSectionsProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -76,13 +87,26 @@ export function AboutSections({ onStart, onSignIn, onHelp, onTerms, betaInvite =
       <View style={styles.finalCta}>
         <Text accessibilityRole="header" aria-level={2} style={styles.finalTitle}>Pronto para dar nova vida a um livro?</Text>
         <View style={styles.finalActions}>
-          <Pressable accessibilityRole="button" accessibilityLabel={betaInvite ? "Quero testar o app" : "Criar conta grátis"} onPress={onStart} style={withPress(styles.cta, colors.m3.focusRing)}>
-            <Text style={styles.ctaText}>{betaInvite ? "Quero testar o app" : "Criar conta"}</Text>
-          </Pressable>
-          {betaInvite ? null : (
-            <Pressable accessibilityRole="button" accessibilityLabel="Já tenho conta, entrar" onPress={onSignIn} style={withPress(styles.outlined, colors.m3.focusRing)}>
-              <Text style={styles.outlinedText}>Entrar</Text>
+          {authenticated ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Voltar para o app"
+              onPress={onBackToApp}
+              style={withPress(styles.cta, colors.m3.focusRing)}
+            >
+              <Text style={styles.ctaText}>Voltar para o app</Text>
             </Pressable>
+          ) : (
+            <>
+              <Pressable accessibilityRole="button" accessibilityLabel={betaInvite ? "Quero testar o app" : "Criar conta grátis"} onPress={onStart} style={withPress(styles.cta, colors.m3.focusRing)}>
+                <Text style={styles.ctaText}>{betaInvite ? "Quero testar o app" : "Criar conta"}</Text>
+              </Pressable>
+              {betaInvite ? null : (
+                <Pressable accessibilityRole="button" accessibilityLabel="Já tenho conta, entrar" onPress={onSignIn} style={withPress(styles.outlined, colors.m3.focusRing)}>
+                  <Text style={styles.outlinedText}>Entrar</Text>
+                </Pressable>
+              )}
+            </>
           )}
         </View>
       </View>

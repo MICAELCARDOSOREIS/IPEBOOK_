@@ -78,4 +78,18 @@ describe("Boas-vindas do primeiro acesso (issue #98)", () => {
     // Regressão de segurança (Spec 092): não há mais acesso de visitante ao catálogo.
     expect(screen.queryByRole("button", { name: /Explorar/i })).toBeNull();
   });
+
+  it("quando autenticado, oculta Começar e Já tenho conta e oferece Voltar para o app", async () => {
+    const onBackToApp = jest.fn();
+    const screen = await render(
+      <Welcome authenticated onBackToApp={onBackToApp} onStart={jest.fn()} onSignIn={jest.fn()} />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Começar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Já tenho conta" })).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Voltar para o app" }));
+    });
+    expect(onBackToApp).toHaveBeenCalledTimes(1);
+  });
 });

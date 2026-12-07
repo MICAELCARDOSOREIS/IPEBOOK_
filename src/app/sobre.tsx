@@ -1,11 +1,15 @@
-import type { Href } from "expo-router";
-import { pushOnce, replaceOnce } from "@/view/pushOnce";
-import WelcomeRoute from "@/view/onboarding/welcomeRoute";
+import { router, type Href } from "expo-router";
+import { backOnce, pushOnce, replaceOnce } from "@/view/pushOnce";
+import { AboutRoute } from "@/view/onboarding/welcomeRoute";
 
-/** Página que apresenta o IpêBook, sempre acessível (não só no primeiro acesso), com Entrar e Criar conta. */
+/** Página que apresenta o IpêBook, sempre acessível (não só no primeiro acesso), com retorno ao app quando logado. */
 export default function Sobre() {
   return (
-    <WelcomeRoute
+    <AboutRoute
+      onBackToApp={() => {
+        if (router.canGoBack()) backOnce();
+        else replaceOnce("/");
+      }}
       onFinish={(destination) => replaceOnce(destination)}
       onHelp={() => pushOnce("/ajuda")}
       onJoinBeta={() => pushOnce("/beta" as Href)}
