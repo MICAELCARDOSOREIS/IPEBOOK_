@@ -125,7 +125,11 @@ jest.mock("@/view/search/manageAlertScreen", () => ({ __esModule: true, default:
 jest.mock("@/view/search/editAlertScreen", () => ({ __esModule: true, default: mockCreateScreenStub("EditAlertScreenStub") }));
 jest.mock("@/view/listings/createListingScreen", () => ({ __esModule: true, default: mockCreateScreenStub("CreateListingScreenStub") }));
 jest.mock("@/view/auth/authCallback", () => ({ __esModule: true, default: mockCreateScreenStub("AuthCallbackStub") }));
-jest.mock("@/view/onboarding/welcomeRoute", () => ({ __esModule: true, default: mockCreateScreenStub("WelcomeRouteStub") }));
+jest.mock("@/view/onboarding/welcomeRoute", () => ({
+  __esModule: true,
+  default: mockCreateScreenStub("WelcomeRouteStub"),
+  AboutRoute: mockCreateScreenStub("AboutRouteStub"),
+}));
 jest.mock("@/view/beta/betaInviteScreen", () => ({ __esModule: true, default: mockCreateScreenStub("BetaInviteRouteStub") }));
 jest.mock("@/view/conversations/chat", () => ({ __esModule: true, default: mockCreateScreenStub("ChatScreenStub") }));
 jest.mock("@/view/auth/signUp", () => ({ __esModule: true, default: mockCreateScreenStub("SignUpStub") }));
@@ -640,8 +644,11 @@ describe("Rotas em src/app/** — contratos de parâmetros, guards e navegação
     await renderRoute(<BemVindo />);
     invokeAllCallbacks("WelcomeRouteStub");
 
+    mockCanGoBack.mockReturnValue(true);
     await renderRoute(<Sobre />);
-    invokeAllCallbacks("WelcomeRouteStub");
+    invokeAllCallbacks("AboutRouteStub");
+    mockCanGoBack.mockReturnValue(false);
+    getStub("AboutRouteStub").onBackToApp();
 
     await renderRoute(<Beta />);
     invokeAllCallbacks("BetaInviteRouteStub");
