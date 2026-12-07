@@ -1,4 +1,5 @@
 import type { BookMetadata } from "@/model/entities/bookMetadata";
+import { mapSubjectsToBookCategory } from "@/model/bookCategoryMapper";
 import { isValidIsbn, normalizeIsbn } from "@/model/isbn";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
 
@@ -131,12 +132,24 @@ export class OpenLibraryBookMetadataService implements IBookMetadataService {
         }
       }
 
+      const rawSubjects = Array.isArray(bookData?.subjects)
+        ? bookData.subjects.map((subject: unknown) =>
+            typeof subject === "string"
+              ? subject
+              : typeof (subject as { name?: unknown })?.name === "string"
+                ? (subject as { name: string }).name
+                : undefined,
+          )
+        : undefined;
+      const category = mapSubjectsToBookCategory(rawSubjects);
+
       return {
         isbn: clean,
         title,
         author: String(author).trim(),
         coverUrl,
         ...(coverIsLarge ? { coverIsLarge: true } : {}),
+        ...(category ? { category } : {}),
         ...(rawSynopsis ? { synopsis: rawSynopsis } : {}),
         ...(publisher ? { publisher } : {}),
         ...(pageCount ? { pageCount } : {}),

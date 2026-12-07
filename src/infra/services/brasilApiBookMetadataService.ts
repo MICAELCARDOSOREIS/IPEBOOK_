@@ -1,4 +1,5 @@
 import type { BookMetadata } from "@/model/entities/bookMetadata";
+import { mapSubjectsToBookCategory } from "@/model/bookCategoryMapper";
 import { isValidIsbn, normalizeIsbn } from "@/model/isbn";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
 
@@ -12,6 +13,7 @@ type BrasilApiIsbn = {
   page_count?: unknown;
   synopsis?: unknown;
   cover_url?: unknown;
+  subjects?: unknown;
 };
 
 const text = (value: unknown): string | undefined => {
@@ -44,12 +46,14 @@ export class BrasilApiBookMetadataService implements IBookMetadataService {
     const pageCount = positiveInt(data.page_count, 20000);
     const publicationYear = positiveInt(data.year, 2100);
     const coverUrl = text(data.cover_url)?.replace(/^http:\/\//i, "https://");
+    const category = mapSubjectsToBookCategory(Array.isArray(data.subjects) ? data.subjects : undefined);
 
     return {
       isbn: clean,
       title,
       author: firstAuthor ?? "Autor desconhecido",
       ...(coverUrl ? { coverUrl } : {}),
+      ...(category ? { category } : {}),
       ...(synopsis ? { synopsis } : {}),
       ...(publisher ? { publisher } : {}),
       ...(pageCount ? { pageCount } : {}),
@@ -98,6 +102,7 @@ export class BrasilApiBookMetadataService implements IBookMetadataService {
       title: primary.title,
       author: primary.author !== "Autor desconhecido" ? primary.author : mercado.author,
       ...((primary.coverUrl ?? mercado.coverUrl) ? { coverUrl: primary.coverUrl ?? mercado.coverUrl } : {}),
+      ...((primary.category ?? mercado.category) ? { category: primary.category ?? mercado.category } : {}),
       ...((primary.synopsis ?? mercado.synopsis) ? { synopsis: primary.synopsis ?? mercado.synopsis } : {}),
       ...((primary.publisher ?? mercado.publisher) ? { publisher: primary.publisher ?? mercado.publisher } : {}),
       ...((primary.pageCount ?? mercado.pageCount) ? { pageCount: primary.pageCount ?? mercado.pageCount } : {}),

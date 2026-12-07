@@ -192,6 +192,7 @@ export function useCreateListingViewModel(
         lookingUpIsbn: false,
         title: meta.title,
         author: meta.author,
+        category: meta.category && !prev.category.trim() ? meta.category : prev.category,
         photoUrl: meta.coverUrl && !prev.photoUrl ? meta.coverUrl : prev.photoUrl,
         edition: {
           ...(meta.synopsis ? { synopsis: meta.synopsis } : {}),

@@ -192,6 +192,36 @@ describe("useCreateListingViewModel — Busca por ISBN (Spec 058)", () => {
     expect(hook.current[0].isbnFeedback?.message).toContain("manualmente");
   });
 
+  it("preenche categoria automaticamente pelo ISBN quando vazia e preserva escolha manual anterior", async () => {
+    const fakeMetadataService: IBookMetadataService = {
+      lookupByIsbn: jest.fn().mockResolvedValue({
+        isbn: "9788535914849",
+        title: "Noites Brancas",
+        author: "Fiódor Dostoiévski",
+        category: "Literatura & Romance",
+      }),
+    };
+    const hook = await renderHook(fakeMetadataService);
+
+    act(() => {
+      hook.current[1].setIsbn("978-85-359-1484-9");
+    });
+
+    await act(async () => {
+      await hook.current[1].lookupIsbn();
+    });
+    expect(hook.current[0].category).toBe("Literatura & Romance");
+
+    act(() => {
+      hook.current[1].setCategory("Didáticos & Concursos");
+    });
+
+    await act(async () => {
+      await hook.current[1].lookupIsbn();
+    });
+    expect(hook.current[0].category).toBe("Didáticos & Concursos");
+  });
+
   it("handleBarcodeScanned normaliza código de barras e dispara busca automática (Spec 059)", async () => {
     const fakeMetadataService: IBookMetadataService = {
       lookupByIsbn: jest.fn().mockResolvedValue({

@@ -420,8 +420,8 @@ import type { IBookMetadataService } from "@/model/services/iBookMetadataService
 export const bookMetadataService: IBookMetadataService =
   process.env.NODE_ENV !== "test" && process.env.EXPO_PUBLIC_BACKEND === "supabase"
     ? new CompositeBookMetadataService([
-        new BrasilApiBookMetadataService(),
         new GoogleBooksBookMetadataService(),
+        new BrasilApiBookMetadataService(),
         new OpenLibraryBookMetadataService(),
         new CrossrefBookMetadataService(),
       ])
