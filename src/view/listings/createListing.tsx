@@ -436,7 +436,7 @@ export default function CreateListing({
                 onSetPrice={actions.setPrice}
                 onSetPhotoUrl={actions.setPhotoUrl}
                 fieldErrors={basicsErrors}
-                onGoToPhotos={() => setStep(2)}
+                onGoToPhotos={handleGoToStep2}
                 onFocusField={handleFocusField}
               />
             ) : null}

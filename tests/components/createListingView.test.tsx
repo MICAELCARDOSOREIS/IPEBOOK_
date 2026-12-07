@@ -433,6 +433,26 @@ describe("persistência e recuperação de rascunhos na UI (Spec 017 / Spec 072)
     expect(actions.saveDraft).not.toHaveBeenCalled();
   });
 
+  it("não avança ao tocar na capa preenchida pelo ISBN quando está em Venda sem preço", async () => {
+    const actions = mockViewModel({
+      ...defaultState,
+      modality: "sale",
+      title: "Noites Brancas",
+      author: "Fiódor Dostoiévski",
+      photoUrl: "https://exemplo.com/capa.jpg",
+      price: "",
+    });
+    const screen = await renderScreen();
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Alterar foto da capa" }));
+    });
+
+    expect(screen.getByText("Etapa 1 de 3")).toBeDefined();
+    expect(screen.getByText("Informe um preço maior que zero.")).toBeDefined();
+    expect(actions.saveDraft).not.toHaveBeenCalled();
+  });
+
   it("não mostra erros de campo antes da primeira tentativa de avançar", async () => {
     mockViewModel(defaultState);
     const screen = await renderScreen();

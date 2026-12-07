@@ -343,19 +343,31 @@ function FaceContent({
       <>
         <View style={[styles.backFrame, { opacity: 0.7 * fade }]} />
         {/* Contracapa: título, autor e a descrição do anúncio, como numa orelha de livro. */}
-        <View style={[styles.backText, { padding: width * 0.14, opacity: fade }]}>
-          <Text numberOfLines={3} style={[styles.backTitle, { fontSize: width * 0.1 }]}>
+        <View
+          style={[
+            styles.backText,
+            {
+              paddingHorizontal: Math.max(16, width * 0.12),
+              paddingVertical: Math.max(16, height * 0.08),
+              opacity: fade,
+            },
+          ]}
+        >
+          <Text numberOfLines={2} style={[styles.backTitle, { fontSize: width * 0.092, lineHeight: width * 0.115 }]}>
             {title}
           </Text>
           {author ? (
-            <Text numberOfLines={2} style={[styles.backAuthor, { fontSize: width * 0.075 }]}>
+            <Text numberOfLines={1} style={[styles.backAuthor, { fontSize: width * 0.072 }]}>
               {author}
             </Text>
           ) : null}
           {description ? (
             <>
               <View style={styles.backRule} />
-              <Text numberOfLines={publisher ? 8 : 9} style={[styles.backDescription, { fontSize: width * 0.062, lineHeight: width * 0.09 }]}>
+              <Text
+                numberOfLines={publisher ? 5 : 6}
+                style={[styles.backDescription, { fontSize: width * 0.06, lineHeight: width * 0.085 }]}
+              >
                 {description}
               </Text>
             </>
@@ -450,12 +462,12 @@ const styles = StyleSheet.create({
   pageInnerShadowRight: { position: "absolute", right: 0, top: 0, bottom: 0, width: 2, backgroundColor: "rgba(84, 59, 29, 0.1)" },
   backFrame: { position: "absolute", left: 12, right: 12, top: 12, bottom: 12, borderWidth: 1, borderColor: GOLD },
   band: { position: "absolute", left: 0, right: 0, height: 1.5, backgroundColor: GOLD },
-  backText: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, justifyContent: "center", alignItems: "center", gap: tokens.spacing[6] },
+  backText: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, justifyContent: "center", alignItems: "center", gap: tokens.spacing[4], overflow: "hidden" },
   backTitle: { color: COVER_TEXT, fontFamily: fontFamily.brand, textAlign: "center" },
   backAuthor: { color: GOLD, fontFamily: fontFamily.regular, textAlign: "center" },
-  backPublisher: { color: GOLD, fontFamily: fontFamily.semiBold, textAlign: "center", marginTop: tokens.spacing[4], letterSpacing: tokens.letterSpacing.publisher },
-  backRule: { width: 28, height: 1, backgroundColor: GOLD, opacity: 0.8, marginVertical: tokens.spacing[4] },
-  backDescription: { color: COVER_TEXT, opacity: 0.85, fontFamily: fontFamily.regular, textAlign: "center" },
+  backPublisher: { color: GOLD, fontFamily: fontFamily.semiBold, textAlign: "center", marginTop: tokens.spacing[2], letterSpacing: tokens.letterSpacing.publisher },
+  backRule: { width: 28, height: 1, backgroundColor: GOLD, opacity: 0.8, marginVertical: tokens.spacing[2] },
+  backDescription: { color: COVER_TEXT, opacity: 0.85, fontFamily: fontFamily.regular, textAlign: "center", flexShrink: 1 },
   spineAuthor: { color: COVER_TEXT, opacity: 0.8, fontFamily: fontFamily.regular, textAlign: "center" },
   spineText: { color: COVER_TEXT, ...tokens.typography.spineText, textAlign: "center" },
   pageLine: { position: "absolute", top: 0, bottom: 0, width: 0.7, backgroundColor: "rgba(84, 59, 29, 0.16)" },

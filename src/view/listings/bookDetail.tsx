@@ -28,7 +28,13 @@ import { LoadingState } from "@/view/components/LoadingState";
 import { OfflineState } from "@/view/components/OfflineState";
 import { formatPrice } from "@/view/formatPrice";
 import { triggerHaptic } from "@/view/haptics";
-import { BookDetailHeroSection, BookDetailReportSection, DetailRow, ShareListingFeedback } from "@/view/listings/BookDetailSections";
+import {
+  BookDetailHeroSection,
+  BookDetailReportSection,
+  BookDetailSynopsisSection,
+  DetailRow,
+  ShareListingFeedback,
+} from "@/view/listings/BookDetailSections";
 import { ProposalSheet } from "@/view/listings/ProposalSheet";
 import { PhotoGallery } from "@/view/listings/photoGallery";
 import { ReservedListingSheet } from "@/view/listings/ReservedListingSheet";
@@ -577,12 +583,7 @@ export default function BookDetail({
               </View>
             ) : null}
 
-            {book.synopsis ? (
-              <View style={styles.synopsisSection}>
-                <Text accessibilityRole="header" style={styles.synopsisTitle}>Sinopse</Text>
-                <Text style={styles.synopsisText}>{book.synopsis}</Text>
-              </View>
-            ) : null}
+            {book.synopsis ? <BookDetailSynopsisSection bookId={book.id} synopsis={book.synopsis} /> : null}
 
             {/* 4. Detalhes: conservação, categoria e retirada */}
             <View style={[styles.detailList, iosGlass && styles.iosGlassCard]}>
@@ -864,9 +865,6 @@ function createStyles(colors: ColorPalette) {
     modalityCardTitle: { ...tokens.typography.bodyLarge, fontWeight: tokens.fontWeight.semiBold },
     modalityCardBody: { ...tokens.typography.bodyMedium },
     detailList: { backgroundColor: colors.surface, borderRadius: tokens.radius.card, borderWidth: 1, borderColor: colors.book.paperEdge, paddingHorizontal: tokens.spacing[16], paddingVertical: tokens.spacing[4], ...iosNeutralCardStyle(colors) },
-    synopsisSection: { gap: tokens.spacing[10], paddingVertical: tokens.spacing[4] },
-    synopsisTitle: { ...tokens.typography.titleMedium, fontFamily: fontFamily.semiBold, color: colors.m3.onSurface },
-    synopsisText: { ...tokens.typography.subheadline, lineHeight: 25, letterSpacing: 0.15, color: colors.m3.onSurfaceVariant },
     descriptionText: { ...tokens.typography.bodyLarge, color: colors.m3.onSurface },
     bottomBarContainer: { backgroundColor: colors.m3.surfaceContainer, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.book.paperEdge, overflow: "hidden" },
     iosBottomBarGlass: { backgroundColor: "transparent", borderTopColor: "transparent" },

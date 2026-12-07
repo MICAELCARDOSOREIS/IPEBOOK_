@@ -1,4 +1,4 @@
-import { type ComponentRef, type RefObject, useMemo, useRef } from "react";
+import { type ComponentRef, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { extractBookSidePhotos } from "@/model/bookPhotos";
 import type { Book } from "@/model/entities/book";
@@ -379,6 +379,34 @@ export function BookDetailReportSection({
   );
 }
 
+/** Seção de sinopse no detalhe do livro, recolhida em 3 linhas com botão para leitura integral. */
+export function BookDetailSynopsisSection({ bookId, synopsis }: { bookId: string; synopsis: string }) {
+  const { colors } = useTheme();
+  const styles = getDetailSectionStyles(colors);
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    setExpanded(false);
+  }, [bookId]);
+
+  return (
+    <View style={styles.synopsisSection}>
+      <Text accessibilityRole="header" style={styles.synopsisTitle}>Sinopse</Text>
+      <Text numberOfLines={expanded ? undefined : 3} style={styles.synopsisText}>
+        {synopsis}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        hitSlop={8}
+        onPress={() => setExpanded((prev) => !prev)}
+        style={withPress(styles.synopsisToggle)}
+      >
+        <Text style={styles.synopsisToggleText}>{expanded ? "Mostrar menos" : "Ler mais"}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     manualShareHint: { ...tokens.typography.bodyMedium, color: colors.m3.onSurfaceVariant },
@@ -573,6 +601,11 @@ function createStyles(colors: ColorPalette) {
     reportContent: { flex: 1, gap: tokens.spacing[2] },
     reportTitle: { ...tokens.typography.labelLarge, fontFamily: fontFamily.semiBold, color: colors.m3.onSurface },
     reportSubtitle: { ...tokens.typography.footnote, color: colors.m3.onSurfaceVariant },
+    synopsisSection: { gap: tokens.spacing[10], paddingVertical: tokens.spacing[4] },
+    synopsisTitle: { ...tokens.typography.titleMedium, fontFamily: fontFamily.semiBold, color: colors.m3.onSurface },
+    synopsisText: { ...tokens.typography.subheadline, lineHeight: 25, letterSpacing: 0.15, color: colors.m3.onSurfaceVariant },
+    synopsisToggle: { alignSelf: "flex-start" },
+    synopsisToggleText: { ...tokens.typography.labelLarge, fontFamily: fontFamily.semiBold, color: colors.m3.primary },
     iosGlassCard: {
       borderRadius: tokens.radius.xl,
       borderCurve: "continuous",
