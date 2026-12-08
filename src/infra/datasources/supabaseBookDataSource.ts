@@ -89,7 +89,7 @@ export class SupabaseBookDataSource implements IBookDataSource {
       query = query.eq("is_box", true);
     }
 
-    let orderedQuery = query.order("created_at", { ascending: false });
+    let orderedQuery = query.order("created_at", { ascending: false }).order("id", { ascending: true });
 
     if (options?.limit !== undefined || options?.offset !== undefined) {
       const offset = Math.max(0, options?.offset ?? 0);
@@ -185,7 +185,8 @@ export class SupabaseBookDataSource implements IBookDataSource {
       .from("v2_books")
       .select(BOOK_COLUMNS)
       .eq("owner_id", ownerId)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true });
     if (error) throw new DataSourceError("Não foi possível carregar os seus anúncios.");
     return (data as BookRow[]).map(mapBook);
   }

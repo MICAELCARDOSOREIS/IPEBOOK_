@@ -22,6 +22,7 @@ import { Avatar } from "@/view/components/Avatar";
 import { AppIcon } from "@/view/components/AppIcon";
 import { NegotiationRatingModal } from "@/view/requests/NegotiationRatingModal";
 import { FilledButton } from "@/view/components/FilledButton";
+import { OutlinedButton } from "@/view/components/OutlinedButton";
 import { Dialog } from "@/view/components/Dialog";
 import { WEB_MAX_WIDTH, WEB_GUTTER } from "@/view/webLayout";
 import { useGuardedPress } from "@/view/useGuardedPress";
@@ -100,8 +101,8 @@ export function RequestDetail({
   const [cancelError, setCancelError] = useState<string | null>(null);
   // Web larga: coluna mais larga; livro e encontro de um lado, entrega e pessoa do outro.
   const wide = useIsWideWeb();
-  // Concluída pela entrega por QR (Spec 095); a avaliação sozinha vale para negociações anteriores.
-  const completed = Boolean(delivery.completed) || Boolean(ratingState.userRating);
+  // Só a confirmação de entrega conclui a negociação; uma avaliação anterior não substitui o QR.
+  const completed = Boolean(delivery.completed);
   const meetingConfirmed = meeting?.status === "confirmed";
 
   const guardedBack = useGuardedPress(onBack);
@@ -156,6 +157,12 @@ export function RequestDetail({
               disabled={delivery.loading || !delivery.role}
               onPress={guardedOpenDelivery}
             />
+            {delivery.error ? (
+              <View accessibilityRole="alert">
+                <Text style={styles.bodyText}>{delivery.error}</Text>
+                <OutlinedButton label="Tentar novamente" onPress={() => setRefreshCount((count) => count + 1)} />
+              </View>
+            ) : null}
           </>
         )}
       </View>
@@ -534,6 +541,8 @@ export function RequestDetail({
           counterpartName={detail.counterpartName ?? COMMUNITY_MEMBER}
           selectedScore={ratingState.selectedScore}
           onSelectScore={ratingActions.setSelectedScore}
+          comment={ratingState.comment}
+          onChangeComment={ratingActions.setComment}
           onSubmit={async () => ratingActions.submitRating()}
           onClose={() => {
             setRatingModalVisible(false);

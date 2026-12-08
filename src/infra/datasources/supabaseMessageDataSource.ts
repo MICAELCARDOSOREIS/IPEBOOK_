@@ -50,6 +50,22 @@ export class SupabaseMessageDataSource implements IMessageDataSource {
     return (data ?? []).map((row) => mapMessage(row as MessageRow));
   }
 
+  async getLatestMessagesByRequestIds(requestIds: readonly string[]): Promise<ReadonlyMap<string, NegotiationMessage>> {
+    if (requestIds.length === 0) return new Map();
+    const { data, error } = await this.client
+      .from("v2_negotiation_messages")
+      .select(columns)
+      .in("request_id", [...requestIds])
+      .order("created_at", { ascending: false });
+    if (error) throw new DataSourceError("Não foi possível carregar as prévias das conversas.");
+    const latest = new Map<string, NegotiationMessage>();
+    for (const row of data ?? []) {
+      const message = mapMessage(row as MessageRow);
+      if (!latest.has(message.requestId)) latest.set(message.requestId, message);
+    }
+    return latest;
+  }
+
   async sendMessage(dto: CreateNegotiationMessageDTO): Promise<NegotiationMessage> {
     const { data, error } = await this.client
       .from("v2_negotiation_messages")

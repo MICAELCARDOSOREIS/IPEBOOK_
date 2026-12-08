@@ -151,9 +151,9 @@ export default function Welcome({
 
         <View style={styles.wideHero}>
           <View style={styles.wideHeroText}>
-            <View style={styles.wideLocation} accessible accessibilityLabel="Beta exclusiva em Piripiri, PI">
+            <View style={styles.wideLocation} accessible accessibilityLabel="Beta em Piripiri e Batalha, PI">
               <View style={styles.locationDot} />
-              <Text style={styles.locationText}>Piripiri · Piauí</Text>
+              <Text style={styles.locationText}>Piripiri e Batalha · Piauí</Text>
             </View>
             <View style={styles.wideTitleBlock}>
               <Text accessibilityRole="header" style={styles.wideTitle}>Uma boa história</Text>
@@ -249,10 +249,10 @@ export default function Welcome({
         <View
           style={[styles.location, isIos && styles.iosLocation]}
           accessible
-          accessibilityLabel="Beta exclusiva em Piripiri, PI"
+          accessibilityLabel="Beta em Piripiri e Batalha, PI"
         >
           <View style={styles.locationDot} />
-          <Text style={styles.locationText}>PIRIPIRI · PIAUÍ</Text>
+          <Text style={styles.locationText}>PIRIPIRI E BATALHA · PIAUÍ</Text>
         </View>
       </View>
 

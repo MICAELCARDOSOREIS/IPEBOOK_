@@ -23,6 +23,7 @@ interface CachePayload<T> {
 }
 
 const MAX_DETAILS = 30;
+const MAX_CACHE_AGE_MS = 60 * 60 * 1000;
 const DEFAULT_PREFIX = "ipebook:cache:books";
 export const BOOKS_LIST_CACHE_KEY = `${DEFAULT_PREFIX}:list`;
 const OWNER_SUFFIX = ":owner-v2:";
@@ -69,7 +70,10 @@ export class CachedBookDataSource implements IBookDataSource {
       const raw = await this.storage.getItem(key);
       if (!raw) return null;
       const parsed: CachePayload<T> = JSON.parse(raw);
-      return Number.isFinite(parsed.timestamp) && Array.isArray(parsed.data) ? parsed : null;
+      const age = Date.now() - parsed.timestamp;
+      return Number.isFinite(parsed.timestamp) && age >= 0 && age <= MAX_CACHE_AGE_MS && Array.isArray(parsed.data)
+        ? parsed
+        : null;
     } catch {
       return null;
     }
@@ -159,7 +163,8 @@ export class CachedBookDataSource implements IBookDataSource {
     } catch (error) {
       await this.cacheWrites;
       const details = await this.readCache<readonly CachePayload<Book>[]>(this.detailsKey);
-      const detail = details?.data.find((entry) => entry.data.id === id);
+      const detail = details?.data.find((entry) => entry.data.id === id &&
+        Date.now() - entry.timestamp >= 0 && Date.now() - entry.timestamp <= MAX_CACHE_AGE_MS);
       const catalog = await this.readCache<readonly Book[]>(this.listKey);
       const catalogBook = catalog?.data.find((entry) => entry.id === id);
       if (detail && (!catalogBook || detail.timestamp > (catalog?.timestamp ?? 0))) {

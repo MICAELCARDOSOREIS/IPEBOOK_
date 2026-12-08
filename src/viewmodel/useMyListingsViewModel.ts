@@ -9,6 +9,7 @@ export type MyListingsState = {
   books: readonly Book[];
   cachedAt?: number | null;
   loading: boolean;
+  refreshing: boolean;
   error: string | null;
   cancellingId: string | null;
   cancelError: string | null;
@@ -49,6 +50,7 @@ export function useMyListingsViewModel(
     books: initialCached ?? [],
     cachedAt: null,
     loading: initialCached === null,
+    refreshing: false,
     error: null,
     cancellingId: null,
     cancelError: null,
@@ -66,6 +68,7 @@ export function useMyListingsViewModel(
     setState((previous) => ({
       ...previous,
       loading: previous.books.length === 0,
+      refreshing: true,
       error: null,
       cancelError: null,
       pauseError: null,
@@ -80,6 +83,7 @@ export function useMyListingsViewModel(
           books: data,
           cachedAt,
           loading: false,
+          refreshing: false,
           error: null,
         }));
       }
@@ -88,6 +92,7 @@ export function useMyListingsViewModel(
         setState((previous) => ({
           ...previous,
           loading: false,
+          refreshing: false,
           error:
             error instanceof DomainError
               ? error.message

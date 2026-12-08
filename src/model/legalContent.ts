@@ -8,7 +8,7 @@ export const TERMS_OF_USE: readonly LegalSection[] = [
     title: "1. Finalidade da Comunidade",
     paragraphs: [
       "O IpêBook é uma plataforma comunitária voltada à circulação e reutilização de livros físicos, permitindo que leitores publiquem anúncios nas modalidades de venda, troca e doação.",
-      "A atuação inicial da versão beta é focada exclusivamente na cidade de Piripiri, PI, incentivando a integração local e reduzindo barreiras de acesso à leitura.",
+      "A versão beta atende Piripiri e Batalha, PI, incentivando a integração local e reduzindo barreiras de acesso à leitura.",
     ],
   },
   {

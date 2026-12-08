@@ -1,5 +1,6 @@
 import type { BookMetadata } from "@/model/entities/bookMetadata";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
+import { toIsbn13 } from "@/model/isbn";
 
 const UNKNOWN_AUTHOR = "Autor desconhecido";
 
@@ -11,7 +12,9 @@ export class CompositeBookMetadataService implements IBookMetadataService {
   constructor(private readonly sources: readonly IBookMetadataService[]) {}
 
   async lookupByIsbn(isbn: string): Promise<BookMetadata | null> {
-    const results = (await Promise.all(this.sources.map((source) => source.lookupByIsbn(isbn).catch(() => null)))).filter(
+    const canonicalIsbn = toIsbn13(isbn);
+    if (!canonicalIsbn) return null;
+    const results = (await Promise.all(this.sources.map((source) => source.lookupByIsbn(canonicalIsbn).catch(() => null)))).filter(
       (item): item is BookMetadata => item !== null,
     );
     if (results.length === 0) return null;

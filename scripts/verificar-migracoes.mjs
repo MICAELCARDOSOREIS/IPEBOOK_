@@ -109,7 +109,11 @@ await as('authenticated', owner, `select public.accept_book_request('bbbbbbbb-bb
 await denied('Pedido aceito não reabre', () => as('authenticated', owner, `update public.v2_book_requests set status = 'pending' where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'`));
 await denied('Terceiro avalia negociação alheia', () => as('authenticated', other, `insert into public.v2_ratings (rater_id, rated_user_id, request_id, score) values ('${other}', '${owner}', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 1)`));
 await denied('Dono avalia pessoa fora da negociação', () => as('authenticated', owner, `insert into public.v2_ratings (rater_id, rated_user_id, request_id, score) values ('${owner}', '${other}', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 1)`));
-await as('authenticated', reader, `insert into public.v2_ratings (rater_id, rated_user_id, request_id, score) values ('${reader}', '${owner}', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 5)`);
+await as('authenticated', reader, `insert into public.v2_ratings (rater_id, rated_user_id, request_id, score, comment) values ('${reader}', '${owner}', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 5, 'Entrega pontual e livro conservado')`);
+const avaliacaoComLivro = await as('authenticated', owner, `select comment, listing_id, listing_title from public.v2_ratings where request_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and rater_id = '${reader}'`);
+if (avaliacaoComLivro.rows[0]?.comment !== 'Entrega pontual e livro conservado' || avaliacaoComLivro.rows[0]?.listing_id !== 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' || avaliacaoComLivro.rows[0]?.listing_title !== 'Livro') {
+  throw new Error('Avaliação não guardou comentário e livro da negociação');
+}
 await as('authenticated', owner, `insert into public.v2_ratings (rater_id, rated_user_id, request_id, score) values ('${owner}', '${reader}', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 4)`);
 // Spec 100: a avaliação avisa quem foi avaliado.
 const avisoAvaliacao = await as('authenticated', owner, `select action_url from public.v2_notifications where type = 'rating_received'`);

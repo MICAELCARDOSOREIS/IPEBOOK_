@@ -68,6 +68,7 @@ export type CreateListingStep1Props = {
   onSetPhotoUrl: (url: string) => void;
   fieldErrors?: ListingBasicsErrors;
   onGoToPhotos: () => void;
+  onOpenTerms?: () => void;
   /** Disparado ao focar em um campo de texto, informando nome e coordenada Y absoluta no formulário */
   onFocusField?: (fieldName: "title" | "author" | "price", yOffset: number) => void;
 };
@@ -94,6 +95,7 @@ export function CreateListingStep1({
   onSetPhotoUrl,
   fieldErrors = {},
   onGoToPhotos,
+  onOpenTerms,
   onFocusField,
 }: CreateListingStep1Props) {
   const { colors } = useTheme();
@@ -515,12 +517,22 @@ export function CreateListingStep1({
       ) : null}
 
       {error ? <InlineErrorCard textRef={errorRef} message={error} /> : null}
+      {Platform.OS === "web" ? (
+        <View style={styles.ageNotice}>
+          <Text style={styles.hint}>Para anunciar, você deve ter 18 anos ou mais. </Text>
+          <Pressable accessibilityRole="link" onPress={onOpenTerms}>
+            <Text style={styles.ageLink}>Leia os Termos de Uso</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </>
   );
 }
 
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
+    ageNotice: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", paddingVertical: tokens.spacing[8] },
+    ageLink: { color: colors.action, textDecorationLine: "underline", fontSize: 13 },
     field: { gap: tokens.spacing[8] },
     isbnCard: {
       gap: tokens.spacing[8],

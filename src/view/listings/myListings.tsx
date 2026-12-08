@@ -126,7 +126,10 @@ export function MyListings({
 
   const guardedCreateListing = useGuardedPress(onNavigateToCreateListing);
   const guardedDrafts = useGuardedPress(onNavigateToDrafts);
-  const guardedManageListing = useGuardedPress((id: string) => onNavigateToManageListing?.(id));
+  const guardedManageListing = useGuardedPress((id: string) => {
+    if (state.refreshing || !state.books.some((book) => book.id === id)) return;
+    onNavigateToManageListing?.(id);
+  });
   const guardedHelp = useGuardedPress(onNavigateToHelp);
   const guardedReceivedRequests = useGuardedPress(onNavigateToReceivedRequests);
   const guardedNegotiationDetail = useGuardedPress((id: string) => onNavigateToNegotiationDetail?.(id));
@@ -629,6 +632,7 @@ export function MyListings({
                 ) : null}
                 <MyListingsListingsTab
                   books={displayedBooks}
+                  interactionDisabled={state.refreshing}
                   statusFilter={statusFilter}
                   onStatusFilterChange={setStatusFilter}
                   onNavigateToManageListing={guardedManageListing}
@@ -637,6 +641,7 @@ export function MyListings({
                   hasActiveFilter={modalityFilter !== "all"}
                   hideFilterBar
                   onNavigateToNegotiationForBook={(bookId) => {
+                    if (state.refreshing) return;
                     const item = proposals.find((p) => p.listing.id === bookId);
                     if (item) guardedNegotiationDetail(item.request.id);
                     else guardedManageListing(bookId);

@@ -129,7 +129,7 @@ export function useDeliveryViewModel(
   return [state, { generate, confirm, reload: load }];
 }
 
-export type DeliveryStatus = { loading: boolean; role: DeliveryRole | null; completed: Delivery | null };
+export type DeliveryStatus = { loading: boolean; role: DeliveryRole | null; completed: Delivery | null; error: string | null };
 
 /** Só consulta o papel e se a entrega já foi concluída (sem gerar código), com tempo real para o cartão da negociação. */
 export function useDeliveryStatus(
@@ -139,7 +139,7 @@ export function useDeliveryStatus(
   useCases: IDeliveryUseCases,
   subscribe?: (requestId: string, sessionUserId: string, onChange: () => void) => () => void,
 ): DeliveryStatus {
-  const [status, setStatus] = useState<DeliveryStatus>({ loading: true, role: null, completed: null });
+  const [status, setStatus] = useState<DeliveryStatus>({ loading: true, role: null, completed: null, error: null });
   const activeRef = useRef(true);
 
   const loadStatus = useCallback(async () => {
@@ -147,9 +147,9 @@ export function useDeliveryStatus(
     try {
       const role = await useCases.getRole(requestId, sessionUserId);
       const completed = await useCases.getDelivery(requestId, sessionUserId);
-      if (activeRef.current) setStatus({ loading: false, role, completed });
-    } catch {
-      if (activeRef.current) setStatus((prev) => ({ ...prev, loading: false }));
+      if (activeRef.current) setStatus({ loading: false, role, completed, error: null });
+    } catch (error) {
+      if (activeRef.current) setStatus((prev) => ({ ...prev, loading: false, error: messageOf(error, LOAD_ERROR) }));
     }
   }, [requestId, sessionUserId, useCases]);
 

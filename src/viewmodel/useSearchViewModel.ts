@@ -119,9 +119,7 @@ export function useSearchViewModel(
     neighborhood === "all" ||
     neighborhood === "Todas as cidades" ||
     neighborhood === "Todos os bairros" ||
-    neighborhood === "Todos os bairros (Piripiri)" ||
-    neighborhood === "Piripiri (Todos os locais)" ||
-    neighborhood === "Piripiri (Todos)";
+    neighborhood === "Todos os bairros";
 
   const matchesInOtherNeighborhoods = useMemo(
     () =>

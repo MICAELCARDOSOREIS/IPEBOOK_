@@ -34,7 +34,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     category: "funcionamento",
     question: "Como funciona o IpêBook?",
     answer:
-      "O IpêBook é uma plataforma comunitária voltada para os leitores de Piripiri, PI. Você pode anunciar livros físicos que já leu para doação, troca ou venda a preços justos, combinando a entrega diretamente com outros leitores.",
+      "O IpêBook é uma plataforma comunitária para leitores de Piripiri e Batalha, PI. Você pode anunciar livros físicos que já leu para doação, troca ou venda a preços justos, combinando a entrega diretamente com outros leitores.",
   },
   {
     id: "faq-2",

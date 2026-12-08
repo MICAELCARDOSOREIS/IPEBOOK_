@@ -6,7 +6,6 @@ import type { Book } from "@/model/entities/book";
 import { AppIcon } from "@/view/components/AppIcon";
 import { CachedBookNotice } from "@/view/components/CachedBookNotice";
 import { Chip } from "@/view/components/Chip";
-import { Dialog } from "@/view/components/Dialog";
 import { ErrorState } from "@/view/components/ErrorState";
 import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
 import { LoadingState } from "@/view/components/LoadingState";
@@ -132,7 +131,6 @@ export default function Search({
   });
   const { isOnline } = makeNetworkStatus();
   useReloadOnReconnect(isOnline, actions.reload);
-  const [confirmingClear, setConfirmingClear] = useState(false);
   const [showFilterSheet, setShowFilterSheet] = useState(false);
   const windowWidth = useHydratedWindowWidth();
   const wideWeb = Platform.OS === "web" && windowWidth >= WIDE_WEB_MIN_WIDTH;
@@ -312,15 +310,22 @@ export default function Search({
     persist(state.filters, state.sortBy);
   }, [persistedLoaded, state.filters, state.sortBy, persist]);
 
-  const isAll =
+  const isAllCities =
     !effectiveNeighborhood ||
     effectiveNeighborhood === "all" ||
     effectiveNeighborhood === "Todas as cidades" ||
+    effectiveNeighborhood === "Todos os bairros";
+  const isPiripiriAll =
     effectiveNeighborhood === "Todos os bairros (Piripiri)" ||
     effectiveNeighborhood === "Piripiri (Todos os locais)" ||
     effectiveNeighborhood === "Piripiri (Todos)";
+  const isAll = isAllCities || isPiripiriAll;
 
-  const displayNeighborhood = isAll ? "Piripiri" : effectiveNeighborhood;
+  const displayNeighborhood = isAllCities
+    ? "Todas as cidades"
+    : isPiripiriAll
+      ? "Piripiri"
+      : effectiveNeighborhood;
 
   const handleSelectNeighborhoodOption = (local: string) => {
     setSelectedNeighborhoodOverride(local);
@@ -351,7 +356,7 @@ export default function Search({
         <View style={styles.topLeftActions}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Selecionar local em Piripiri: ${displayNeighborhood}`}
+            accessibilityLabel={`Selecionar local: ${displayNeighborhood}`}
             hitSlop={{ top: tokens.spacing[4], bottom: tokens.spacing[4] }}
             onPress={() => {
               if (isIos) triggerHaptic("light");
@@ -553,37 +558,6 @@ export default function Search({
             <AppIcon name="chevronDown" size={14} color={colors.m3.onSurfaceVariant} />
           </Pressable>
         </View>
-      ) : null}
-
-      {!state.term.trim() && state.history.length > 0 ? (
-        <View style={styles.historySection}>
-          <View style={styles.historyHeader}>
-            <Text style={styles.historyTitle}>Buscas recentes</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Limpar histórico de buscas" onPress={() => setConfirmingClear(true)}>
-              <Text style={styles.alertLink}>Limpar histórico</Text>
-            </Pressable>
-          </View>
-          <View style={styles.historyChips}>
-            {state.history.map((item) => (
-              <Pressable key={item} accessibilityRole="button" accessibilityLabel={`Buscar novamente por ${item}`} onPress={() => actions.setTerm(item)} style={withPress(styles.historyChip)}>
-                <Text style={styles.historyChipText}>{item}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
-      {confirmingClear ? (
-        <Dialog
-          visible={confirmingClear}
-          title="Limpar histórico de buscas?"
-          message="As buscas recentes salvas neste dispositivo serão removidas."
-          confirmLabel="Limpar histórico"
-          cancelLabel="Cancelar"
-          destructive
-          onCancel={() => setConfirmingClear(false)}
-          onConfirm={() => { setConfirmingClear(false); void actions.clearHistory(); }}
-        />
       ) : null}
     </View>
   );

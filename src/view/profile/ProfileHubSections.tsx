@@ -134,7 +134,7 @@ export function ProfileIdentityCard({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Trocas concluídas: ${completedTrocas} ${completedTrocas === 1 ? "troca" : "trocas"}`}
+          accessibilityLabel={`Negociações aceitas: ${completedTrocas}`}
           onPress={onMeetingHistory}
           style={({ pressed }) => [styles.statBox, pressed && styles.statBoxPressed]}
         >
@@ -142,7 +142,7 @@ export function ProfileIdentityCard({
             {completedTrocas}
           </Text>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={styles.statLabel}>
-            {completedTrocas === 1 ? "troca" : "trocas"}
+            {completedTrocas === 1 ? "Negociação aceita" : "Negociações aceitas"}
           </Text>
         </Pressable>
 

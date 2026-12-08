@@ -69,7 +69,7 @@ export function AboutSections({
 
       <View style={styles.safety}>
         <View style={styles.safetyText}>
-          <Text accessibilityRole="header" aria-level={2} style={styles.safetyTitle}>Feito para a comunidade de Piripiri.</Text>
+        <Text accessibilityRole="header" aria-level={2} style={styles.safetyTitle}>Feito para Piripiri e Batalha.</Text>
           <Text style={styles.safetyLead}>
             Livros circulam melhor quando quem negocia se sente seguro. Por isso o app cuida do encontro, não só do anúncio.
           </Text>
@@ -112,7 +112,7 @@ export function AboutSections({
       </View>
 
       <View style={styles.footer}>
-        <Text style={styles.footerBrand}>IpêBook · Piripiri, Piauí</Text>
+        <Text style={styles.footerBrand}>IpêBook · Piripiri e Batalha, Piauí</Text>
         <View style={styles.footerLinks}>
           {onHelp ? (
             <Pressable accessibilityRole="link" accessibilityLabel="Ajuda e perguntas frequentes" onPress={onHelp}>

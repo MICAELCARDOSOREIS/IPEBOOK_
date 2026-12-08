@@ -349,7 +349,7 @@ describe("Meu perfil — hub de navegação (Figma 07.01)", () => {
 
     // 2. Métricas comunitárias em faixa
     expect(screen.getByText("publicações")).toBeDefined();
-    expect(screen.getByText("trocas")).toBeDefined();
+    expect(screen.getByText("Negociações aceitas")).toBeDefined();
     expect(screen.getByText("nota média")).toBeDefined();
     expect(screen.getByText("3")).toBeDefined(); // completedNegotiations: 3
     expect(screen.getByText("★ 4.5")).toBeDefined(); // averageRating: 4.5
@@ -438,7 +438,7 @@ describe("Meu perfil — hub de navegação (Figma 07.01)", () => {
       screen = await render(<ProfileHub {...baseProps()} />);
     });
     expect(screen.getByLabelText("Ana Paula")).toBeDefined();
-    expect(screen.getByText("troca")).toBeDefined();
+    expect(screen.getByText("Negociação aceita")).toBeDefined();
   });
 
   it("prioriza a identidade e os menus sem redundância de selos no perfil principal", async () => {

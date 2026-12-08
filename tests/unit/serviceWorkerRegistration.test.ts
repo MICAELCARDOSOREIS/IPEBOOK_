@@ -142,7 +142,7 @@ describe("Service Worker Registration e Simulação de Interceptação (Spec 041
       url.searchParams.append("status", "neq.draft");
       url.searchParams.append("status", "neq.delivered");
       const online = new Response(JSON.stringify([{ id: "1", title: "Dom Casmurro" }]));
-      const cache = { put: jest.fn().mockResolvedValue(undefined), match: jest.fn() };
+      const cache = { put: jest.fn().mockResolvedValue(undefined), match: jest.fn(), delete: jest.fn().mockResolvedValue(true) };
       const open = jest.fn().mockResolvedValue(cache);
       const fetch = jest.fn().mockResolvedValueOnce(online).mockRejectedValue(new Error("Offline"));
       const handlers = new Map<string, (event: unknown) => void>();
@@ -150,6 +150,7 @@ describe("Service Worker Registration e Simulação de Interceptação (Spec 041
         self: { addEventListener: (name: string, handler: (event: unknown) => void) => handlers.set(name, handler) },
         URL,
         Response,
+        Headers,
         fetch,
         caches: { open },
       });
@@ -171,8 +172,10 @@ describe("Service Worker Registration e Simulação de Interceptação (Spec 041
       expect(await dispatch(url)).toBe(online);
       expect(open).toHaveBeenCalledWith(CATALOG_CACHE_NAME);
       expect(cache.put).toHaveBeenCalledTimes(1);
-      cache.match.mockResolvedValueOnce(online);
-      expect(await dispatch(url)).toBe(online);
+      const cached = cache.put.mock.calls[0][1] as Response;
+      cache.match.mockResolvedValueOnce(cached);
+      expect((await dispatch(url))?.status).toBe(200);
+      expect(cached.headers.get("X-Ipebook-Cached-At")).toBeTruthy();
       const offline = await dispatch(url);
       expect(offline?.status).toBe(503);
       expect(offline?.headers.get("X-Ipebook-Offline")).toBe("true");

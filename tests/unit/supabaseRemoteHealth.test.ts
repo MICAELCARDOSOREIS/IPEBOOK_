@@ -304,7 +304,7 @@ describe('Diagnóstico de Saúde e Migrações do Supabase Remoto (Spec 049 / AD
               'store_hours',
             ],
           },
-          v2_ratings: { existe: true },
+          v2_ratings: { existe: true, colunasValidas: ['comment', 'listing_id', 'listing_title'] },
           v2_user_preferences: { existe: true, colunasValidas: ['muted_types'] },
           v2_meetings: { existe: true },
           v2_blocked_users: { existe: true },
@@ -325,8 +325,8 @@ describe('Diagnóstico de Saúde e Migrações do Supabase Remoto (Spec 049 / AD
       };
 
       const resultado = reconciliarMigracoesLocais('supabase/migrations', contextoDiagnostico);
-      expect(resultado.total).toBe(50);
-      expect(resultado.aplicadas).toBe(50);
+      expect(resultado.total).toBe(51);
+      expect(resultado.aplicadas).toBe(51);
       expect(resultado.pendentes).toBe(0);
       expect(resultado.migracoes.every((m: any) => m.status === 'APLICADA')).toBe(true);
     });
@@ -360,9 +360,9 @@ describe('Diagnóstico de Saúde e Migrações do Supabase Remoto (Spec 049 / AD
       };
 
       const resultado = reconciliarMigracoesLocais('supabase/migrations', contextoParcial);
-      expect(resultado.total).toBe(50);
+      expect(resultado.total).toBe(51);
       expect(resultado.aplicadas).toBe(27);
-      expect(resultado.pendentes).toBe(23);
+      expect(resultado.pendentes).toBe(24);
 
       const pendentes = resultado.migracoes.filter((m: any) => m.status === 'PENDENTE');
       const arquivosPendentes = pendentes.map((m: any) => m.arquivo);
@@ -422,7 +422,7 @@ describe('Diagnóstico de Saúde e Migrações do Supabase Remoto (Spec 049 / AD
       const parsed = JSON.parse(relatorioJson);
       expect(parsed.ok).toBe(true);
       expect(parsed.url).toBe('https://projeto-vitest.supabase.co');
-      expect(parsed.migracoes.total).toBe(50);
+      expect(parsed.migracoes.total).toBe(51);
     });
 
     it('formata adequadamente falhas e pendências detectadas', async () => {

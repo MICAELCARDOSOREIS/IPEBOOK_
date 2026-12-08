@@ -8,6 +8,7 @@ export type NotificationsScreenProps = {
   onNavigateToAction: (actionUrl: string) => void;
   /** Ação do estado vazio; sem ela o botão "Explorar livros" cairia no retorno. */
   onExploreBooks: () => void;
+  onManageNotifications?: () => void;
 };
 
 export default function NotificationsScreen({
@@ -16,6 +17,7 @@ export default function NotificationsScreen({
   onNavigateToLogin,
   onNavigateToAction,
   onExploreBooks,
+  onManageNotifications,
 }: NotificationsScreenProps) {
   const [authState] = makeAuthViewModel();
 
@@ -28,6 +30,7 @@ export default function NotificationsScreen({
       onNavigateToLogin={onNavigateToLogin}
       onNavigateToAction={onNavigateToAction}
       onExploreBooks={onExploreBooks}
+      onManageNotifications={onManageNotifications}
     />
   );
 }

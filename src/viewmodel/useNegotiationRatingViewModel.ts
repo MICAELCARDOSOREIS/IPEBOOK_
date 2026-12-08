@@ -8,6 +8,7 @@ export type NegotiationRatingState = {
   isSubmitting: boolean;
   userRating: Rating | null;
   selectedScore: number;
+  comment: string;
   error: string | null;
   submitError: string | null;
   isSuccess: boolean;
@@ -15,6 +16,7 @@ export type NegotiationRatingState = {
 
 export type NegotiationRatingActions = {
   setSelectedScore: (score: number) => void;
+  setComment: (comment: string) => void;
   submitRating: () => Promise<boolean>;
   reload: () => Promise<void>;
   resetFeedback: () => void;
@@ -33,6 +35,7 @@ export function useNegotiationRatingViewModel(
 ): [NegotiationRatingState, NegotiationRatingActions] {
   const [userRating, setUserRating] = useState<Rating | null>(null);
   const [selectedScore, setSelectedScore] = useState<number>(5);
+  const [comment, setComment] = useState("");
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,6 +86,7 @@ export function useNegotiationRatingViewModel(
         requestId,
         ratedUserId,
         score: selectedScore,
+        comment,
       });
       setUserRating(created);
       setIsSuccess(true);
@@ -96,7 +100,7 @@ export function useNegotiationRatingViewModel(
     } finally {
       setIsSubmitting(false);
     }
-  }, [requestId, sessionUserId, ratedUserId, selectedScore, useCases, storeReview]);
+  }, [requestId, sessionUserId, ratedUserId, selectedScore, comment, useCases, storeReview]);
 
   const resetFeedback = useCallback(() => {
     setSubmitError(null);
@@ -109,12 +113,14 @@ export function useNegotiationRatingViewModel(
       isSubmitting,
       userRating,
       selectedScore,
+      comment,
       error,
       submitError,
       isSuccess,
     },
     {
       setSelectedScore,
+      setComment,
       submitRating,
       reload: loadExistingRating,
       resetFeedback,

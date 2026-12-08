@@ -622,6 +622,9 @@ const defaultConversationsDeps: ConversationsDeps = {
   listSentRequests: (id) => bookRequestUseCases.listSentRequests(id),
   listReceivedRequests: (id) => bookRequestUseCases.listReceivedRequests(id),
   getMessages: (requestId, sessionUserId) => negotiationMessageUseCases.getMessages(requestId, sessionUserId),
+  getLatestMessages: dataSources.messages.getLatestMessagesByRequestIds
+    ? (requestIds) => dataSources.messages.getLatestMessagesByRequestIds!(requestIds)
+    : undefined,
   hideConversation: (requestId, userId) => negotiationMessageUseCases.hideConversation(requestId, userId),
   listHiddenConversations: (userId) => negotiationMessageUseCases.listHiddenConversations(userId),
   cancelRequest: (requestId, userId) => bookRequestUseCases.cancelRequest(requestId, userId),

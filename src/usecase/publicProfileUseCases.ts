@@ -160,8 +160,9 @@ export class PublicProfileUseCases implements IPublicProfileUseCases {
       this.ratings.listByRatedUser(profile.userId),
       this.countCompletedNegotiations(profile.userId),
     ]);
-    const averageRating = userRatings.length > 0
-      ? userRatings.reduce((sum, rating) => sum + rating.score, 0) / userRatings.length
+    const receivedRatings = userRatings.filter((rating) => rating.raterId !== profile.userId);
+    const averageRating = receivedRatings.length > 0
+      ? receivedRatings.reduce((sum, rating) => sum + rating.score, 0) / receivedRatings.length
       : null;
 
     return {
@@ -169,7 +170,7 @@ export class PublicProfileUseCases implements IPublicProfileUseCases {
       name: profile.name,
       joinedAt: profile.joinedAt,
       averageRating,
-      ratingCount: userRatings.length,
+      ratingCount: receivedRatings.length,
       completedNegotiations,
       photoUrl: profile.photoUrl,
       socialHandle: profile.socialHandle,

@@ -628,7 +628,7 @@ export default function ManageListing({
                 <View style={styles.securityTipBox} accessible accessibilityRole="text">
                   <AppIcon name="info" size={16} color={colors.nature.foliage} />
                   <Text style={styles.securityTipText}>
-                    Combine o encontro só pelo chat do IpêBook, em local público de Piripiri, com confirmação por QR Code.
+                    Combine o encontro só pelo chat do IpêBook, em local público da sua cidade, com confirmação por QR Code.
                   </Text>
                 </View>
                 <Text style={styles.safetyModalAnswer}>{PIRIPIRI_POLICE_CONTACT.answer}</Text>

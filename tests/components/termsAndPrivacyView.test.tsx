@@ -20,7 +20,7 @@ describe("tela de Termos e Privacidade (ISO/IEC 25010 - Usabilidade e Conformida
     });
 
     expect(screen.getByText("1. Finalidade da Comunidade")).toBeDefined();
-    expect(screen.getByText(/cidade de Piripiri, PI/)).toBeDefined();
+    expect(screen.getByText(/Piripiri e Batalha, PI/)).toBeDefined();
     expect(screen.getByText("4. Encontros Presenciais e Segurança")).toBeDefined();
     expect(screen.getByText(/conta e risco/)).toBeDefined();
     expect(screen.getByText(/não respondem por danos físicos/)).toBeDefined();

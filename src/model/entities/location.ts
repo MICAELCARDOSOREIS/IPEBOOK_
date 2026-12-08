@@ -130,6 +130,9 @@ export function formatProfileLocation(neighborhood?: string | null, storeAddress
   if (cleanNeighborhood.toLowerCase().includes("batalha")) {
     return `${DEFAULT_BATALHA_CITY}, ${DEFAULT_BETA_STATE}`;
   }
+  if (cleanNeighborhood.toLowerCase() === DEFAULT_BETA_CITY.toLowerCase()) {
+    return `${DEFAULT_BETA_CITY}, ${DEFAULT_BETA_STATE}`;
+  }
   return `${cleanNeighborhood}, ${DEFAULT_BETA_CITY}`;
 }
 

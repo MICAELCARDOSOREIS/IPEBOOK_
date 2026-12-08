@@ -59,6 +59,14 @@ describe("perfil público do anunciante (spec 018)", () => {
     expect(profile.ratingCount).toBe(2);
   });
 
+  it("ignora autoavaliações na média e na contagem", async () => {
+    await ratings.create({ raterId: "ana", ratedUserId: "ana", requestId: "r1", score: 1 });
+    await ratings.create({ raterId: "bob", ratedUserId: "ana", requestId: "r2", score: 5 });
+    const profile = await useCases.getPublicProfile("ana");
+    expect(profile.averageRating).toBe(5);
+    expect(profile.ratingCount).toBe(1);
+  });
+
   it("conta negociações concluídas (aceitas) como dono e como solicitante", async () => {
     const asOwner = await requests.create({ listingId: "listing-1", requesterId: "bob", status: "pending" });
     await requests.respond(asOwner.id, "accepted");

@@ -9,6 +9,9 @@ type RatingRow = {
   rated_user_id: string;
   request_id: string;
   score: number;
+  comment: string | null;
+  listing_id: string | null;
+  listing_title: string | null;
   created_at: string;
 };
 
@@ -19,11 +22,14 @@ function mapRating(row: RatingRow): Rating {
     ratedUserId: row.rated_user_id,
     requestId: row.request_id,
     score: row.score,
+    ...(row.comment ? { comment: row.comment } : {}),
+    ...(row.listing_id ? { listingId: row.listing_id } : {}),
+    ...(row.listing_title ? { listingTitle: row.listing_title } : {}),
     createdAt: row.created_at,
   };
 }
 
-const columns = "id,rater_id,rated_user_id,request_id,score,created_at";
+const columns = "id,rater_id,rated_user_id,request_id,score,comment,listing_id,listing_title,created_at";
 
 export class SupabaseRatingDataSource implements IRatingDataSource {
   constructor(private readonly client: SupabaseAppClient) {}
@@ -34,6 +40,7 @@ export class SupabaseRatingDataSource implements IRatingDataSource {
       rated_user_id: rating.ratedUserId,
       request_id: rating.requestId,
       score: rating.score,
+      comment: rating.comment?.trim() || null,
     }).select(columns).single();
     if (error || !data) throw new DataSourceError("Não foi possível registrar a avaliação.");
     return mapRating(data as RatingRow);

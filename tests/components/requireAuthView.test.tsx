@@ -141,6 +141,7 @@ describe("ConnectedNavigationBar e ConnectedWebHeader: ocultos sem sessão auten
       <ConnectedWebHeader pathname="/" active="home" onNavigate={jest.fn()} onAnnounce={jest.fn()} />,
     );
     expect(authed.getByTestId("web-header")).toBeTruthy();
-    expect(authed.getByText("AS")).toBeTruthy();
+    // O perfil local gerado para esta conta usa "Usuário #...", e tem prioridade sobre o nome da conta.
+    expect(authed.getByText("U#")).toBeTruthy();
   });
 });

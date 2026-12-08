@@ -11,6 +11,9 @@ export function validateListingBasics(input: {
 }): ListingBasicsErrors {
   const errors: ListingBasicsErrors = {};
   if (!input.title.trim()) errors.title = "Informe o título do livro.";
+  else if (/^(?:livro\s*)?test(?:e|et)?(?:\s+test(?:e|et)?)?$/i.test(input.title.trim())) {
+    errors.title = "Informe o título real do livro.";
+  }
   if (!input.author.trim()) errors.author = "Informe o autor do livro.";
   if (input.modality === "sale") {
     const value = Number(input.price.trim().replace(",", "."));

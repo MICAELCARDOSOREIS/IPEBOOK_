@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { AppleSignInButton } from "@/view/auth/AppleSignInButton";
 import { AuthShell } from "@/view/auth/AuthShell";
 import { useIsWideWeb } from "@/view/useIsWideWeb";
@@ -90,14 +90,16 @@ export default function SignIn({
         <Manchete texto="Sua próxima leitura" realce="começa aqui." />
         <Text style={styles.subtitle}>Entre com o e-mail e a senha da sua conta.</Text>
 
-        <OutlinedButton
-          label="Continuar com Google"
-          accessibilityLabel="Continuar com Google"
-          icon={<GoogleLogo size={20} />}
-          loading={socialProvider === "google"}
-          disabled={busy}
-          onPress={() => void handleSocialSignIn("google")}
-        />
+        {Platform.OS !== "ios" ? (
+          <OutlinedButton
+            label="Continuar com Google"
+            accessibilityLabel="Continuar com Google"
+            icon={<GoogleLogo size={20} />}
+            loading={socialProvider === "google"}
+            disabled={busy}
+            onPress={() => void handleSocialSignIn("google")}
+          />
+        ) : null}
 
         <AppleSignInButton disabled={busy} onPress={() => void handleSocialSignIn("apple")} />
 

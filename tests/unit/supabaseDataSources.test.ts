@@ -335,7 +335,8 @@ describe("datasources Supabase", () => {
 
   it("lista, consulta e atualiza livros com os dados remotos", async () => {
     const row = { id: "1", title: "Livro", author: "Autora", owner_id: "dono", modality: "donation", price: null, status: "available" };
-    const order = jest.fn().mockResolvedValue({ data: [row], error: null });
+    const order = jest.fn();
+    order.mockReturnValue(Object.assign(Promise.resolve({ data: [row], error: null }), { order }));
     const maybeSingle = jest.fn().mockResolvedValue({ data: row, error: null });
     const single = jest.fn().mockResolvedValue({ data: { ...row, status: "reserved" }, error: null });
     const listChain: Record<string, unknown> = { order };
@@ -359,7 +360,8 @@ describe("datasources Supabase", () => {
   it("aplica paginação com range quando limit e offset são fornecidos (Issue #117)", async () => {
     const row = { id: "p1", title: "Livro Paginado", author: "Autor", owner_id: "dono", modality: "donation", price: null, status: "available" };
     const range = jest.fn().mockResolvedValue({ data: [row], error: null });
-    const order = jest.fn().mockReturnValue({ range });
+    const order = jest.fn();
+    order.mockReturnValue({ order, range });
     const listChain: Record<string, unknown> = { order };
     listChain.neq = jest.fn(() => listChain);
     const from = jest.fn().mockReturnValue({
@@ -377,7 +379,8 @@ describe("datasources Supabase", () => {
 
   it("aplica filtro de bairro e modalidade na consulta remota (Spec 068 / ADR 0051)", async () => {
     const row = { id: "p2", title: "Livro no Centro", author: "Autor", owner_id: "dono", modality: "donation", price: null, status: "available", neighborhood: "Centro" };
-    const order = jest.fn().mockResolvedValue({ data: [row], error: null });
+    const order = jest.fn();
+    order.mockReturnValue(Object.assign(Promise.resolve({ data: [row], error: null }), { order }));
     const eqModality = jest.fn().mockReturnValue({ order });
     const eqNeighborhood = jest.fn().mockReturnValue({ eq: eqModality, order });
     const neq = jest.fn();
@@ -395,7 +398,8 @@ describe("datasources Supabase", () => {
   });
 
   it("trata catálogo vazio, livro ausente e falhas do banco sem detalhes internos", async () => {
-    const emptyOrder = jest.fn().mockResolvedValue({ data: [], error: null });
+    const emptyOrder = jest.fn();
+    emptyOrder.mockReturnValue(Object.assign(Promise.resolve({ data: [], error: null }), { order: emptyOrder }));
     const emptyNeq = jest.fn();
     emptyNeq.mockReturnValue({ order: emptyOrder, neq: emptyNeq });
     const empty = new SupabaseBookDataSource(fakeClient({ from: jest.fn().mockReturnValue({
@@ -411,7 +415,8 @@ describe("datasources Supabase", () => {
     await expect(empty.list()).resolves.toEqual([]);
     await expect(empty.findById("ausente")).resolves.toBeNull();
 
-    const failedOrder = jest.fn().mockResolvedValue({ data: null, error: { message: "interno" } });
+    const failedOrder = jest.fn();
+    failedOrder.mockReturnValue(Object.assign(Promise.resolve({ data: null, error: { message: "interno" } }), { order: failedOrder }));
     const failedNeq = jest.fn();
     failedNeq.mockReturnValue({ order: failedOrder, neq: failedNeq });
     const failed = new SupabaseBookDataSource(fakeClient({ from: jest.fn().mockReturnValue({

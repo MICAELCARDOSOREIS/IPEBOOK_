@@ -34,7 +34,7 @@ export const PIRIPIRI_MEETING_POINTS: readonly MeetingPoint[] = [
   },
   {
     name: "Museu de Piripiri",
-    address: "Museu de Perypery, Rua Leônidas Melo, Centro, Piripiri, PI",
+    address: "Museu de Piripiri, Rua Leônidas Melo, Centro, Piripiri, PI",
     recommendedTime: "Dias úteis, das 8h às 17h",
     latitude: -4.275272,
     longitude: -41.7771022,

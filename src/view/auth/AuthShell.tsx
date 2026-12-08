@@ -25,7 +25,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           Histórias que seguem.
         </Text>
         <Text style={styles.lead}>
-          Venda, troque e doe livros com vizinhos de Piripiri. Cada livro ganha um novo leitor.
+          Venda, troque e doe livros com vizinhos de Piripiri e Batalha. Cada livro ganha um novo leitor.
         </Text>
         <View style={styles.covers}>
           <Image

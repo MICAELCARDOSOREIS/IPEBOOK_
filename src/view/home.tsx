@@ -201,10 +201,15 @@ export default function Home({
     return () => subscription.remove();
   }, [notificationsActions]);
 
+  const isAllCities =
+    !effectiveNeighborhood ||
+    effectiveNeighborhood === "all" ||
+    effectiveNeighborhood === "Todas as cidades" ||
+    effectiveNeighborhood === "Todos os bairros";
+
   const isSpecificNeighborhood =
     Boolean(effectiveNeighborhood) &&
-    effectiveNeighborhood !== "all" &&
-    effectiveNeighborhood !== "Todas as cidades" &&
+    !isAllCities &&
     effectiveNeighborhood !== "Todos os bairros (Piripiri)" &&
     effectiveNeighborhood !== "Piripiri (Todos os locais)" &&
     effectiveNeighborhood !== "Piripiri (Todos)";
@@ -217,7 +222,12 @@ export default function Home({
   }, [state.books, selectedModality]);
 
   const neighborhoodBooks = useMemo(() => {
-    if (!isSpecificNeighborhood) return filteredBooks;
+    if (!isSpecificNeighborhood) {
+      if (effectiveNeighborhood.toLowerCase().includes("piripiri")) {
+        return filteredBooks.filter((b) => !(b.city ?? "Piripiri").toLowerCase().includes("batalha"));
+      }
+      return filteredBooks;
+    }
     const lowerEffective = effectiveNeighborhood.toLowerCase();
     return filteredBooks.filter((b) => {
       const lowerCity = (b.city || "").toLowerCase();
@@ -244,29 +254,32 @@ export default function Home({
 
   const maxRecent = CAROUSEL_MAX_ITEMS;
   const recentBooks = sortedNeighborhoodBooks.slice(0, maxRecent);
-  const donationCount = state.books.filter(
-    (book) => book.modality === "donation" && book.status === "available",
-  ).length;
+  const donationCount = state.books.filter((book) => {
+    if (book.modality !== "donation") return false;
+    const city = (book.city ?? "Piripiri").toLowerCase();
+    if (isAllCities) return true;
+    return effectiveNeighborhood.toLowerCase().includes("batalha")
+      ? city.includes("batalha")
+      : !city.includes("batalha");
+  }).length;
   const totalBooksCount = state.books.length;
   const uniqueNeighborhoodsCount = useMemo(() => {
     const set = new Set(state.books.map((b) => b.neighborhood).filter(Boolean));
     return Math.max(1, set.size);
   }, [state.books]);
-  const donationCitySuffix =
-    isSpecificNeighborhood && effectiveNeighborhood.toLowerCase().includes("batalha")
-      ? "em Batalha"
-      : "em Piripiri";
+  const donationCitySuffix = isAllCities
+    ? "em Piripiri e Batalha"
+    : effectiveNeighborhood.toLowerCase().includes("batalha") ? "em Batalha" : "em Piripiri";
   const donationSummary =
     donationCount === 0
       ? `Veja as doações ${donationCitySuffix}`
       : `${donationCount} ${donationCount === 1 ? "livro gratuito" : "livros gratuitos"} ${donationCitySuffix}`;
 
-  const displayNeighborhood =
-    effectiveNeighborhood === "Todas as cidades"
-      ? "Todas as cidades"
-      : !isSpecificNeighborhood
-        ? "Piripiri"
-        : effectiveNeighborhood;
+  const displayNeighborhood = isAllCities
+    ? "Todas as cidades"
+    : !isSpecificNeighborhood
+      ? "Piripiri"
+      : effectiveNeighborhood;
 
   const carouselDisplayTitle = isCustomNeighborhood
     ? `Em ${effectiveNeighborhood}`
@@ -276,7 +289,7 @@ export default function Home({
     <View style={[styles.topBar, styles.topBarFixed, isIos && { backgroundColor: "transparent" }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Selecionar local em Piripiri: ${displayNeighborhood}`}
+        accessibilityLabel={`Selecionar local: ${displayNeighborhood}`}
         hitSlop={{ top: tokens.spacing[4], bottom: tokens.spacing[4] }}
         onPress={handleSelectNeighborhood}
         style={({ pressed }) => [
@@ -377,7 +390,7 @@ export default function Home({
               <View style={styles.heroLocationRowWide}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Selecionar local em Piripiri: ${displayNeighborhood}`}
+                  accessibilityLabel={`Selecionar local: ${displayNeighborhood}`}
                   onPress={handleSelectNeighborhood}
                   style={withPress(styles.neighborhoodPill)}
                 >

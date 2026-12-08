@@ -115,6 +115,22 @@ describe("CachedBookDataSource (Resiliência e Offline-first)", () => {
     await expect(cachedDs.list()).rejects.toThrow("Supabase indisponível");
   });
 
+  it("não usa catálogo com mais de 60 minutos quando a rede falha", async () => {
+    const primary: IBookDataSource = {
+      list: jest.fn().mockRejectedValue(new Error("Rede indisponível")),
+      findById: jest.fn().mockRejectedValue(new Error("Rede indisponível")),
+      create: jest.fn(), update: jest.fn(), updateStatus: jest.fn(), delete: jest.fn(), listByOwner: jest.fn(),
+    };
+    const storage = new MockStorage();
+    await storage.setItem("ipebook:cache:books:list", JSON.stringify({
+      timestamp: Date.now() - 61 * 60 * 1000,
+      data: sampleBooks,
+    }));
+    const cachedDs = new CachedBookDataSource(primary, { storage });
+    await expect(cachedDs.readCatalog()).rejects.toThrow("Rede indisponível");
+    await expect(cachedDs.findById("livro-1")).rejects.toThrow("Rede indisponível");
+  });
+
   it("reabre a última cópia após cinco minutos sem alterar sua data", async () => {
     const primary: IBookDataSource = {
       list: jest.fn().mockRejectedValue(new Error("Supabase indisponível")),

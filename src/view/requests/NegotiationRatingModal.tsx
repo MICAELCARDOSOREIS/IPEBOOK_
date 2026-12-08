@@ -4,6 +4,7 @@ import { AppIcon } from "@/view/components/AppIcon";
 import { FilledButton } from "@/view/components/FilledButton";
 import { iosNeutralCardStyle } from "@/view/components/IosCardSurface";
 import { OutlinedButton } from "@/view/components/OutlinedButton";
+import { TextField } from "@/view/components/TextField";
 import { triggerHaptic } from "@/view/haptics";
 import { tokens, type ColorPalette } from "@/view/tokens";
 import { useTheme } from "@/view/theme/ThemeProvider";
@@ -13,6 +14,8 @@ export type NegotiationRatingModalProps = {
   visible: boolean;
   counterpartName: string;
   selectedScore: number;
+  comment?: string;
+  onChangeComment?: (comment: string) => void;
   onSelectScore: (score: number) => void;
   onSubmit: () => Promise<boolean>;
   onClose: () => void;
@@ -46,6 +49,8 @@ function NegotiationRatingModalContent({
   visible,
   counterpartName,
   selectedScore,
+  comment = "",
+  onChangeComment,
   onSelectScore,
   onSubmit,
   onClose,
@@ -174,6 +179,15 @@ function NegotiationRatingModalContent({
                   ? "Regular · Houve contratempos"
                   : "Ruim · Experiência insatisfatória"}
               </Text>
+
+              <TextField
+                label="Comentário sobre a negociação (opcional)"
+                value={comment}
+                onChangeText={onChangeComment ?? (() => {})}
+                multiline
+                maxLength={1000}
+                editable={!isSubmitting}
+              />
 
               {submitError ? (
                 <Text accessibilityRole="alert" style={styles.errorText}>

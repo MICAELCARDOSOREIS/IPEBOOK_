@@ -35,6 +35,7 @@ describe('Semente do Catálogo da Beta — Piripiri, PI', () => {
     expect(sql).toContain(ownerId);
     expect(sql).toContain('Dom Casmurro');
     expect(sql).toContain('Paciência');
-    expect(sql).toContain('on conflict do nothing;');
+    expect(sql).toContain('on conflict (id) do nothing;');
+    expect(sql).toContain('where not exists');
   });
 });

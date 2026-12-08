@@ -32,6 +32,7 @@ describe("Estante na Web Larga (Spec 093 · Figma 05.01)", () => {
     const mockState: MyListingsState = {
       books: [sampleBook],
       loading: false,
+      refreshing: false,
       error: null,
       cancellingId: null,
       cancelError: null,
@@ -79,6 +80,7 @@ describe("Estante na Web Larga (Spec 093 · Figma 05.01)", () => {
     const mockState: MyListingsState = {
       books: [bookWithDetails],
       loading: false,
+      refreshing: false,
       error: null,
       cancellingId: null,
       cancelError: null,

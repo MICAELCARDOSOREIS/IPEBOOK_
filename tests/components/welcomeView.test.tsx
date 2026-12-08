@@ -18,7 +18,7 @@ describe("Boas-vindas do primeiro acesso (issue #98)", () => {
     expect(screen.getByRole("header", { name: "Uma boa história" })).toBeTruthy();
     expect(screen.getByText("merece continuar.")).toBeTruthy();
     expect(screen.getByText("Livros de quem mora perto de você.")).toBeTruthy();
-    expect(screen.getByLabelText("Beta exclusiva em Piripiri, PI")).toBeTruthy();
+    expect(screen.getByLabelText("Beta em Piripiri e Batalha, PI")).toBeTruthy();
     expect(screen.getByLabelText("Modalidades: venda, troca e doação")).toBeTruthy();
     expect(screen.getByLabelText("Encontros em locais públicos de Piripiri sem taxas")).toBeTruthy();
   });

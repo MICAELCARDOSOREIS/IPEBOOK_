@@ -66,7 +66,7 @@ export function CreateListingStep2({
     <>
       <Text accessibilityRole="header" style={styles.title}>Mostre seu livro.</Text>
       <Text style={styles.subtitle}>
-        Uma foto nítida ajuda a conhecer o estado do exemplar. Até 3 fotos.
+        As fotos são opcionais. Uma foto nítida ajuda a conhecer o estado do exemplar. Você pode adicionar capa, lombada e verso.
       </Text>
 
       {/* `04.04`: capa em destaque à esquerda, lombada e verso empilhados à direita. */}

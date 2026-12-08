@@ -201,7 +201,7 @@ export const TABELAS_CRITICAS = {
   v2_ratings: {
     nome: 'v2_ratings',
     descricao: 'Avaliações de confiança entre participantes',
-    colunas: ['id', 'rater_id', 'rated_user_id', 'request_id', 'score', 'created_at'],
+    colunas: ['id', 'rater_id', 'rated_user_id', 'request_id', 'score', 'comment', 'listing_id', 'listing_title', 'created_at'],
   },
   v2_notifications: {
     nome: 'v2_notifications',
@@ -802,6 +802,15 @@ export const MAPEAMENTO_MIGRACOES = {
     titulo: 'Política de exclusão do próprio anúncio',
     validar: (ctx) => Boolean(ctx.tabelas.v2_books?.existe),
     detalhe: 'Permite ao dono excluir v2_books próprios nos status draft, available ou paused',
+  },
+  '20261208115712_avaliacoes_comentarios_livros.sql': {
+    titulo: 'Comentários e livros das avaliações',
+    validar: (ctx) => Boolean(
+      ctx.tabelas.v2_ratings?.colunasValidas?.includes('comment') &&
+      ctx.tabelas.v2_ratings?.colunasValidas?.includes('listing_id') &&
+      ctx.tabelas.v2_ratings?.colunasValidas?.includes('listing_title')
+    ),
+    detalhe: 'v2_ratings registra comentário e livro da negociação',
   },
 };
 

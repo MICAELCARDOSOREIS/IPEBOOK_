@@ -12,6 +12,14 @@ describe("MemoryBookMetadataService (Spec 058)", () => {
     expect(book?.coverUrl).toBeDefined();
   });
 
+  it("identifica A Ditadura Envergonhada pelo ISBN-10 e ISBN-13", async () => {
+    for (const isbn of ["8535902775", "9788535902778"]) {
+      const book = await service.lookupByIsbn(isbn);
+      expect(book?.title).toBe("A Ditadura Envergonhada");
+      expect(book?.author).toBe("Elio Gaspari");
+    }
+  });
+
   it("retorna null para ISBN não cadastrado", async () => {
     const book = await service.lookupByIsbn("978-00-000-0000-0");
     expect(book).toBeNull();

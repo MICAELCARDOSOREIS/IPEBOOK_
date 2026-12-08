@@ -124,6 +124,8 @@ export function ReceivedRatings({ sessionUserId, onBack }: ReceivedRatingsProps)
                   {empty ? <Text style={styles.starsEmpty}>{empty}</Text> : null}
                 </Text>
                 <Text style={styles.raterName}>{rating.raterName ?? "Pessoa da comunidade"}</Text>
+                {rating.listingTitle ? <Text style={styles.date}>Livro: {rating.listingTitle}</Text> : null}
+                {rating.comment ? <Text style={styles.raterName}>{rating.comment}</Text> : null}
                 <Text style={styles.date}>{formatDate(rating.createdAt)}</Text>
               </View>
             );

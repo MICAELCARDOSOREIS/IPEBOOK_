@@ -1,7 +1,7 @@
 import type { IProfileDataSource } from "@/model/datasources/iProfileDataSource";
 import type { IRatingDataSource } from "@/model/datasources/iRatingDataSource";
 import type { Rating } from "@/model/entities/rating";
-import { AuthError, DuplicateRatingError } from "@/model/errors";
+import { AuthError, DuplicateRatingError, ValidationError } from "@/model/errors";
 import { validateRatingParams } from "@/model/validators/ratingValidator";
 import type { IRatingUseCases, ReceivedRating, SubmitRatingParams } from "@/usecase/iRatingUseCases";
 
@@ -21,19 +21,19 @@ export class RatingUseCases implements IRatingUseCases {
   async listReceivedRatings(sessionUserId: string | null): Promise<readonly ReceivedRating[]> {
     const userId = requireSession(sessionUserId);
     const ratings = await this.ratings.listByRatedUser(userId);
-    const sorted = [...ratings].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const sorted = ratings.filter((rating) => rating.raterId !== userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const raters = await Promise.all([...new Set(sorted.map((rating) => rating.raterId))].map(async (id) => [id, await this.profiles.findById(id)] as const));
+    const names = new Map(raters.map(([id, profile]) => [id, profile?.name ?? null]));
 
-    const result: ReceivedRating[] = [];
-    for (const rating of sorted) {
-      const rater = await this.profiles.findById(rating.raterId);
-      result.push({
+    const result: ReceivedRating[] = sorted.map((rating) => ({
         id: rating.id,
         raterId: rating.raterId,
-        raterName: rater?.name ?? null,
+        raterName: names.get(rating.raterId) ?? null,
         score: rating.score,
+        ...(rating.comment ? { comment: rating.comment } : {}),
+        ...(rating.listingTitle ? { listingTitle: rating.listingTitle } : {}),
         createdAt: rating.createdAt,
-      });
-    }
+      }));
     return result;
   }
 
@@ -45,6 +45,8 @@ export class RatingUseCases implements IRatingUseCases {
       ratedUserId: params.ratedUserId,
       score: params.score,
     });
+    const comment = params.comment?.trim();
+    if (comment && comment.length > 1000) throw new ValidationError("O comentário deve ter no máximo 1000 caracteres.");
 
     const existing = await this.ratings.findByRequestAndRater(params.requestId, raterId);
     if (existing) {
@@ -56,6 +58,7 @@ export class RatingUseCases implements IRatingUseCases {
       ratedUserId: params.ratedUserId,
       requestId: params.requestId,
       score: params.score,
+      ...(comment ? { comment } : {}),
     });
   }
 
