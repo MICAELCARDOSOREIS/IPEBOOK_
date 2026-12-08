@@ -6,6 +6,7 @@ import {
   type DeliveryCode,
 } from "@/model/entities/delivery";
 import { DataSourceError } from "@/model/errors";
+import { toDomainError } from "@/infra/supabaseErrors";
 import type { SupabaseAppClient } from "@/infra/supabaseClient";
 import { subscribePostgresChanges } from "@/infra/supabaseRealtime";
 
@@ -30,7 +31,7 @@ export class SupabaseDeliveryDataSource implements IDeliveryDataSource {
       .select("request_id,completed_by,completed_at")
       .eq("request_id", requestId)
       .maybeSingle();
-    if (error) throw new DataSourceError("Não foi possível carregar a entrega.");
+    if (error) throw toDomainError(error, "Não foi possível carregar a entrega.");
     if (!data) return null;
     const row = data as DeliveryRow;
     return { requestId: row.request_id, completedBy: row.completed_by, completedAt: row.completed_at };

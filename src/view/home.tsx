@@ -564,9 +564,11 @@ export default function Home({
         <HomeEmptyCatalogSection
           carouselDisplayTitle={carouselDisplayTitle}
           hasAnyBooks={state.books.length > 0}
+          isOnline={isOnline}
           isSpecificNeighborhood={isSpecificNeighborhood}
           effectiveNeighborhood={effectiveNeighborhood}
           selectedModality={selectedModality}
+          onRetry={() => void actions.reload()}
           onExploreAllPiripiri={() => {
             neighborhoodHook.selectNeighborhood("Piripiri (Todos os locais)");
             guardedNavigateToSearch(

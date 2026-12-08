@@ -1,7 +1,6 @@
 import type { IBookDataSource, ListBooksOptions } from "@/model/datasources/iBookDataSource";
 import type { Book } from "@/model/entities/book";
 import { toDomainError } from "@/infra/supabaseErrors";
-import { DataSourceError } from "@/model/errors";
 import type { SupabaseAppClient } from "@/infra/supabaseClient";
 
 type BookRow = {
@@ -98,7 +97,7 @@ export class SupabaseBookDataSource implements IBookDataSource {
     }
 
     const { data, error } = await orderedQuery;
-    if (error) throw new DataSourceError("Não foi possível carregar os livros.");
+    if (error) throw toDomainError(error, "Não foi possível carregar os livros.");
     return (data as BookRow[]).map(mapBook);
   }
 
@@ -132,7 +131,7 @@ export class SupabaseBookDataSource implements IBookDataSource {
 
   async findById(id: string): Promise<Book | null> {
     const { data, error } = await this.client.from("v2_books").select(BOOK_COLUMNS).eq("id", id).maybeSingle();
-    if (error) throw new DataSourceError("Não foi possível consultar o anúncio.");
+    if (error) throw toDomainError(error, "Não foi possível consultar o anúncio.");
     return data ? mapBook(data as BookRow) : null;
   }
 
@@ -170,13 +169,13 @@ export class SupabaseBookDataSource implements IBookDataSource {
       .eq("id", id)
       .select(BOOK_COLUMNS)
       .single();
-    if (error || !data) throw new DataSourceError("Não foi possível atualizar o anúncio.");
+    if (error || !data) throw toDomainError(error, "Não foi possível atualizar o anúncio.");
     return mapBook(data as BookRow);
   }
 
   async updateStatus(id: string, status: Book["status"]): Promise<Book> {
     const { data, error } = await this.client.from("v2_books").update({ status }).eq("id", id).select(BOOK_COLUMNS).single();
-    if (error || !data) throw new DataSourceError("Não foi possível atualizar o anúncio.");
+    if (error || !data) throw toDomainError(error, "Não foi possível atualizar o anúncio.");
     return mapBook(data as BookRow);
   }
 
@@ -187,12 +186,12 @@ export class SupabaseBookDataSource implements IBookDataSource {
       .eq("owner_id", ownerId)
       .order("created_at", { ascending: false })
       .order("id", { ascending: true });
-    if (error) throw new DataSourceError("Não foi possível carregar os seus anúncios.");
+    if (error) throw toDomainError(error, "Não foi possível carregar os seus anúncios.");
     return (data as BookRow[]).map(mapBook);
   }
 
   async delete(id: string): Promise<void> {
     const { data, error } = await this.client.from("v2_books").delete().eq("id", id).select("id");
-    if (error || !data?.length) throw new DataSourceError("Não foi possível excluir o anúncio.");
+    if (error || !data?.length) throw toDomainError(error, "Não foi possível excluir o anúncio.");
   }
 }

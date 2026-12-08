@@ -1,7 +1,7 @@
 import type { SupabaseAppClient } from "@/infra/supabaseClient";
 import type { IModerationDataSource } from "@/model/datasources/iModerationDataSource";
 import type { ModerationDecision, ModerationItem, ModerationTargetKind } from "@/model/entities/moderation";
-import { DataSourceError } from "@/model/errors";
+import { toDomainError } from "@/infra/supabaseErrors";
 
 type QueueRow = {
   kind: ModerationTargetKind;
@@ -26,7 +26,7 @@ export class SupabaseModerationDataSource implements IModerationDataSource {
 
   async listQueue(): Promise<readonly ModerationItem[]> {
     const { data, error } = await this.client.rpc("v2_moderation_queue");
-    if (error) throw new DataSourceError("Não foi possível carregar as denúncias.");
+    if (error) throw toDomainError(error, "Não foi possível carregar as denúncias.");
     return ((data as QueueRow[] | null) ?? []).map((row) => ({
       kind: row.kind,
       targetId: row.target_id,
@@ -46,6 +46,6 @@ export class SupabaseModerationDataSource implements IModerationDataSource {
       decision,
       note: note ?? null,
     });
-    if (error) throw new DataSourceError("Não foi possível registrar a decisão.");
+    if (error) throw toDomainError(error, "Não foi possível registrar a decisão.");
   }
 }

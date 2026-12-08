@@ -1,5 +1,6 @@
 import type { IPhotoStorageDataSource, UploadPhotoPayload } from "@/model/datasources/iPhotoStorageDataSource";
-import { DataSourceError, ValidationError } from "@/model/errors";
+import { toDomainError } from "@/infra/supabaseErrors";
+import { ValidationError } from "@/model/errors";
 import type { SupabaseAppClient } from "@/infra/supabaseClient";
 
 export const BUCKET_NAME = "book-photos";
@@ -34,7 +35,7 @@ export class SupabasePhotoStorageDataSource implements IPhotoStorageDataSource {
       });
 
     if (error) {
-      throw new DataSourceError("Não foi possível enviar a foto.");
+      throw toDomainError(error, "Não foi possível enviar a foto.");
     }
 
     const { data } = this.client.storage.from(BUCKET_NAME).getPublicUrl(path);

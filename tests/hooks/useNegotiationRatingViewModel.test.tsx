@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { useNegotiationRatingViewModel } from "@/viewmodel/useNegotiationRatingViewModel";
 import type { Rating } from "@/model/entities/rating";
+import { DataSourceError } from "@/model/errors";
 import { MemoryStoreReviewService } from "@/infra/services/memoryStoreReviewService";
 import type { IRatingUseCases, ReceivedRating, SubmitRatingParams } from "@/usecase/iRatingUseCases";
 
@@ -112,24 +113,42 @@ describe("Hook useNegotiationRatingViewModel (Spec 063 / ADR 0046)", () => {
     expect(state.submitError).toBeNull();
   });
 
-  it("trata erro quando envio falha", async () => {
-    const mockUseCases = {
+  it("trata erro quando envio falha preservando DomainError e ocultando erro técnico", async () => {
+    const domainFailUseCases = {
       ...createMockUseCases(),
       async submitRating() {
-        throw new Error("Erro de conexão com o banco");
+        throw new DataSourceError("Sem conexão com a internet. Verifique sua rede e tente novamente.");
       },
     };
-    const hook = await renderRatingHook("req-1", "user-1", "user-2", mockUseCases);
+    const domainHook = await renderRatingHook("req-1", "user-1", "user-2", domainFailUseCases);
 
     let ok = true;
     await act(async () => {
-      ok = await hook.current[1].submitRating();
+      ok = await domainHook.current[1].submitRating();
     });
 
     expect(ok).toBe(false);
-    const [state] = hook.current;
-    expect(state.isSuccess).toBe(false);
-    expect(state.submitError).toBe("Erro de conexão com o banco");
+    expect(domainHook.current[0].isSuccess).toBe(false);
+    expect(domainHook.current[0].submitError).toBe(
+      "Sem conexão com a internet. Verifique sua rede e tente novamente.",
+    );
+
+    const technicalFailUseCases = {
+      ...createMockUseCases(),
+      async submitRating() {
+        throw new Error("TypeError: fetch failed");
+      },
+    };
+    const technicalHook = await renderRatingHook("req-1", "user-1", "user-2", technicalFailUseCases);
+
+    await act(async () => {
+      ok = await technicalHook.current[1].submitRating();
+    });
+
+    expect(ok).toBe(false);
+    expect(technicalHook.current[0].submitError).toBe(
+      "Não foi possível registrar a avaliação. Tente novamente.",
+    );
   });
 
   it("pede a nota do app na loja só depois de avaliação de 4 ou 5 estrelas (Spec 105)", async () => {

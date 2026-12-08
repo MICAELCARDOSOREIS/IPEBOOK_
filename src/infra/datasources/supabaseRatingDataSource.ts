@@ -1,6 +1,6 @@
 import type { IRatingDataSource } from "@/model/datasources/iRatingDataSource";
 import type { Rating } from "@/model/entities/rating";
-import { DataSourceError } from "@/model/errors";
+import { toDomainError } from "@/infra/supabaseErrors";
 import type { SupabaseAppClient } from "@/infra/supabaseClient";
 
 type RatingRow = {
@@ -42,13 +42,13 @@ export class SupabaseRatingDataSource implements IRatingDataSource {
       score: rating.score,
       comment: rating.comment?.trim() || null,
     }).select(columns).single();
-    if (error || !data) throw new DataSourceError("Não foi possível registrar a avaliação.");
+    if (error || !data) throw toDomainError(error, "Não foi possível registrar a avaliação.");
     return mapRating(data as RatingRow);
   }
 
   async listByRatedUser(userId: string): Promise<readonly Rating[]> {
     const { data, error } = await this.client.from("v2_ratings").select(columns).eq("rated_user_id", userId);
-    if (error) throw new DataSourceError("Não foi possível carregar as avaliações.");
+    if (error) throw toDomainError(error, "Não foi possível carregar as avaliações.");
     return (data as RatingRow[]).map(mapRating);
   }
 
@@ -59,7 +59,7 @@ export class SupabaseRatingDataSource implements IRatingDataSource {
       .eq("request_id", requestId)
       .eq("rater_id", raterId)
       .maybeSingle();
-    if (error) throw new DataSourceError("Não foi possível carregar a avaliação da negociação.");
+    if (error) throw toDomainError(error, "Não foi possível carregar a avaliação da negociação.");
     return data ? mapRating(data as RatingRow) : null;
   }
 }

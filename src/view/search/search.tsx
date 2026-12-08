@@ -578,6 +578,8 @@ export default function Search({
     ) : (
       <OfflineState autoRetry={false} onRetry={() => void actions.reload()} />
     )
+  ) : !isOnline && !state.hasActiveFilters && !state.term.trim() && !onlyNeighborhoodBlocks ? (
+    <OfflineState autoRetry={false} onRetry={() => void actions.reload()} />
   ) : (
     <View style={[styles.empty, wideWeb && styles.emptyWide]}>
       {wideWeb ? (

@@ -2,7 +2,7 @@ import type { BlockedUser } from "@/model/entities/blockedUser";
 import type { IBlockedUserDataSource } from "@/model/datasources/iBlockedUserDataSource";
 import type { IProfileDataSource } from "@/model/datasources/iProfileDataSource";
 import type { SupabaseAppClient } from "@/infra/supabaseClient";
-import { DataSourceError } from "@/model/errors";
+import { toDomainError } from "@/infra/supabaseErrors";
 
 /**
  * Persistência remota de bloqueios em v2_blocked_users (Spec 056 / ADR 0039).
@@ -21,7 +21,7 @@ export class SupabaseBlockedUserDataSource implements IBlockedUserDataSource {
       .order("created_at", { ascending: false });
 
     if (error) {
-      throw new DataSourceError("Não foi possível carregar a lista de pessoas bloqueadas.");
+      throw toDomainError(error, "Não foi possível carregar a lista de pessoas bloqueadas.");
     }
 
     const items: BlockedUser[] = [];
@@ -54,7 +54,7 @@ export class SupabaseBlockedUserDataSource implements IBlockedUserDataSource {
       blocked_id: blockedId,
     });
     if (error && error.code !== "23505") {
-      throw new DataSourceError("Não foi possível bloquear o usuário.");
+      throw toDomainError(error, "Não foi possível bloquear o usuário.");
     }
   }
 
@@ -65,7 +65,7 @@ export class SupabaseBlockedUserDataSource implements IBlockedUserDataSource {
       .eq("blocker_id", blockerId)
       .eq("blocked_id", blockedId);
     if (error) {
-      throw new DataSourceError("Não foi possível desbloquear o usuário.");
+      throw toDomainError(error, "Não foi possível desbloquear o usuário.");
     }
   }
 

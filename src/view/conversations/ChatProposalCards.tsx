@@ -3,9 +3,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Book, BookModality } from "@/model/entities/book";
 import { AppIcon, type AppIconName } from "@/view/components/AppIcon";
 import { BookCover } from "@/view/components/BookCover";
+import { InlineErrorCard } from "@/view/components/InlineErrorCard";
 import { withPress } from "@/view/pressFeedback";
 import { useTheme } from "@/view/theme/ThemeProvider";
 import { tokens, type ColorPalette } from "@/view/tokens";
+import { useFormErrorAnnouncer } from "@/view/useFormErrorAnnouncer";
 
 export type OwnerPendingProposalCardProps = {
   counterpartName: string;
@@ -35,6 +37,7 @@ export function OwnerPendingProposalCard({
 }: OwnerPendingProposalCardProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const errorRef = useFormErrorAnnouncer(error);
   const proposalIcon: AppIconName =
     modality === "sale" ? "category" : modality === "donation" ? "heart" : "swap";
 
@@ -92,7 +95,7 @@ export function OwnerPendingProposalCard({
           <Text style={styles.proposalRejectText}>Recusar</Text>
         </Pressable>
       </View>
-      {error ? <Text style={styles.proposalError}>{error}</Text> : null}
+      {error ? <InlineErrorCard message={error} textRef={errorRef} /> : null}
     </View>
   );
 }
@@ -210,10 +213,6 @@ function createStyles(colors: ColorPalette) {
     proposalRejectText: {
       ...tokens.typography.bodyMedium,
       color: colors.m3.onSurfaceVariant,
-    },
-    proposalError: {
-      ...tokens.typography.labelSmall,
-      color: colors.error,
     },
     proposalInitialMessageBox: {
       backgroundColor: colors.m3.surfaceContainerLowest,

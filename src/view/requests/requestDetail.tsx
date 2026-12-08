@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Meeting } from "@/model/entities/meeting";
+import { DomainError } from "@/model/errors";
 import { Platform, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { iosNeutralCardStyle } from "@/view/components/IosCardSurface";
 import { IosBlurBottomBar } from "@/view/components/IosBlurBottomBar";
@@ -22,6 +23,7 @@ import { Avatar } from "@/view/components/Avatar";
 import { AppIcon } from "@/view/components/AppIcon";
 import { NegotiationRatingModal } from "@/view/requests/NegotiationRatingModal";
 import { FilledButton } from "@/view/components/FilledButton";
+import { InlineErrorCard } from "@/view/components/InlineErrorCard";
 import { OutlinedButton } from "@/view/components/OutlinedButton";
 import { Dialog } from "@/view/components/Dialog";
 import { WEB_MAX_WIDTH, WEB_GUTTER } from "@/view/webLayout";
@@ -158,8 +160,8 @@ export function RequestDetail({
               onPress={guardedOpenDelivery}
             />
             {delivery.error ? (
-              <View accessibilityRole="alert">
-                <Text style={styles.bodyText}>{delivery.error}</Text>
+              <View style={{ gap: tokens.spacing[8] }}>
+                <InlineErrorCard message={delivery.error} />
                 <OutlinedButton label="Tentar novamente" onPress={() => setRefreshCount((count) => count + 1)} />
               </View>
             ) : null}
@@ -524,7 +526,11 @@ export function RequestDetail({
               onBack?.();
             }
           } catch (error) {
-            setCancelError(error instanceof Error ? error.message : "Não foi possível cancelar agora.");
+            setCancelError(
+              error instanceof DomainError
+                ? error.message
+                : "Não foi possível cancelar agora. Tente novamente.",
+            );
           } finally {
             setCancellingRequest(false);
           }

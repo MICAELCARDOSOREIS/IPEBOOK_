@@ -4,7 +4,7 @@ import type {
   UserPreferencesUpdate,
 } from "@/model/datasources/iUserPreferencesDataSource";
 import type { NotificationType } from "@/model/entities/notification";
-import { DataSourceError } from "@/model/errors";
+import { toDomainError } from "@/infra/supabaseErrors";
 import type { SupabaseAppClient } from "@/infra/supabaseClient";
 
 export type UserPreferencesRow = {
@@ -40,7 +40,7 @@ export class SupabaseUserPreferencesDataSource implements IUserPreferencesDataSo
       .select(columns)
       .eq("user_id", userId)
       .maybeSingle();
-    if (error) throw new DataSourceError("Não foi possível consultar as preferências.");
+    if (error) throw toDomainError(error, "Não foi possível consultar as preferências.");
     return data ? mapPreferences(data as PreferencesRow) : null;
   }
 
@@ -61,9 +61,9 @@ export class SupabaseUserPreferencesDataSource implements IUserPreferencesDataSo
       row,
       { onConflict: "user_id" },
     );
-    if (error) throw new DataSourceError("Não foi possível salvar as preferências.");
+    if (error) throw toDomainError(error, "Não foi possível salvar as preferências.");
     const updated = await this.findById(userId);
-    if (!updated) throw new DataSourceError("Não foi possível salvar as preferências.");
+    if (!updated) throw toDomainError(null, "Não foi possível salvar as preferências.");
     return updated;
   }
 

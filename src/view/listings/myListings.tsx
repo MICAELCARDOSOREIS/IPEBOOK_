@@ -363,10 +363,14 @@ export function MyListings({
             <OfflineState autoRetry={false} onRetry={() => void actions.reload()} />
           )
         ) : state.books.length === 0 ? (
-          <MyListingsEmpty
-            onNavigateToCreateListing={guardedCreateListing}
-            onNavigateToHelp={guardedHelp}
-          />
+          isOnline ? (
+            <MyListingsEmpty
+              onNavigateToCreateListing={guardedCreateListing}
+              onNavigateToHelp={guardedHelp}
+            />
+          ) : (
+            <OfflineState autoRetry={false} onRetry={() => void actions.reload()} />
+          )
         ) : (
           <ScrollEdgeScrollView
             ref={scrollRef}

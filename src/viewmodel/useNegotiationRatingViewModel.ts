@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Rating } from "@/model/entities/rating";
+import { DomainError } from "@/model/errors";
 import type { IStoreReviewService } from "@/model/services/iStoreReviewService";
 import type { IRatingUseCases } from "@/usecase/iRatingUseCases";
 
@@ -57,7 +58,10 @@ export function useNegotiationRatingViewModel(
         setSelectedScore(rating.score);
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Erro ao carregar avaliação.";
+      const msg =
+        err instanceof DomainError
+          ? err.message
+          : "Não foi possível carregar a avaliação. Tente novamente.";
       setError(msg);
     } finally {
       setIsLoading(false);
@@ -94,7 +98,10 @@ export function useNegotiationRatingViewModel(
       if (selectedScore >= 4) void storeReview.requestReview();
       return true;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Erro ao registrar avaliação.";
+      const msg =
+        err instanceof DomainError
+          ? err.message
+          : "Não foi possível registrar a avaliação. Tente novamente.";
       setSubmitError(msg);
       return false;
     } finally {

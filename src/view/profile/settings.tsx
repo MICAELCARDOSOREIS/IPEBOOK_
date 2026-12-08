@@ -9,6 +9,7 @@ import { InstagramIcon } from "@/view/components/InstagramIcon";
 import { ScrollEdgeScrollView, ScrollEdgeScreen } from "@/view/components/ScrollEdgeScreen";
 import { TopAppBar } from "@/view/components/TopAppBar";
 import { OutlinedButton } from "@/view/components/OutlinedButton";
+import { InlineErrorCard } from "@/view/components/InlineErrorCard";
 import { AppIcon, type AppIconName } from "@/view/components/AppIcon";
 import { Avatar } from "@/view/components/Avatar";
 import { Dialog } from "@/view/components/Dialog";
@@ -510,9 +511,7 @@ export function Settings({
                     },
                   )}
                   {notifPrefs.error ? (
-                    <Text accessibilityLiveRegion="polite" style={[styles.feedbackError, styles.inlineFeedback]}>
-                      {notifPrefs.error}
-                    </Text>
+                    <InlineErrorCard message={notifPrefs.error} style={styles.inlineFeedback} />
                   ) : null}
                 </View>
               ) : null}
@@ -547,9 +546,7 @@ export function Settings({
                   </Text>
                 ) : null}
                 {state.historyError ? (
-                  <Text accessibilityLiveRegion="polite" style={styles.feedbackError}>
-                    {state.historyError}
-                  </Text>
+                  <InlineErrorCard message={state.historyError} />
                 ) : null}
                 {state.cacheCleared ? (
                   <Text accessibilityLiveRegion="polite" style={styles.feedbackSuccess}>
@@ -557,9 +554,7 @@ export function Settings({
                   </Text>
                 ) : null}
                 {state.cacheError ? (
-                  <Text accessibilityLiveRegion="polite" style={styles.feedbackError}>
-                    {state.cacheError}
-                  </Text>
+                  <InlineErrorCard message={state.cacheError} />
                 ) : null}
               </View>
             ) : null}

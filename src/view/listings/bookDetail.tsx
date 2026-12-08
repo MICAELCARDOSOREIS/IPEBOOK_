@@ -13,6 +13,7 @@ import {
 } from "@/di/container";
 import { extractBookSidePhotos } from "@/model/bookPhotos";
 import { BOOK_CONDITION_LABELS, type BookModality } from "@/model/entities/book";
+import { DomainError } from "@/model/errors";
 import { formatBookLocation } from "@/model/entities/location";
 import { buildBookOpenGraph } from "@/model/formatters/openGraphFormatter";
 import { AppIcon } from "@/view/components/AppIcon";
@@ -249,7 +250,11 @@ export default function BookDetail({
           }
         }
       } catch (err) {
-        setProposalError(err instanceof Error ? err.message : "Não foi possível enviar a proposta.");
+        setProposalError(
+          err instanceof DomainError
+            ? err.message
+            : "Não foi possível enviar a proposta. Tente novamente.",
+        );
       } finally {
         setProposalSubmitting(false);
       }

@@ -6,7 +6,6 @@ import type {
 } from "@/model/datasources/iMessageDataSource";
 import type { NegotiationMessage } from "@/model/entities/negotiationMessage";
 import { toDomainError } from "@/infra/supabaseErrors";
-import { DataSourceError } from "@/model/errors";
 import type { SupabaseAppClient } from "@/infra/supabaseClient";
 import { subscribePostgresChanges } from "@/infra/supabaseRealtime";
 
@@ -44,7 +43,7 @@ export class SupabaseMessageDataSource implements IMessageDataSource {
       .order("created_at", { ascending: true });
 
     if (error) {
-      throw new DataSourceError("Não foi possível carregar as mensagens da negociação.");
+      throw toDomainError(error, "Não foi possível carregar as mensagens da negociação.");
     }
 
     return (data ?? []).map((row) => mapMessage(row as MessageRow));
@@ -57,7 +56,7 @@ export class SupabaseMessageDataSource implements IMessageDataSource {
       .select(columns)
       .in("request_id", [...requestIds])
       .order("created_at", { ascending: false });
-    if (error) throw new DataSourceError("Não foi possível carregar as prévias das conversas.");
+    if (error) throw toDomainError(error, "Não foi possível carregar as prévias das conversas.");
     const latest = new Map<string, NegotiationMessage>();
     for (const row of data ?? []) {
       const message = mapMessage(row as MessageRow);
@@ -89,7 +88,7 @@ export class SupabaseMessageDataSource implements IMessageDataSource {
       .from("v2_hidden_conversations")
       .upsert({ user_id: userId, request_id: requestId, hidden_at: new Date().toISOString() });
     if (error) {
-      throw new DataSourceError("Não foi possível apagar a conversa. Tente novamente.");
+      throw toDomainError(error, "Não foi possível apagar a conversa. Tente novamente.");
     }
   }
 
@@ -99,7 +98,7 @@ export class SupabaseMessageDataSource implements IMessageDataSource {
       .select("request_id,hidden_at")
       .eq("user_id", userId);
     if (error) {
-      throw new DataSourceError("Não foi possível carregar as conversas.");
+      throw toDomainError(error, "Não foi possível carregar as conversas.");
     }
     return Object.fromEntries((data ?? []).map((row) => [row.request_id as string, row.hidden_at as string]));
   }
