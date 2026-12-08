@@ -5,6 +5,7 @@ import { ScrollEdgeScreen, ScrollEdgeScrollView } from "@/view/components/Scroll
 import {
   makeAuthViewModel,
   makeMyListingsViewModel,
+  makeNetworkStatus,
   makeNotificationsViewModel,
   makeProfileViewModel,
   makeUserPreferencesViewModel,
@@ -79,6 +80,7 @@ export default function ProfileHub({
   const iosGlass = isIos && !opaqueIos;
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [authState, authActions] = makeAuthViewModel();
+  const { isOnline } = makeNetworkStatus();
   const userId = authState.user?.id ?? null;
   const [state, profileActions] = makeProfileViewModel(userId);
   const [notificationsState, notificationsActions] = makeNotificationsViewModel(userId);
@@ -148,6 +150,10 @@ export default function ProfileHub({
   const ratingText = profile.ratingCount > 0 ? (profile.averageRating ?? 0).toFixed(1) : "—";
 
   async function handleConfirmSignOut() {
+    if (!isOnline) {
+      setSignOutError("Conecte-se à internet para sair da conta.");
+      return;
+    }
     setSigningOut(true);
     setSignOutError(null);
     try {
@@ -395,7 +401,12 @@ export default function ProfileHub({
       <Dialog
         visible={confirmingSignOut}
         title="Sair da conta?"
-        message={signOutError ?? "Você precisará entrar novamente para acessar seus anúncios e negociações."}
+        message={
+          signOutError ??
+          (!isOnline
+            ? "Conecte-se à internet para sair da conta."
+            : "Você precisará entrar novamente para acessar seus anúncios e negociações.")
+        }
         confirmLabel="Sair"
         cancelLabel="Cancelar"
         destructive

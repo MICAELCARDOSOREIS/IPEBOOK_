@@ -361,15 +361,6 @@ export default function Welcome({
         </View>
       ) : null}
 
-      <View
-        style={[styles.trustBadge, isIos && styles.iosTrustBadge]}
-        accessible
-        accessibilityLabel="Encontros em locais públicos de Piripiri sem taxas"
-      >
-        <AppIcon name="place" size={16} color={colors.action} />
-        <Text style={styles.trustBadgeText}>Encontros em locais públicos de Piripiri · Sem taxas</Text>
-      </View>
-
       <View style={styles.actions}>
         {authenticated ? (
           <FilledButton label="Voltar para o app" onPress={guardedBackToApp} />
@@ -647,25 +638,6 @@ function createStyles(colors: ColorPalette) {
   modalityInfoText: {
     ...tokens.typography.bodyMedium,
     flex: 1,
-  },
-  trustBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: tokens.spacing[8],
-    paddingHorizontal: tokens.spacing[12],
-    paddingVertical: tokens.spacing[8],
-    borderRadius: tokens.radius.full,
-    backgroundColor: colors.m3.surfaceContainerLow,
-    borderWidth: 1,
-    borderColor: colors.ipe.container,
-    alignSelf: "flex-start",
-  },
-  iosTrustBadge: {
-    borderColor: colors.m3.tertiaryContainer,
-  },
-  trustBadgeText: {
-    ...tokens.typography.labelSmall,
-    color: colors.m3.onSurfaceVariant,
   },
   actions: { gap: tokens.spacing[8], marginTop: tokens.spacing[8] },
   footerLinks: {

@@ -1,6 +1,7 @@
 import { BUCKET_NAME } from "@/infra/datasources/supabasePhotoStorageDataSource";
 import { Platform } from "react-native";
 import type { IAuthDataSource } from "@/model/datasources/iAuthDataSource";
+import type { INetworkStatusDataSource } from "@/model/datasources/iNetworkStatusDataSource";
 import type { User } from "@/model/entities/user";
 import { AuthError, EmailAlreadyRegisteredError, ExpiredLinkError } from "@/model/errors";
 import { MIN_PASSWORD_LENGTH } from "@/model/validators/authValidator";
@@ -136,6 +137,7 @@ export class SupabaseAuthDataSource implements IAuthDataSource {
     private readonly recoveryRedirectUrl: string,
     private readonly nativeGoogle?: INativeGoogleSignIn,
     private readonly webPush?: IWebPushService,
+    private readonly network?: INetworkStatusDataSource,
   ) {}
 
   async signUp(email: string, password: string, name: string): Promise<User> {
@@ -388,11 +390,23 @@ export class SupabaseAuthDataSource implements IAuthDataSource {
   }
 
   async signOut(): Promise<void> {
+    const isOnline = await this.network?.isOnline().catch(() => true);
+    if (isOnline === false) {
+      throw new AuthError("Conecte-se à internet para sair da conta.");
+    }
     if (Platform.OS === "web" && this.webPush) {
       await withAuthTimeout(this.webPush.disable(), 2000).catch(() => undefined);
     }
     const { error } = await this.client.auth.signOut();
-    if (error) throw new AuthError("Não foi possível sair. Tente novamente.");
+    if (error) {
+      // O GoTrueClient remove a sessão do AsyncStorage mesmo quando a revogação HTTP falha por rede;
+      // concluir a saída local evita o estado inconsistente entre memória e armazenamento.
+      if (isNetworkError(error)) {
+        await this.nativeGoogle?.signOut();
+        return;
+      }
+      throw new AuthError("Não foi possível sair. Tente novamente.");
+    }
     await this.nativeGoogle?.signOut();
   }
 

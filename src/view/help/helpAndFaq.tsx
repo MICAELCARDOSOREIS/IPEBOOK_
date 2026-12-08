@@ -4,7 +4,6 @@ import { FAQ_ITEMS } from "@/model/helpContent";
 import { FilledButton } from "@/view/components/FilledButton";
 import { HelpContactLinks } from "@/view/help/HelpContactLinks";
 import { iosNeutralCardStyle } from "@/view/components/IosCardSurface";
-import { OutlinedButton } from "@/view/components/OutlinedButton";
 import { TextField } from "@/view/components/TextField";
 import { ScrollEdgeScrollView, ScrollEdgeScreen } from "@/view/components/ScrollEdgeScreen";
 import { TopAppBar } from "@/view/components/TopAppBar";
@@ -17,8 +16,6 @@ import { useGuardedPress } from "@/view/useGuardedPress";
 import { standardVerticalScrollProps, scrollBottomPadding } from "@/view/scrollProps";
 export type HelpAndFaqProps = {
   onBack: () => void;
-  /** Abre as negociações em andamento, como o botão "Abrir conversas" do Figma `09.01`. */
-  onOpenConversations?: () => void;
 };
 
 const WIDE_CONTENT_MAX_WIDTH = WEB_MAX_WIDTH;
@@ -43,9 +40,8 @@ function normalizeSearchText(value: string): string {
 /**
  * Figma `09.01 · Ajuda` (`145:2702` / Web `370:17541`).
  */
-export default function HelpAndFaq({ onBack, onOpenConversations }: HelpAndFaqProps) {
+export default function HelpAndFaq({ onBack }: HelpAndFaqProps) {
   const guardedBack = useGuardedPress(onBack);
-  const guardedOpenConversations = useGuardedPress(onOpenConversations);
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [filter, setFilter] = useState<CategoryFilter>("todos");
@@ -147,16 +143,6 @@ export default function HelpAndFaq({ onBack, onOpenConversations }: HelpAndFaqPr
               ))
             )}
           </View>
-
-          {onOpenConversations ? (
-            <View style={[styles.footerAction, wide && styles.footerActionWide]}>
-              <OutlinedButton
-                label="Abrir conversas"
-                accessibilityLabel="Abrir conversas: suas negociações em andamento"
-                onPress={guardedOpenConversations}
-              />
-            </View>
-          ) : null}
         </View>
       </ScrollEdgeScrollView>
     </ScrollEdgeScreen>
@@ -222,13 +208,6 @@ function createStyles(colors: ColorPalette) {
   contentWide: { maxWidth: WIDE_CONTENT_MAX_WIDTH, alignSelf: "center", paddingHorizontal: WEB_GUTTER },
   listWide: { flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", columnGap: tokens.spacing[16], rowGap: tokens.spacing[16] },
   fullRow: { width: "100%" },
-  footerAction: {
-    paddingTop: tokens.spacing[24],
-  },
-  footerActionWide: {
-    alignSelf: "flex-start",
-    minWidth: 240,
-  },
   emptyCard: {
     backgroundColor: colors.m3.surfaceContainerLow,
     borderRadius: tokens.radius.medium,

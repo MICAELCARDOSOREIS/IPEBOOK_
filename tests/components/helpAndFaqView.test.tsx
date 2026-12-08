@@ -106,18 +106,13 @@ describe("tela de Central de Ajuda e FAQ (HelpAndFaq)", () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it("abre as conversas pelo botão de rodapé (Figma 09.01, Spec 032)", async () => {
-    const onOpenConversations = jest.fn();
+  it("não exibe botão de abrir conversas no rodapé da tela de Ajuda", async () => {
     let screen!: Awaited<ReturnType<typeof render>>;
     await act(async () => {
-      screen = await render(<HelpAndFaq onBack={() => {}} onOpenConversations={onOpenConversations} />);
+      screen = await render(<HelpAndFaq onBack={() => {}} />);
     });
 
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText("Abrir conversas: suas negociações em andamento"));
-    });
-
-    expect(onOpenConversations).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Abrir conversas")).toBeNull();
   });
 
   it("filtra perguntas frequentes por busca instantânea e permite limpar busca quando não há resultados (Issue #164)", async () => {

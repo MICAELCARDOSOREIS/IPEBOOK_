@@ -292,12 +292,12 @@ export function useAuthViewModel(
       if (!isTest) sessionAuthCache = { resolved: true, user: null };
       if (active.current) setState({ user: null, loading: false, error: null });
       return true;
-    } catch {
+    } catch (error) {
       if (active.current) {
         setState((previous) => ({
           ...previous,
           loading: false,
-          error: "Não foi possível sair da conta. Tente novamente.",
+          error: error instanceof DomainError ? error.message : "Não foi possível sair da conta. Tente novamente.",
         }));
       }
       return false;

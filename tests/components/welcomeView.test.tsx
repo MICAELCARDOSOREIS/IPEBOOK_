@@ -20,7 +20,6 @@ describe("Boas-vindas do primeiro acesso (issue #98)", () => {
     expect(screen.getByText("Livros de quem mora perto de você.")).toBeTruthy();
     expect(screen.getByLabelText("Beta em Piripiri e Batalha, PI")).toBeTruthy();
     expect(screen.getByLabelText("Modalidades: venda, troca e doação")).toBeTruthy();
-    expect(screen.getByLabelText("Encontros em locais públicos de Piripiri sem taxas")).toBeTruthy();
   });
 
   it("inicia com Venda selecionada e permite trocar ou fechar a explicação", async () => {

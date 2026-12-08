@@ -15,7 +15,7 @@ import { Dialog } from "@/view/components/Dialog";
 import { NeighborhoodSelectorModal } from "@/view/components/NeighborhoodSelectorModal";
 import { TextButton } from "@/view/components/TextButton";
 import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
-import { makeAuthViewModel, makeIsModerator, makeNotificationPreferencesViewModel, makePublicProfileViewModel, makeSettingsViewModel } from "@/di/container";
+import { makeAuthViewModel, makeIsModerator, makeNetworkStatus, makeNotificationPreferencesViewModel, makePublicProfileViewModel, makeSettingsViewModel } from "@/di/container";
 import { ALL_PIRIPIRI_LOCATIONS_LABEL, DEFAULT_PIRIPIRI_LOCATION } from "@/model/entities/location";
 import { NOTIFICATION_PREFERENCE_CATEGORIES, type NotificationPreferenceKey } from "@/viewmodel/useNotificationPreferencesViewModel";
 import { useActiveNeighborhood } from "@/viewmodel/useActiveNeighborhood";
@@ -115,6 +115,7 @@ export function Settings({
   const sectionY = useRef<Record<string, number>>({});
   const styles = useMemo(() => createSettingsStyles(colors), [colors]);
   const [authState, authActions] = makeAuthViewModel();
+  const { isOnline } = makeNetworkStatus();
   const hasAccount = !!authState.user?.id;
   const sessionUserId = authState.user?.id ?? null;
   const [profileState] = makePublicProfileViewModel(sessionUserId ?? "");
@@ -130,6 +131,10 @@ export function Settings({
       : neighborhood.activeNeighborhood;
 
   async function handleSignOut() {
+    if (!isOnline) {
+      setSignOutError("Conecte-se à internet para sair da conta.");
+      return;
+    }
     setSigningOut(true);
     setSignOutError(null);
     try {
@@ -614,7 +619,12 @@ export function Settings({
       <Dialog
         visible={confirmingSignOut}
         title="Sair da conta?"
-        message={signOutError ?? "Você volta a ver só o catálogo. Seus anúncios e conversas continuam salvos."}
+        message={
+          signOutError ??
+          (!isOnline
+            ? "Conecte-se à internet para sair da conta."
+            : "Você volta a ver só o catálogo. Seus anúncios e conversas continuam salvos.")
+        }
         confirmLabel="Sair"
         cancelLabel="Ficar"
         destructive
