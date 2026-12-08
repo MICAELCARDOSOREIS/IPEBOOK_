@@ -380,6 +380,20 @@ export function BookDetailReportSection({
 }
 
 /** Seção de sinopse no detalhe do livro, recolhida em 3 linhas com botão para leitura integral. */
+export function BookDetailSafeMeetingCard() {
+  const { colors } = useTheme();
+  const styles = getDetailSectionStyles(colors);
+  return (
+    <View style={styles.safeMeetingCard}>
+      <AppIcon name="place" size={20} color={colors.m3.onSecondaryContainer} />
+      <View style={styles.safeMeetingText}>
+        <Text style={styles.safeMeetingTitle}>Encontro recomendado</Text>
+        <Text style={styles.safeMeetingBody}>Prefira locais públicos. Pague só depois de conferir o exemplar.</Text>
+      </View>
+    </View>
+  );
+}
+
 export function BookDetailSynopsisSection({ bookId, synopsis }: { bookId: string; synopsis: string }) {
   const { colors } = useTheme();
   const styles = getDetailSectionStyles(colors);
@@ -422,14 +436,11 @@ function createStyles(colors: ColorPalette) {
       ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as never) : {}),
     },
     heroWide: {
-      flex: 1.15,
-      minWidth: 380,
-      alignSelf: "flex-start",
+      width: "100%",
       borderRadius: tokens.radius.xxl,
       padding: tokens.spacing[20],
-      minHeight: 480,
-      maxHeight: 580,
-      ...(Platform.OS === "web" ? ({ position: "sticky", top: tokens.spacing[20] } as never) : {}),
+      minHeight: 460,
+      maxHeight: 540,
       backgroundColor: colors.m3.surfaceContainerLow,
       borderWidth: 1,
       borderColor: colors.book.paperEdge,
@@ -609,6 +620,19 @@ function createStyles(colors: ColorPalette) {
     synopsisText: { ...tokens.typography.subheadline, lineHeight: 25, letterSpacing: 0.15, color: colors.m3.onSurfaceVariant },
     synopsisToggle: { alignSelf: "flex-start" },
     synopsisToggleText: { ...tokens.typography.labelLarge, fontFamily: fontFamily.semiBold, color: colors.m3.primary },
+    safeMeetingCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: tokens.spacing[12],
+      padding: tokens.spacing[16],
+      borderRadius: tokens.radius.card,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.book.paperEdge,
+    },
+    safeMeetingText: { flex: 1, gap: tokens.spacing[2] },
+    safeMeetingTitle: { ...tokens.typography.labelLarge, color: colors.m3.onSurface },
+    safeMeetingBody: { ...tokens.typography.bodyMedium, color: colors.m3.onSurfaceVariant },
     iosGlassCard: {
       borderRadius: tokens.radius.xl,
       borderCurve: "continuous",

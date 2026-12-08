@@ -31,6 +31,7 @@ import { triggerHaptic } from "@/view/haptics";
 import {
   BookDetailHeroSection,
   BookDetailReportSection,
+  BookDetailSafeMeetingCard,
   BookDetailSynopsisSection,
   DetailRow,
   ShareListingFeedback,
@@ -466,22 +467,32 @@ export default function BookDetail({
           />
         ) : null}
         {/* 1. Capa em destaque na cor da modalidade (Figma `03.01`–`03.03`), indo até a barra de status. */}
-        <BookDetailHeroSection
-          book={book}
-          photos={photos}
-          wideWeb={wideWeb}
-          topInset={insets.top}
-          heroBackgroundColor={heroColors?.background}
-          sharing={share.sharing}
-          isFavorite={state.isFavorite}
-          favoriteLoading={state.favoriteLoading}
-          favoriteDisabled={!isOnline}
-          onBack={guardedBack}
-          onShareLink={handleShareLink}
-          shareButtonRef={shareButtonRef}
-          onToggleFavorite={() => void actions.toggleFavorite(sessionUserId)}
-          onOpenGallery={() => setGalleryVisible(true)}
-        />
+        <View style={wideWeb ? styles.heroColumnWide : undefined}>
+          <BookDetailHeroSection
+            book={book}
+            photos={photos}
+            wideWeb={wideWeb}
+            topInset={insets.top}
+            heroBackgroundColor={heroColors?.background}
+            sharing={share.sharing}
+            isFavorite={state.isFavorite}
+            favoriteLoading={state.favoriteLoading}
+            favoriteDisabled={!isOnline}
+            onBack={guardedBack}
+            onShareLink={handleShareLink}
+            shareButtonRef={shareButtonRef}
+            onToggleFavorite={() => void actions.toggleFavorite(sessionUserId)}
+            onOpenGallery={() => setGalleryVisible(true)}
+          />
+          {wideWeb && book && !state.loading && !state.error ? (
+            <>
+              <BookDetailSafeMeetingCard />
+              {onNavigateToReport && (!sessionUserId || book.ownerId !== sessionUserId) ? (
+                <BookDetailReportSection onPress={() => guardedNavigateToReport(book.id)} />
+              ) : null}
+            </>
+          ) : null}
+        </View>
 
         {state.loading ? (
           <View style={styles.status}>
@@ -647,16 +658,6 @@ export default function BookDetail({
               </Pressable>
             ) : null}
 
-            {wideWeb ? (
-              <View style={styles.safeMeetingCard}>
-                <AppIcon name="place" size={20} color={colors.m3.onSecondaryContainer} />
-                <View style={styles.safeMeetingText}>
-                  <Text style={styles.safeMeetingTitle}>Encontro recomendado</Text>
-                  <Text style={styles.safeMeetingBody}>Prefira locais públicos. Pague só depois de conferir o exemplar.</Text>
-                </View>
-              </View>
-            ) : null}
-
             {isOnline && state.favoriteError ? (
               <Text accessibilityRole="alert" style={styles.requestError}>{state.favoriteError}</Text>
             ) : null}
@@ -683,7 +684,7 @@ export default function BookDetail({
               )
             ) : null}
 
-            {onNavigateToReport && (!sessionUserId || book.ownerId !== sessionUserId) ? (
+            {!wideWeb && onNavigateToReport && (!sessionUserId || book.ownerId !== sessionUserId) ? (
               <BookDetailReportSection onPress={() => guardedNavigateToReport(book.id)} />
             ) : null}
           </View>
@@ -821,20 +822,12 @@ function createStyles(colors: ColorPalette) {
       paddingTop: tokens.spacing[20],
       paddingBottom: tokens.spacing[32],
     },
-    safeMeetingCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: tokens.spacing[12],
-      padding: tokens.spacing[16],
-      borderRadius: tokens.radius.card,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.book.paperEdge,
-      marginTop: "auto",
+    heroColumnWide: {
+      flex: 1.15,
+      minWidth: 380,
+      alignSelf: "flex-start",
+      gap: tokens.spacing[16],
     },
-    safeMeetingText: { flex: 1, gap: tokens.spacing[2] },
-    safeMeetingTitle: { ...tokens.typography.labelLarge, color: colors.m3.onSurface },
-    safeMeetingBody: { ...tokens.typography.bodyMedium, color: colors.m3.onSurfaceVariant },
     contentWide: {
       flex: 1,
       minWidth: 420,
