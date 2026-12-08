@@ -68,9 +68,11 @@ export function createConversationsStyles(colors: ColorPalette) {
     // Estado Vazio Web Largo
     emptyContainerWide: {
       flex: 1,
+      minHeight: 0,
       width: "100%",
       alignItems: "center",
-      justifyContent: "center",
+      justifyContent: "flex-start",
+      paddingTop: tokens.spacing[12],
       paddingBottom: tokens.spacing[24],
     },
     emptyWide: {
@@ -79,12 +81,12 @@ export function createConversationsStyles(colors: ColorPalette) {
       alignSelf: "center",
       backgroundColor: colors.m3.surfaceContainerLow,
       borderRadius: tokens.radius.extraLarge,
-      paddingVertical: tokens.spacing[40],
-      paddingHorizontal: tokens.spacing[48],
+      paddingVertical: tokens.spacing[28],
+      paddingHorizontal: tokens.spacing[40],
       borderWidth: 1,
       borderColor: colors.m3.outlineVariant,
-      marginTop: tokens.spacing[12],
-      gap: tokens.spacing[12],
+      marginTop: tokens.spacing[4],
+      gap: tokens.spacing[10],
     },
     emptyIconWide: {
       width: 80,
@@ -111,7 +113,7 @@ export function createConversationsStyles(colors: ColorPalette) {
     featuresRowWide: {
       flexDirection: "row",
       gap: tokens.spacing[20],
-      marginTop: tokens.spacing[32],
+      marginTop: tokens.spacing[20],
       width: "100%",
       maxWidth: 1100,
       justifyContent: "center",
