@@ -424,9 +424,12 @@ function createStyles(colors: ColorPalette) {
     heroWide: {
       flex: 1.15,
       minWidth: 380,
+      alignSelf: "flex-start",
       borderRadius: tokens.radius.xxl,
       padding: tokens.spacing[20],
-      minHeight: 500,
+      minHeight: 480,
+      maxHeight: 580,
+      ...(Platform.OS === "web" ? ({ position: "sticky", top: tokens.spacing[20] } as never) : {}),
       backgroundColor: colors.m3.surfaceContainerLow,
       borderWidth: 1,
       borderColor: colors.book.paperEdge,

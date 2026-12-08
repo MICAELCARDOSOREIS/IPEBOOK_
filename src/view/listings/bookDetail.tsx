@@ -811,7 +811,7 @@ function createStyles(colors: ColorPalette) {
     scrollContentWide: {
       flexDirection: "row",
       flexWrap: "wrap",
-      alignItems: "stretch",
+      alignItems: "flex-start",
       columnGap: tokens.spacing[32],
       rowGap: tokens.spacing[16],
       width: "100%",
