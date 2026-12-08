@@ -325,8 +325,8 @@ describe('Diagnóstico de Saúde e Migrações do Supabase Remoto (Spec 049 / AD
       };
 
       const resultado = reconciliarMigracoesLocais('supabase/migrations', contextoDiagnostico);
-      expect(resultado.total).toBe(51);
-      expect(resultado.aplicadas).toBe(51);
+      expect(resultado.total).toBe(52);
+      expect(resultado.aplicadas).toBe(52);
       expect(resultado.pendentes).toBe(0);
       expect(resultado.migracoes.every((m: any) => m.status === 'APLICADA')).toBe(true);
     });
@@ -360,8 +360,8 @@ describe('Diagnóstico de Saúde e Migrações do Supabase Remoto (Spec 049 / AD
       };
 
       const resultado = reconciliarMigracoesLocais('supabase/migrations', contextoParcial);
-      expect(resultado.total).toBe(51);
-      expect(resultado.aplicadas).toBe(27);
+      expect(resultado.total).toBe(52);
+      expect(resultado.aplicadas).toBe(28);
       expect(resultado.pendentes).toBe(24);
 
       const pendentes = resultado.migracoes.filter((m: any) => m.status === 'PENDENTE');
@@ -422,7 +422,7 @@ describe('Diagnóstico de Saúde e Migrações do Supabase Remoto (Spec 049 / AD
       const parsed = JSON.parse(relatorioJson);
       expect(parsed.ok).toBe(true);
       expect(parsed.url).toBe('https://projeto-vitest.supabase.co');
-      expect(parsed.migracoes.total).toBe(51);
+      expect(parsed.migracoes.total).toBe(52);
     });
 
     it('formata adequadamente falhas e pendências detectadas', async () => {

@@ -263,10 +263,13 @@ export default function Home({
       : !city.includes("batalha");
   }).length;
   const totalBooksCount = state.books.length;
-  const uniqueNeighborhoodsCount = useMemo(() => {
-    const set = new Set(state.books.map((b) => b.neighborhood).filter(Boolean));
+  const registeredReadersCount = useMemo(() => {
+    if (typeof state.registeredReadersCount === "number" && state.registeredReadersCount > 0) {
+      return state.registeredReadersCount;
+    }
+    const set = new Set(state.books.map((b) => b.ownerId).filter(Boolean));
     return Math.max(1, set.size);
-  }, [state.books]);
+  }, [state.books, state.registeredReadersCount]);
   const donationCitySuffix = isAllCities
     ? "em Piripiri e Batalha"
     : effectiveNeighborhood.toLowerCase().includes("batalha") ? "em Batalha" : "em Piripiri";
@@ -418,9 +421,9 @@ export default function Home({
                 </View>
                 <View style={styles.statDividerWide} />
                 <View style={styles.statItemWide}>
-                  <Text style={styles.statNumberWide}>{uniqueNeighborhoodsCount}</Text>
+                  <Text style={styles.statNumberWide}>{registeredReadersCount}</Text>
                   <Text style={styles.statLabelWide}>
-                    {uniqueNeighborhoodsCount === 1 ? "bairro com leitores" : "bairros com leitores"}
+                    {registeredReadersCount === 1 ? "leitor no IpêBook" : "leitores no IpêBook"}
                   </Text>
                 </View>
                 <View style={styles.statDividerWide} />

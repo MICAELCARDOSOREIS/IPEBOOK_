@@ -326,6 +326,7 @@ export function PublicProfile({
               showsVerticalScrollIndicator={false}
             >
               {seboHeroCard}
+              <UserRatingsPanel userId={resolvedUserId} wideWeb={wideWeb} />
             </ScrollEdgeScrollView>
             <ScrollEdgeScrollView
               ref={scrollViewRef}
@@ -359,6 +360,7 @@ export function PublicProfile({
               <>
                 {seboHeroCard}
                 {seboShowcaseListings}
+                <UserRatingsPanel userId={resolvedUserId} wideWeb={wideWeb} />
               </>
             ) : (
               (() => {

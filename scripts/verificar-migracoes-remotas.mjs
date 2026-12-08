@@ -812,6 +812,11 @@ export const MAPEAMENTO_MIGRACOES = {
     ),
     detalhe: 'v2_ratings registra comentário e livro da negociação',
   },
+  '20261208144000_contagem_leitores_cadastrados.sql': {
+    titulo: 'Contagem pública de leitores cadastrados',
+    validar: (ctx) => Boolean(ctx.tabelas.v2_profiles?.existe),
+    detalhe: 'RPC count_registered_readers para contagem agregada de perfis na vitrine',
+  },
 };
 
 /**

@@ -87,6 +87,18 @@ export class SupabaseProfileDataSource implements IProfileDataSource {
     }
   }
 
+  async countRegisteredReaders(): Promise<number> {
+    if (typeof this.client.rpc !== "function") return 0;
+    try {
+      const { data, error } = await this.client.rpc("count_registered_readers");
+      if (error) return 0;
+      const total = typeof data === "number" ? data : Number(data);
+      return Number.isFinite(total) && total >= 0 ? total : 0;
+    } catch {
+      return 0;
+    }
+  }
+
   async ensure(userId: string, defaultName: string): Promise<StoredProfile> {
     const existing = await this.findById(userId);
     if (existing) return existing;

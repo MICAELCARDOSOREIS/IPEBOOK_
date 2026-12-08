@@ -1059,5 +1059,19 @@ if (delDono.rows.length !== 1) {
 }
 process.stdout.write('Exclusão de anúncio próprio disponível/pausado pelo dono (RLS v2_books): verificado com sucesso\n');
 
+const leitoresAntes = await as('anon', null, 'select public.count_registered_readers() as total');
+const totalAntes = Number(leitoresAntes.rows[0]?.total ?? 0);
+if (totalAntes < 1) throw new Error('count_registered_readers() não retornou perfis cadastrados');
+await db.exec('reset role');
+const tempLeitor = '99999999-9999-4999-8999-999999999991';
+await db.exec(`insert into auth.users (id) values ('${tempLeitor}')`);
+await as('authenticated', tempLeitor, `insert into public.v2_profiles (id, name) values ('${tempLeitor}', 'Leitor Temporário')`);
+const leitoresComNovo = await as('anon', null, 'select public.count_registered_readers() as total');
+if (Number(leitoresComNovo.rows[0]?.total ?? 0) !== totalAntes + 1) throw new Error('count_registered_readers() não incrementou ao cadastrar leitor');
+await as('authenticated', tempLeitor, `select public.delete_user_account('${tempLeitor}')`);
+const leitoresAposSaida = await as('anon', null, 'select public.count_registered_readers() as total');
+if (Number(leitoresAposSaida.rows[0]?.total ?? 0) !== totalAntes) throw new Error('count_registered_readers() não diminuiu após exclusão da conta');
+process.stdout.write('Contagem pública de leitores cadastrados (count_registered_readers): verificada com sucesso\n');
+
 process.stdout.write('Migrações e cenários SQL locais verificados.\n');
 await db.close();

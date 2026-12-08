@@ -30,6 +30,8 @@ export interface IProfileDataSource {
   listVerifiedSebos?(): Promise<readonly StoredProfile[]>;
   /** Contagem pública agregada de negociações aceitas do perfil (evita N+1 no cliente). */
   countCompletedNegotiations?(userId: string): Promise<number>;
+  /** Contagem pública agregada de leitores cadastrados na plataforma. */
+  countRegisteredReaders?(): Promise<number>;
   /** Cria o perfil público com nome padrão se ainda não existir; idempotente. */
   ensure(userId: string, defaultName: string): Promise<StoredProfile>;
   update(userId: string, patch: ProfileUpdate): Promise<StoredProfile>;

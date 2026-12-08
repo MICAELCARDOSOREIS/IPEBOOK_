@@ -183,6 +183,13 @@ export class PublicProfileUseCases implements IPublicProfileUseCases {
     };
   }
 
+  async countRegisteredReaders(): Promise<number> {
+    if (this.profiles.countRegisteredReaders) {
+      return this.profiles.countRegisteredReaders();
+    }
+    return 0;
+  }
+
   private async countCompletedNegotiations(userId: string): Promise<number> {
     if (this.profiles.countCompletedNegotiations) {
       return this.profiles.countCompletedNegotiations(userId);

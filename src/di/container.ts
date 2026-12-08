@@ -484,7 +484,7 @@ import { useSearchViewModel } from "@/viewmodel/useSearchViewModel";
 import { useWelcomeGateViewModel } from "@/viewmodel/useWelcomeGateViewModel";
 
 /** Lote catálogo (T004): início, busca, favoritos e alertas. */
-export const makeHomeViewModel = () => useHomeViewModel(bookUseCases);
+export const makeHomeViewModel = () => useHomeViewModel(bookUseCases, publicProfileUseCases);
 export const makeSearchViewModel = (userId: string | null) =>
   useSearchViewModel(userId, bookUseCases, searchHistoryUseCases);
 export const makeFavoritesViewModel = (userId: string | null) => useFavoritesViewModel(userId, favoriteUseCases);
