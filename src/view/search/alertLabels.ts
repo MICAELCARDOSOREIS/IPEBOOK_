@@ -1,8 +1,8 @@
 import type { BookModality } from "@/model/entities/book";
 import { ALL_ALERT_MODALITIES } from "@/model/entities/searchAlert";
 
-/** Única cidade atendida pela plataforma (Spec 022); o campo de `02.10` é só contexto. */
-export const ALERT_CITY = "Piripiri, PI";
+/** Região coberta pelos alertas; o campo de `02.10` é só contexto. */
+export const ALERT_CITY = "Piripiri e Batalha, PI";
 
 export const ALERT_MODALITY_LABELS: Record<BookModality, string> = {
   sale: "Venda",

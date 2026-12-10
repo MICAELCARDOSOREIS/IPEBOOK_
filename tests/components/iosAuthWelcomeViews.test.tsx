@@ -4,6 +4,7 @@ import { isAvailableAsync } from "expo-apple-authentication";
 import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
 import AuthCallback from "@/view/auth/authCallback";
 import SignIn from "@/view/auth/signIn";
+import SignUp from "@/view/auth/signUp";
 import Welcome from "@/view/onboarding/welcome";
 import type { AuthActions, AuthState } from "@/viewmodel/useAuthViewModel";
 
@@ -48,19 +49,26 @@ describe("Acesso e Onboarding iOS 26 (Spec 137 · #228)", () => {
     const selectionSpy = jest.spyOn(Haptics, "selectionAsync").mockResolvedValue();
     const screen = await render(<Welcome onStart={() => {}} onSignIn={() => {}} />);
 
-    expect(screen.getByText("PIRIPIRI · PIAUÍ")).toBeDefined();
+    expect(screen.getByText("PIRIPIRI E BATALHA · PIAUÍ")).toBeDefined();
     expect(screen.getByTestId("outlined-button-glass", { includeHiddenElements: true })).toBeDefined();
 
     fireEvent.press(screen.getByLabelText("Venda: toque para ver detalhes"));
     expect(selectionSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("renderiza Entrar no iOS com barra Liquid Glass e botão Google em vidro", async () => {
+  it("renderiza Entrar no iOS com barra Liquid Glass e sem botão Continuar com Google", async () => {
     const screen = await render(<SignIn onBack={() => {}} />);
     expect(screen.getByTestId("top-app-bar-back-glass", { includeHiddenElements: true })).toBeDefined();
-    expect(screen.getByTestId("outlined-button-glass", { includeHiddenElements: true })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Continuar com Google" })).toBeNull();
     expect(screen.getByLabelText("E-mail")).toBeDefined();
     expect(screen.getByLabelText("Senha")).toBeDefined();
+  });
+
+  it("renderiza Criar conta no iOS sem botão Continuar com Google", async () => {
+    const screen = await render(<SignUp onBack={() => {}} />);
+    expect(screen.queryByRole("button", { name: "Continuar com Google" })).toBeNull();
+    expect(screen.getByLabelText("Nome completo")).toBeDefined();
+    expect(screen.getByLabelText("E-mail")).toBeDefined();
   });
 
   it("abre o login Apple quando o botão nativo está disponível e navega ao autenticar", async () => {

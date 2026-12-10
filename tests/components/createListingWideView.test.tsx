@@ -15,6 +15,7 @@ const mockActions = {
   setTitle: jest.fn(),
   setAuthor: jest.fn(),
   setPrice: jest.fn(),
+  setCity: jest.fn(),
   setPhotoUrl: jest.fn(),
   addPhoto: jest.fn(),
   removePhoto: jest.fn(),
@@ -37,6 +38,7 @@ const defaultState: CreateListingState = {
   category: "",
   modality: "sale",
   price: "",
+  city: "Piripiri",
   neighborhood: "",
   condition: null,
   description: "",
@@ -66,7 +68,7 @@ describe("CreateListing no Desktop Web (wideWeb = true)", () => {
 
     expect(screen.getByText("Livro")).toBeDefined();
     expect(screen.getByText("Fotos")).toBeDefined();
-    expect(screen.getByText("Detalhes")).toBeDefined();
+    expect(screen.getByText("Revisão e publicação")).toBeDefined();
     expect(screen.getByText("Etapa 1 de 3")).toBeDefined();
     expect(screen.getByLabelText("Modalidade Venda")).toBeDefined();
     expect(screen.getByLabelText("Modalidade Troca")).toBeDefined();

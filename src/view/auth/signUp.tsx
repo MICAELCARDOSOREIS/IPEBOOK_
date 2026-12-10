@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { AppleSignInButton } from "@/view/auth/AppleSignInButton";
 import { AuthShell } from "@/view/auth/AuthShell";
 import { useIsWideWeb } from "@/view/useIsWideWeb";
@@ -107,7 +107,7 @@ export default function SignUp({
             <Text style={styles.subtitle}>
               Enviamos um link de ativação para{" "}
               {email ? <Text style={styles.emailHighlight}>{email}</Text> : "seu e-mail"}.
-              Toque no link recebido para confirmar sua conta e começar a trocar livros em Piripiri.
+              Toque no link recebido para confirmar sua conta e começar a trocar livros em Piripiri e Batalha.
             </Text>
 
             <View style={styles.resultBox}>
@@ -127,14 +127,16 @@ export default function SignUp({
             <Manchete texto="Crie sua" realce="conta." />
             <Text style={styles.subtitle}>Anuncie, troque, venda ou doe livros perto de você.</Text>
 
-            <OutlinedButton
-              label="Continuar com Google"
-              accessibilityLabel="Continuar com Google"
-              icon={<GoogleLogo size={20} />}
-              loading={socialProvider === "google"}
-              disabled={busy}
-              onPress={() => void handleSocialSignIn("google")}
-            />
+            {Platform.OS !== "ios" ? (
+              <OutlinedButton
+                label="Continuar com Google"
+                accessibilityLabel="Continuar com Google"
+                icon={<GoogleLogo size={20} />}
+                loading={socialProvider === "google"}
+                disabled={busy}
+                onPress={() => void handleSocialSignIn("google")}
+              />
+            ) : null}
 
             <AppleSignInButton disabled={busy} onPress={() => void handleSocialSignIn("apple")} />
 

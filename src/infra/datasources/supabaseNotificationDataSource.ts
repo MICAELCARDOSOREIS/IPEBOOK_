@@ -1,6 +1,6 @@
 import type { INotificationDataSource } from "@/model/datasources/iNotificationDataSource";
 import type { AppNotification } from "@/model/entities/notification";
-import { DataSourceError } from "@/model/errors";
+import { toDomainError } from "@/infra/supabaseErrors";
 import type { SupabaseAppClient } from "@/infra/supabaseClient";
 import { subscribePostgresChanges } from "@/infra/supabaseRealtime";
 
@@ -41,7 +41,7 @@ export class SupabaseNotificationDataSource implements INotificationDataSource {
       .order("created_at", { ascending: false });
 
     if (error) {
-      throw new DataSourceError("Não foi possível carregar as notificações.");
+      throw toDomainError(error, "Não foi possível carregar as notificações.");
     }
     return (data as NotificationRow[]).map(mapNotification);
   }
@@ -53,7 +53,7 @@ export class SupabaseNotificationDataSource implements INotificationDataSource {
       .eq("id", notificationId);
 
     if (error) {
-      throw new DataSourceError("Não foi possível atualizar a notificação.");
+      throw toDomainError(error, "Não foi possível atualizar a notificação.");
     }
   }
 
@@ -64,7 +64,7 @@ export class SupabaseNotificationDataSource implements INotificationDataSource {
       .eq("user_id", userId);
 
     if (error) {
-      throw new DataSourceError("Não foi possível marcar as notificações como lidas.");
+      throw toDomainError(error, "Não foi possível marcar as notificações como lidas.");
     }
   }
 
@@ -75,7 +75,7 @@ export class SupabaseNotificationDataSource implements INotificationDataSource {
       .eq("id", notificationId);
 
     if (error) {
-      throw new DataSourceError("Não foi possível excluir a notificação.");
+      throw toDomainError(error, "Não foi possível excluir a notificação.");
     }
   }
 
@@ -86,7 +86,7 @@ export class SupabaseNotificationDataSource implements INotificationDataSource {
       .eq("user_id", userId);
 
     if (error) {
-      throw new DataSourceError("Não foi possível limpar as notificações.");
+      throw toDomainError(error, "Não foi possível limpar as notificações.");
     }
   }
 
@@ -98,7 +98,7 @@ export class SupabaseNotificationDataSource implements INotificationDataSource {
       .eq("read", true);
 
     if (error) {
-      throw new DataSourceError("Não foi possível limpar as notificações lidas.");
+      throw toDomainError(error, "Não foi possível limpar as notificações lidas.");
     }
   }
 
@@ -124,7 +124,7 @@ export class SupabaseNotificationDataSource implements INotificationDataSource {
     });
 
     if (error) {
-      throw new DataSourceError("Não foi possível criar a notificação.");
+      throw toDomainError(error, "Não foi possível criar a notificação.");
     }
   }
 }

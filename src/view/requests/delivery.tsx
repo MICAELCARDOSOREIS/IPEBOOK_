@@ -245,6 +245,7 @@ export function Delivery({ requestId, sessionUserId, onBack }: DeliveryProps) {
             disabled={state.generating}
             onPress={() => void actions.generate()}
           />
+          {state.error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}>{state.error}</Text> : null}
         </View>
       );
     }
@@ -354,7 +355,7 @@ export function Delivery({ requestId, sessionUserId, onBack }: DeliveryProps) {
                 </View>
                 <View style={[styles.wideMainCol, stackColumns && styles.wideColFull]}>
                   {renderActionCard()}
-                  {scanError || state.error ? (
+                  {scanError || (state.role !== "giver" && state.error) ? (
                     <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}>
                       {scanError ?? state.error}
                     </Text>
@@ -365,7 +366,7 @@ export function Delivery({ requestId, sessionUserId, onBack }: DeliveryProps) {
               <>
                 {bookSummary}
                 {renderActionCard()}
-                {scanError || state.error ? (
+                {scanError || (state.role !== "giver" && state.error) ? (
                   <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}>
                     {scanError ?? state.error}
                   </Text>
@@ -380,6 +381,8 @@ export function Delivery({ requestId, sessionUserId, onBack }: DeliveryProps) {
         counterpartName={counterpartName}
         selectedScore={ratingState.selectedScore}
         onSelectScore={ratingActions.setSelectedScore}
+        comment={ratingState.comment}
+        onChangeComment={ratingActions.setComment}
         onSubmit={ratingActions.submitRating}
         onClose={() => setRatingModalVisible(false)}
         isSubmitting={ratingState.isSubmitting}

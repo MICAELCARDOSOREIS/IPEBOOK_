@@ -5,7 +5,7 @@ import { InviteFriends } from "@/view/profile/inviteFriends";
 export default function ConvidarRoute() {
   return (
     <RequireAuth onRequireSignIn={() => replaceOnce("/entrar")}>
-      <InviteFriends onBack={() => backOnce()} />
+      <InviteFriends onBack={() => backOnce("/perfil")} />
     </RequireAuth>
   );
 }

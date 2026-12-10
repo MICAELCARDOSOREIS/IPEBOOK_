@@ -574,7 +574,7 @@ export default function Profile({ onNavigateToSignIn, onBack }: ProfileProps) {
             {/* Mensagem de erro de carregamento/salvamento: banner discreto com nova tentativa,
                 sem transformar um erro pontual de preferências em tela bloqueante. */}
             {error ? (
-              <View style={styles.errorBanner} accessibilityRole="alert">
+              <View style={styles.errorBanner} accessibilityRole="alert" accessibilityLiveRegion="assertive">
                 <Text style={styles.errorBannerText}>{error}</Text>
                 <TextButton
                   label="Tentar novamente"

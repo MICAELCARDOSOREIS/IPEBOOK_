@@ -251,27 +251,11 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
     jest.mocked(useNetworkStatus).mockReturnValue({ isOnline: true });
   });
 
-  it("mostra buscas recentes quando o campo está vazio e toque refaz a busca (issue #94)", async () => {
-    const { setTerm } = setup([book({})], "", { history: ["Iracema", "Casmurro"] });
-    const screen = await renderSearch();
-    expect(screen.getByText("Buscas recentes")).toBeDefined();
-    fireEvent.press(screen.getByLabelText("Buscar novamente por Iracema"));
-    expect(setTerm).toHaveBeenCalledWith("Iracema");
-  });
-
-  it("não mostra buscas recentes quando há termo digitado", async () => {
-    setup([book({})], "dom", { history: ["Iracema"] });
+  it("não mostra a seção de buscas recentes na tela de pesquisa", async () => {
+    setup([book({})], "", { history: ["Iracema", "Casmurro"] });
     const screen = await renderSearch();
     expect(screen.queryByText("Buscas recentes")).toBeNull();
-  });
-
-  it("pede confirmação antes de limpar o histórico de buscas", async () => {
-    const { clearHistory } = setup([book({})], "", { history: ["Iracema"] });
-    const screen = await renderSearch();
-    await act(async () => { fireEvent.press(screen.getByLabelText("Limpar histórico de buscas")); });
-    expect(screen.getByText("Limpar histórico de buscas?")).toBeDefined();
-    await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Limpar histórico" })); });
-    expect(clearHistory).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText("Buscar novamente por Iracema")).toBeNull();
   });
 
   it("abre 'Filtrar livros' com rascunho e só aplica ao tocar em Mostrar N livros (Figma 02.03)", async () => {
@@ -429,7 +413,7 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
     expect(getNeighborhoodPreposition("Centro")).toBe("no");
     expect(getNeighborhoodPreposition("Batalha")).toBe("em");
 
-    const { setModality, registerSearch, clearHistory, reload } = setup([], "", {
+    const { setModality, registerSearch, reload } = setup([], "", {
       history: ["Iracema"],
       error: "Falha ao carregar catálogo",
     });
@@ -441,7 +425,7 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
     expect(registerSearch).toHaveBeenCalled();
 
     await act(async () => {
-      fireEvent.press(screen.getByLabelText(/Selecionar local em Piripiri/));
+      fireEvent.press(screen.getByLabelText(/Selecionar local:/));
     });
     await act(async () => {
       fireEvent.press(screen.getByLabelText("Selecionar cidade Batalha"));
@@ -451,20 +435,6 @@ describe("Search (spec 006, US3/T019, Spec 028, Issue #93)", () => {
       fireEvent.press(screen.getByLabelText("Filtrar por Venda"));
     });
     expect(setModality).toHaveBeenCalledWith("sale");
-
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText("Limpar histórico de buscas"));
-    });
-    await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Cancelar" }));
-    });
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText("Limpar histórico de buscas"));
-    });
-    await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Limpar histórico" }));
-    });
-    expect(clearHistory).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       fireEvent.press(screen.getByLabelText("Tentar novamente"));

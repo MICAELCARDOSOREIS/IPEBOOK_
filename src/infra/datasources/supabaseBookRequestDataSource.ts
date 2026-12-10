@@ -1,7 +1,6 @@
 import type { IBookRequestDataSource } from "@/model/datasources/iBookRequestDataSource";
 import type { BookRequest, RequestStatus } from "@/model/entities/bookRequest";
 import { toDomainError } from "@/infra/supabaseErrors";
-import { DataSourceError } from "@/model/errors";
 import type { SupabaseAppClient } from "@/infra/supabaseClient";
 import { subscribePostgresChanges } from "@/infra/supabaseRealtime";
 
@@ -44,41 +43,39 @@ export class SupabaseBookRequestDataSource implements IBookRequestDataSource {
 
   async findById(id: string): Promise<BookRequest | null> {
     const { data, error } = await this.client.from("v2_book_requests").select(columns).eq("id", id).maybeSingle();
-    if (error) throw new DataSourceError("Não foi possível consultar o pedido.");
+    if (error) throw toDomainError(error, "Não foi possível consultar o pedido.");
     return data ? mapRequest(data as RequestRow) : null;
   }
 
   async listByListing(listingId: string): Promise<readonly BookRequest[]> {
     const { data, error } = await this.client.from("v2_book_requests").select(columns).eq("listing_id", listingId);
-    if (error) throw new DataSourceError("Não foi possível carregar os pedidos.");
+    if (error) throw toDomainError(error, "Não foi possível carregar os pedidos.");
     return (data as RequestRow[]).map(mapRequest);
   }
 
   async listByRequester(requesterId: string): Promise<readonly BookRequest[]> {
     const { data, error } = await this.client.from("v2_book_requests").select(columns).eq("requester_id", requesterId);
-    if (error) throw new DataSourceError("Não foi possível carregar os pedidos.");
+    if (error) throw toDomainError(error, "Não foi possível carregar os pedidos.");
     return (data as RequestRow[]).map(mapRequest);
   }
 
   async respond(id: string, status: RequestStatus): Promise<BookRequest> {
     if (status === "accepted") return this.acceptAtomically(id);
     const { data, error } = await this.client.from("v2_book_requests").update({ status }).eq("id", id).eq("status", "pending").select(columns).single();
-    if (error || !data) throw new DataSourceError("Não foi possível responder ao pedido.");
+    if (error || !data) throw toDomainError(error, "Não foi possível responder ao pedido.");
     return mapRequest(data as RequestRow);
   }
 
   async acceptAtomically(id: string): Promise<BookRequest> {
     const { data, error } = await this.client.rpc("accept_book_request", { target_request_id: id });
-    if (error || !data) throw new DataSourceError("Não foi possível aceitar o pedido.");
+    if (error || !data) throw toDomainError(error, "Não foi possível aceitar o pedido.");
     return mapRequest(data as RequestRow);
   }
 
   async cancelAtomically(id: string): Promise<BookRequest> {
     const { data, error } = await this.client.rpc("cancel_book_request", { target_request_id: id });
     if (error || !data) {
-      throw new DataSourceError(
-        error?.message ? `Não foi possível cancelar a negociação: ${error.message}` : "Não foi possível cancelar a negociação.",
-      );
+      throw toDomainError(error, "Não foi possível cancelar a negociação.");
     }
     return mapRequest(data as RequestRow);
   }

@@ -61,8 +61,8 @@ describe("Home na Web Larga (Spec 093 · Figma 02.01)", () => {
     expect(screen.getByTestId("home-quick-filter-chips")).toBeDefined();
     expect(screen.getAllByText("2")).toHaveLength(2);
     expect(screen.getByText("livros anunciados")).toBeDefined();
-    expect(screen.getByText("bairros com leitores")).toBeDefined();
+    expect(screen.getByText("leitores no IpêBook")).toBeDefined();
     expect(screen.getByText("doação disponível")).toBeDefined();
-    expect(screen.getByText("1 livro gratuito em Piripiri")).toBeDefined();
+    expect(screen.getByText("1 livro gratuito em Piripiri e Batalha")).toBeDefined();
   });
 });

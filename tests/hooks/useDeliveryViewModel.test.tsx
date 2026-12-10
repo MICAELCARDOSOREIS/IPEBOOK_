@@ -167,13 +167,13 @@ describe("useDeliveryStatus (cartão da negociação)", () => {
   it("informa o papel e se a entrega já foi concluída, sem gerar código", async () => {
     const useCases = fakeUseCases({ getDelivery: jest.fn().mockResolvedValue(done) });
     const result = await renderStatus(useCases);
-    await waitFor(() => expect(result.current).toEqual({ loading: false, role: "giver", completed: done }));
+    await waitFor(() => expect(result.current).toEqual({ loading: false, role: "giver", completed: done, error: null }));
     expect(useCases.generateCode).not.toHaveBeenCalled();
   });
 
   it("sem acesso à negociação, volta sem papel nem conclusão", async () => {
     const useCases = fakeUseCases({ getRole: jest.fn().mockRejectedValue(new ValidationError("x")) });
     const result = await renderStatus(useCases);
-    await waitFor(() => expect(result.current).toEqual({ loading: false, role: null, completed: null }));
+    await waitFor(() => expect(result.current).toEqual({ loading: false, role: null, completed: null, error: "x" }));
   });
 });

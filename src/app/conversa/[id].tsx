@@ -13,7 +13,7 @@ export default function ConversaRoute() {
       <ChatScreen
         requestId={id}
         focusKey={focusKey}
-        onBack={() => backOnce()}
+        onBack={() => backOnce("/conversas")}
         onRequireSignIn={() => replaceOnce("/entrar")}
         onOpenNegotiation={(requestId) => pushOnce(`/negociacao/${requestId}`)}
         onOpenDelivery={(requestId) => pushOnce(`/negociacao/${requestId}/entrega` as never)}

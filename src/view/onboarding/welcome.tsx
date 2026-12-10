@@ -25,6 +25,9 @@ export type WelcomeProps = {
   onExplore?: () => void;
   /** Spec 108: no site, os botões chamam para o teste do app em vez de entrar ou criar conta. */
   betaInvite?: boolean;
+  /** Quando a pessoa já está autenticada (ex.: via Conhecer o IpêBook), oculta cadastro/login. */
+  authenticated?: boolean;
+  onBackToApp?: () => void;
 };
 
 /**
@@ -48,12 +51,22 @@ const MODALITY_CONFIG = {
 
 type ModalityKey = keyof typeof MODALITY_CONFIG;
 
-export default function Welcome({ onStart, onSignIn, onHelp, onTerms, onExplore, betaInvite = false }: WelcomeProps) {
+export default function Welcome({
+  onStart,
+  onSignIn,
+  onHelp,
+  onTerms,
+  onExplore,
+  betaInvite = false,
+  authenticated = false,
+  onBackToApp,
+}: WelcomeProps) {
   const guardedStart = useGuardedPress(onStart);
   const guardedSignIn = useGuardedPress(onSignIn);
   const guardedHelp = useGuardedPress(onHelp);
   const guardedTerms = useGuardedPress(onTerms);
   const guardedExplore = useGuardedPress(onExplore);
+  const guardedBackToApp = useGuardedPress(onBackToApp);
   const [selectedModality, setSelectedModality] = useState<ModalityKey | null>("Venda");
   const labels = betaInvite
     ? { header: "Quero testar", start: "Quero testar o app", signIn: "Ver na Play Store" }
@@ -101,33 +114,46 @@ export default function Welcome({ onStart, onSignIn, onHelp, onTerms, onExplore,
         <View testID="welcome-wide-header" role="banner" style={styles.wideHeader}>
           <Logotipo />
           <View style={styles.wideHeaderActions}>
-            {betaInvite ? null : (
+            {authenticated ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Entrar"
-                onPress={guardedSignIn}
-                style={withPress(styles.wideSignInButton, colors.m3.focusRing)}
+                accessibilityLabel="Voltar para o app"
+                onPress={guardedBackToApp}
+                style={withPress(styles.wideHeaderCta, colors.m3.focusRing)}
               >
-                <AppIcon name="person" size={16} color={colors.m3.onSurface} />
-                <Text style={styles.wideSignInText}>Entrar</Text>
+                <Text style={styles.wideCtaText}>Voltar para o app</Text>
               </Pressable>
+            ) : (
+              <>
+                {betaInvite ? null : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Entrar"
+                    onPress={guardedSignIn}
+                    style={withPress(styles.wideSignInButton, colors.m3.focusRing)}
+                  >
+                    <AppIcon name="person" size={16} color={colors.m3.onSurface} />
+                    <Text style={styles.wideSignInText}>Entrar</Text>
+                  </Pressable>
+                )}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={labels.header}
+                  onPress={guardedStart}
+                  style={withPress(styles.wideHeaderCta, colors.m3.focusRing)}
+                >
+                  <Text style={styles.wideCtaText}>{labels.header}</Text>
+                </Pressable>
+              </>
             )}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={labels.header}
-              onPress={guardedStart}
-              style={withPress(styles.wideHeaderCta, colors.m3.focusRing)}
-            >
-              <Text style={styles.wideCtaText}>{labels.header}</Text>
-            </Pressable>
           </View>
         </View>
 
         <View style={styles.wideHero}>
           <View style={styles.wideHeroText}>
-            <View style={styles.wideLocation} accessible accessibilityLabel="Beta exclusiva em Piripiri, PI">
+            <View style={styles.wideLocation} accessible accessibilityLabel="Beta em Piripiri e Batalha, PI">
               <View style={styles.locationDot} />
-              <Text style={styles.locationText}>Piripiri · Piauí</Text>
+              <Text style={styles.locationText}>Piripiri e Batalha · Piauí</Text>
             </View>
             <View style={styles.wideTitleBlock}>
               <Text accessibilityRole="header" style={styles.wideTitle}>Uma boa história</Text>
@@ -137,31 +163,44 @@ export default function Welcome({ onStart, onSignIn, onHelp, onTerms, onExplore,
               Encontre, troque, venda ou doe livros com quem mora perto de você. Sem taxas e com encontro em local público.
             </Text>
             <View style={styles.wideActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={labels.start}
-                onPress={guardedStart}
-                style={withPress(styles.wideCta, colors.m3.focusRing)}
-              >
-                <Text style={styles.wideCtaText}>{labels.start}</Text>
-              </Pressable>
-              {onExplore ? (
+              {authenticated ? (
                 <Pressable
                   accessibilityRole="button"
-                  onPress={guardedExplore}
-                  style={withPress(styles.wideOutlined, colors.m3.focusRing)}
+                  accessibilityLabel="Voltar para o app"
+                  onPress={guardedBackToApp}
+                  style={withPress(styles.wideCta, colors.m3.focusRing)}
                 >
-                  <Text style={styles.wideOutlinedText}>Explorar livros</Text>
+                  <Text style={styles.wideCtaText}>Voltar para o app</Text>
                 </Pressable>
-              ) : betaInvite ? null : (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={labels.signIn}
-                  onPress={guardedSignIn}
-                  style={withPress(styles.wideOutlined, colors.m3.focusRing)}
-                >
-                  <Text style={styles.wideOutlinedText}>{labels.signIn}</Text>
-                </Pressable>
+              ) : (
+                <>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={labels.start}
+                    onPress={guardedStart}
+                    style={withPress(styles.wideCta, colors.m3.focusRing)}
+                  >
+                    <Text style={styles.wideCtaText}>{labels.start}</Text>
+                  </Pressable>
+                  {onExplore ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={guardedExplore}
+                      style={withPress(styles.wideOutlined, colors.m3.focusRing)}
+                    >
+                      <Text style={styles.wideOutlinedText}>Explorar livros</Text>
+                    </Pressable>
+                  ) : betaInvite ? null : (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={labels.signIn}
+                      onPress={guardedSignIn}
+                      style={withPress(styles.wideOutlined, colors.m3.focusRing)}
+                    >
+                      <Text style={styles.wideOutlinedText}>{labels.signIn}</Text>
+                    </Pressable>
+                  )}
+                </>
               )}
             </View>
           </View>
@@ -185,7 +224,15 @@ export default function Welcome({ onStart, onSignIn, onHelp, onTerms, onExplore,
           ))}
         </View>
 
-        <AboutSections onStart={guardedStart} onSignIn={guardedSignIn} onHelp={guardedHelp} onTerms={guardedTerms} betaInvite={betaInvite} />
+        <AboutSections
+          onStart={guardedStart}
+          onSignIn={guardedSignIn}
+          onHelp={guardedHelp}
+          onTerms={guardedTerms}
+          betaInvite={betaInvite}
+          authenticated={authenticated}
+          onBackToApp={guardedBackToApp}
+        />
       </ScrollView>
     );
   }
@@ -202,10 +249,10 @@ export default function Welcome({ onStart, onSignIn, onHelp, onTerms, onExplore,
         <View
           style={[styles.location, isIos && styles.iosLocation]}
           accessible
-          accessibilityLabel="Beta exclusiva em Piripiri, PI"
+          accessibilityLabel="Beta em Piripiri e Batalha, PI"
         >
           <View style={styles.locationDot} />
-          <Text style={styles.locationText}>PIRIPIRI · PIAUÍ</Text>
+          <Text style={styles.locationText}>PIRIPIRI E BATALHA · PIAUÍ</Text>
         </View>
       </View>
 
@@ -314,19 +361,16 @@ export default function Welcome({ onStart, onSignIn, onHelp, onTerms, onExplore,
         </View>
       ) : null}
 
-      <View
-        style={[styles.trustBadge, isIos && styles.iosTrustBadge]}
-        accessible
-        accessibilityLabel="Encontros em locais públicos de Piripiri sem taxas"
-      >
-        <AppIcon name="place" size={16} color={colors.action} />
-        <Text style={styles.trustBadgeText}>Encontros em locais públicos de Piripiri · Sem taxas</Text>
-      </View>
-
       <View style={styles.actions}>
-        <FilledButton label={betaInvite ? labels.start : "Começar"} onPress={guardedStart} />
-        {betaInvite ? null : <OutlinedButton label={labels.signIn} onPress={guardedSignIn} />}
-        {onExplore ? <OutlinedButton label="Explorar livros" onPress={guardedExplore} /> : null}
+        {authenticated ? (
+          <FilledButton label="Voltar para o app" onPress={guardedBackToApp} />
+        ) : (
+          <>
+            <FilledButton label={betaInvite ? labels.start : "Começar"} onPress={guardedStart} />
+            {betaInvite ? null : <OutlinedButton label={labels.signIn} onPress={guardedSignIn} />}
+            {onExplore ? <OutlinedButton label="Explorar livros" onPress={guardedExplore} /> : null}
+          </>
+        )}
       </View>
 
       {onHelp || onTerms ? (
@@ -594,25 +638,6 @@ function createStyles(colors: ColorPalette) {
   modalityInfoText: {
     ...tokens.typography.bodyMedium,
     flex: 1,
-  },
-  trustBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: tokens.spacing[8],
-    paddingHorizontal: tokens.spacing[12],
-    paddingVertical: tokens.spacing[8],
-    borderRadius: tokens.radius.full,
-    backgroundColor: colors.m3.surfaceContainerLow,
-    borderWidth: 1,
-    borderColor: colors.ipe.container,
-    alignSelf: "flex-start",
-  },
-  iosTrustBadge: {
-    borderColor: colors.m3.tertiaryContainer,
-  },
-  trustBadgeText: {
-    ...tokens.typography.labelSmall,
-    color: colors.m3.onSurfaceVariant,
   },
   actions: { gap: tokens.spacing[8], marginTop: tokens.spacing[8] },
   footerLinks: {

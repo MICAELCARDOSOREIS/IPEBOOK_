@@ -266,7 +266,9 @@ export function useEditListingViewModel(
           category: state.category.trim() || undefined,
           modality: state.modality,
           price: priceNum,
-          city: resolveRegionalCityLabel(state.neighborhood),
+          city: state.neighborhood === (state.book?.neighborhood ?? "")
+            ? resolveRegionalCityLabel(state.book?.city)
+            : resolveRegionalCityLabel(state.neighborhood),
           neighborhood: state.neighborhood.trim() || undefined,
           condition: state.condition ?? undefined,
           description: state.description.trim() || undefined,

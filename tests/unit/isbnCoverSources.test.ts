@@ -18,7 +18,7 @@ describe("capas do ISBN (Spec 092)", () => {
     expect(toHttps(undefined)).toBeUndefined();
   });
 
-  it("Google Books devolve título, autor e capa ampliada sem a dobra de página", async () => {
+  it("Google Books devolve título, autor e capa preservando o zoom original sem a dobra de página", async () => {
     const thumb = "http://books.google.com/books/content?id=abc&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api";
     const fetchFn = ok({
       items: [
@@ -30,6 +30,7 @@ describe("capas do ISBN (Spec 092)", () => {
             publisher: "Companhia das Letras",
             pageCount: 280,
             publishedDate: "2008-05-12",
+            categories: ["Fiction"],
             imageLinks: { thumbnail: thumb },
           },
         },
@@ -39,14 +40,165 @@ describe("capas do ISBN (Spec 092)", () => {
     expect(result).toMatchObject({
       title: "Capitães da Areia",
       author: "Jorge Amado",
+      category: "Literatura & Romance",
       synopsis: "História dos meninos de Salvador.",
       publisher: "Companhia das Letras",
       pageCount: 280,
       publicationYear: 2008,
-      coverIsLarge: true,
     });
-    expect(result?.coverUrl).toBe("https://books.google.com/books/content?id=abc&printsec=frontcover&img=1&zoom=3&source=gbs_api");
+    expect(result?.coverIsLarge).toBeUndefined();
+    expect(result?.coverUrl).toBe("https://books.google.com/books/content?id=abc&printsec=frontcover&img=1&zoom=1&source=gbs_api");
     expect(largeGoogleCover(undefined)).toBeUndefined();
+  });
+
+  it("Google Books marca coverIsLarge apenas quando há imagem de alta resolução", async () => {
+    const fetchFn = ok({
+      items: [
+        {
+          volumeInfo: {
+            title: "Dom Casmurro",
+            authors: ["Machado de Assis"],
+            imageLinks: {
+              thumbnail: "http://books.google.com/books/content?id=abc&zoom=1&edge=curl",
+              large: "http://books.google.com/books/content?id=abc&zoom=2&edge=curl",
+            },
+          },
+        },
+      ],
+    });
+    const result = await new GoogleBooksBookMetadataService(fetchFn as never).lookupByIsbn(ISBN);
+    expect(result?.coverUrl).toBe("https://books.google.com/books/content?id=abc&zoom=2");
+    expect(result?.coverIsLarge).toBe(true);
+  });
+
+  it("Google Books simplifica sufixo de coleção e faz fallback só por título filtrando itens não relacionados", async () => {
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ items: [] }) })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          items: [
+            {
+              volumeInfo: {
+                title: "O Conde de Monte Cristo",
+                authors: ["Alexandre Dumas"],
+                description: "Sinopse errada de outro livro.",
+                imageLinks: { thumbnail: "http://books.google.com/books/content?id=wrong&zoom=1" },
+              },
+            },
+            {
+              volumeInfo: {
+                title: "Noites Brancas",
+                authors: ["Fiódor Dostoiévski"],
+                description: "Jovem sonhador em São Petersburgo.",
+                imageLinks: { thumbnail: "http://books.google.com/books/content?id=right&zoom=1&edge=curl" },
+              },
+            },
+          ],
+        }),
+      });
+
+    const result = await new GoogleBooksBookMetadataService(fetchFn as never).lookupByTitleAuthor(
+      "Noites Brancas - Série Ouro",
+      "Garnier Editora",
+      "9786584956933",
+    );
+
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(decodeURIComponent(String(fetchFn.mock.calls[0][0]))).toContain('q=intitle:"Noites Brancas" inauthor:"Garnier Editora"');
+    expect(decodeURIComponent(String(fetchFn.mock.calls[1][0]))).toContain('q=intitle:"Noites Brancas"');
+    expect(result).toMatchObject({
+      isbn: "9786584956933",
+      title: "Noites Brancas",
+      author: "Fiódor Dostoiévski",
+      synopsis: "Jovem sonhador em São Petersburgo.",
+      coverUrl: "https://books.google.com/books/content?id=right&zoom=1",
+    });
+  });
+
+  it("Google Books promove capa para HD (480x720) quando HEAD confirma imagem real", async () => {
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          items: [
+            {
+              id: "V6nMEQAAQBAJ",
+              volumeInfo: {
+                title: "Noites Brancas",
+                authors: ["Fiódor Dostoiévski"],
+                imageLinks: { thumbnail: "http://books.google.com/books/content?id=V6nMEQAAQBAJ&zoom=1&edge=curl" },
+              },
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ "content-type": "image/jpeg", "content-length": "61221" }),
+      });
+
+    const result = await new GoogleBooksBookMetadataService(fetchFn as never).lookupByIsbn(ISBN);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(result?.coverUrl).toBe(
+      "https://books.google.com/books/publisher/content/images/frontcover/V6nMEQAAQBAJ?fife=w480-h720",
+    );
+    expect(result?.coverIsLarge).toBe(true);
+  });
+
+  it("Google Books rejeita placeholder PNG na checagem HD e preserva thumbnail segura", async () => {
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          items: [
+            {
+              id: "P8IrAAAAYAAJ",
+              volumeInfo: {
+                title: "A ditadura envergonhada",
+                authors: ["Elio Gaspari"],
+                imageLinks: { thumbnail: "http://books.google.com/books/content?id=P8IrAAAAYAAJ&zoom=1" },
+              },
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Headers({ "content-type": "image/png", "content-length": "2488" }),
+      });
+
+    const result = await new GoogleBooksBookMetadataService(fetchFn as never).lookupByIsbn(ISBN);
+    expect(result?.coverUrl).toBe("https://books.google.com/books/content?id=P8IrAAAAYAAJ&zoom=1");
+    expect(result?.coverIsLarge).toBeUndefined();
+  });
+
+  it("Google Books mantém thumbnail quando HEAD falha por rede ou CORS", async () => {
+    const fetchFn = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          items: [
+            {
+              id: "V6nMEQAAQBAJ",
+              volumeInfo: {
+                title: "Noites Brancas",
+                authors: ["Fiódor Dostoiévski"],
+                imageLinks: { thumbnail: "http://books.google.com/books/content?id=V6nMEQAAQBAJ&zoom=1" },
+              },
+            },
+          ],
+        }),
+      })
+      .mockRejectedValueOnce(new Error("CORS blocked"));
+
+    const result = await new GoogleBooksBookMetadataService(fetchFn as never).lookupByIsbn(ISBN);
+    expect(result?.coverUrl).toBe("https://books.google.com/books/content?id=V6nMEQAAQBAJ&zoom=1");
+    expect(result?.coverIsLarge).toBeUndefined();
   });
 
   it("Google Books trata ISBN inválido, resposta vazia, sem capa, sem autor e falha de rede", async () => {

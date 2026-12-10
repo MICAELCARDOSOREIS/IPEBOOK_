@@ -18,3 +18,5 @@ Status: [x] Concluído | Branch: `develop`
 - [x] Conferir no Chrome via CDP, com o catálogo em memória e largura de 390 px, que o botão recebe foco, Enter mostra a contracapa e Espaço retorna à capa. O gesto vertical foi coberto no teste de componente. A validação em aparelho físico permanece pendente.
 
 A pedido do usuário, o botão visível foi removido. No Chrome via CDP, a dica deixou de aparecer e a capa recebeu foco e respondeu diretamente a Enter e Espaço.
+
+Também a pedido do usuário, todas as sinopses na seção "Sinopse" de `BookDetail` iniciam recolhidas em 3 linhas com botão acessível `"Ler mais"` / `"Mostrar menos"` para leitura integral.

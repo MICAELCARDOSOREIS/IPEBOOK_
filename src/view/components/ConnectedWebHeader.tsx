@@ -32,7 +32,7 @@ export function ConnectedWebHeader({ pathname, ...props }: ConnectedWebHeaderPro
   return (
     <WebHeader
       {...props}
-      initials={initialsOf(auth.user?.name, auth.user?.email)}
+      initials={initialsOf(profile.profile?.name ?? auth.user?.name, auth.user?.email)}
       photoUrl={profile.profile?.photoUrl}
       badgeCount={badges.conversations}
       notificationCount={notifications.unreadCount}

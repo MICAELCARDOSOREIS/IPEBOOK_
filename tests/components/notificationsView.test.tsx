@@ -43,6 +43,17 @@ describe("Notifications Component (Spec 015)", () => {
       );
     }
   });
+  it("abre as preferências ao gerenciar notificações", async () => {
+    const onManageNotifications = jest.fn();
+    let screen!: Awaited<ReturnType<typeof render>>;
+    await act(async () => {
+      screen = await render(
+        <Notifications sessionUserId="user-1" onBack={jest.fn()} onManageNotifications={onManageNotifications} />,
+      );
+    });
+    fireEvent.press(screen.getByRole("button", { name: "Gerenciar preferências de notificação" }));
+    expect(onManageNotifications).toHaveBeenCalledTimes(1);
+  });
   it("exibe aviso de sessão necessária quando o usuário não estiver autenticado", async () => {
     const onLogin = jest.fn();
     const onBack = jest.fn();

@@ -6,6 +6,8 @@ export type ReceivedRating = Readonly<{
   /** Nome público de quem avaliou; `null` quando o perfil não pôde ser carregado. */
   raterName: string | null;
   score: number;
+  comment?: string;
+  listingTitle?: string;
   createdAt: string;
 }>;
 
@@ -13,6 +15,7 @@ export type SubmitRatingParams = Readonly<{
   requestId: string;
   ratedUserId: string;
   score: number;
+  comment?: string;
 }>;
 
 export interface IRatingUseCases {

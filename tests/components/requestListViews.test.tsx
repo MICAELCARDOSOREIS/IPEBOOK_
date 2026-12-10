@@ -69,12 +69,13 @@ describe("ReceivedRequests View (ISO/IEC 25010 - Adequação Funcional)", () => 
     it("exibe botões de Aceitar e Recusar para pedidos pendentes e dispara actions", async () => {
       const accept = jest.fn().mockResolvedValue(true);
       const reject = jest.fn();
+      const onNavigate = jest.fn();
       mockedUseReceived.mockReturnValue([
         { items: [mockReceivedItemPending], loading: false, error: null, respondingId: null, respondError: null, respondErrorId: null },
         { reload: jest.fn(), accept, reject },
       ]);
 
-      const screen = await render(<ReceivedRequests sessionUserId="user-me" />);
+      const screen = await render(<ReceivedRequests sessionUserId="user-me" onNavigateToNegotiationDetail={onNavigate} />);
 
       expect(screen.getByText("Sua estante em movimento.")).toBeDefined();
       expect(screen.getByText("Tudo pela conversa")).toBeDefined();
@@ -95,6 +96,7 @@ describe("ReceivedRequests View (ISO/IEC 25010 - Adequação Funcional)", () => 
         fireEvent.press(screen.getByText("Aceitar pedido"));
       });
       expect(accept).toHaveBeenCalledWith("req-2");
+      expect(onNavigate).toHaveBeenCalledWith("req-2");
 
       await act(async () => {
         fireEvent.press(screen.getByText("Recusar"));
@@ -104,12 +106,13 @@ describe("ReceivedRequests View (ISO/IEC 25010 - Adequação Funcional)", () => 
 
     it("mantém o diálogo de aceite aberto quando a resposta falha", async () => {
       const accept = jest.fn().mockResolvedValue(false);
+      const onNavigate = jest.fn();
       mockedUseReceived.mockReturnValue([
         { items: [mockReceivedItemPending], loading: false, error: null, respondingId: null, respondError: null, respondErrorId: null },
         { reload: jest.fn(), accept, reject: jest.fn() },
       ]);
 
-      const screen = await render(<ReceivedRequests sessionUserId="user-me" />);
+      const screen = await render(<ReceivedRequests sessionUserId="user-me" onNavigateToNegotiationDetail={onNavigate} />);
       await act(async () => {
         fireEvent.press(screen.getByText("Aceitar"));
       });
@@ -118,6 +121,7 @@ describe("ReceivedRequests View (ISO/IEC 25010 - Adequação Funcional)", () => 
       });
 
       expect(accept).toHaveBeenCalledWith("req-2");
+      expect(onNavigate).not.toHaveBeenCalled();
       expect(screen.getByText("Aceitar este pedido?")).toBeDefined();
     });
 

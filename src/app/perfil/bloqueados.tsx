@@ -5,7 +5,7 @@ import { BlockedUsers } from "@/view/profile/blockedUsers";
 export default function BloqueadosRoute() {
   return (
     <RequireAuth onRequireSignIn={() => replaceOnce("/entrar")}>
-      <BlockedUsers onBack={() => backOnce()} />
+      <BlockedUsers onBack={() => backOnce("/perfil/configuracoes")} />
     </RequireAuth>
   );
 }

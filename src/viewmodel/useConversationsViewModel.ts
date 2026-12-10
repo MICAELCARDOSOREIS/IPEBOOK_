@@ -30,6 +30,7 @@ export type ConversationsDeps = {
   listSentRequests: (sessionUserId: string | null) => Promise<readonly RequestWithListing[]>;
   listReceivedRequests: (sessionUserId: string | null) => Promise<readonly RequestWithListing[]>;
   getMessages: (requestId: string, sessionUserId: string) => Promise<NegotiationMessage[]>;
+  getLatestMessages?: (requestIds: readonly string[]) => Promise<ReadonlyMap<string, NegotiationMessage>>;
   getProfile: (userId: string) => Promise<{ name: string | null; photoUrl: string | null }>;
   /** Apaga a conversa só para esta pessoa (Spec 090). */
   hideConversation?: (requestId: string, sessionUserId: string) => Promise<void>;
@@ -84,6 +85,7 @@ async function buildItem(
   sent: boolean,
   deps: ConversationsDeps,
   profileMemo: Map<string, Promise<{ name: string | null; photoUrl: string | null }>>,
+  latestMessages?: ReadonlyMap<string, NegotiationMessage>,
 ): Promise<{ item: ConversationItem; sortKey: string }> {
   const { request, listing } = entry;
   let profilePromise: Promise<{ name: string | null; photoUrl: string | null }>;
@@ -105,7 +107,9 @@ async function buildItem(
   const messagesPromise =
     request.status === "pending"
       ? Promise.resolve<NegotiationMessage[] | null>(null)
-      : safely(deps.getMessages(request.id, sessionUserId), []);
+      : latestMessages
+        ? Promise.resolve(latestMessages.has(request.id) ? [latestMessages.get(request.id)!] : [])
+        : safely(deps.getMessages(request.id, sessionUserId), []);
 
   const [other, messages] = await Promise.all([profilePromise, messagesPromise]);
   const base = {
@@ -153,10 +157,16 @@ async function loadConversations(sessionUserId: string, deps: ConversationsDeps)
       : Promise.resolve({} as Record<string, string>),
   ]);
   const open = (list: readonly RequestWithListing[]) => list.filter((e) => e.request.status !== "rejected" && e.request.status !== "cancelled");
+  const openSent = open(sent);
+  const openReceived = open(received);
+  const acceptedIds = [...openSent, ...openReceived].filter((entry) => entry.request.status === "accepted").map((entry) => entry.request.id);
+  const latestMessages = deps.getLatestMessages
+    ? await safely(deps.getLatestMessages(acceptedIds), new Map<string, NegotiationMessage>())
+    : undefined;
   const profileMemo = new Map<string, Promise<{ name: string | null; photoUrl: string | null }>>();
   const built = await Promise.all([
-    ...open(sent).map((e) => buildItem(e, sessionUserId, true, deps, profileMemo)),
-    ...open(received).map((e) => buildItem(e, sessionUserId, false, deps, profileMemo)),
+    ...openSent.map((e) => buildItem(e, sessionUserId, true, deps, profileMemo, latestMessages)),
+    ...openReceived.map((e) => buildItem(e, sessionUserId, false, deps, profileMemo, latestMessages)),
   ]);
   // Conversa apagada some, a menos que tenha chegado mensagem depois de apagar (Spec 090).
   const visible = built.filter(({ item }) => {

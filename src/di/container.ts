@@ -194,6 +194,7 @@ function createDataSources(): {
         redirectUrl,
         new GoogleNativeSignInService(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID),
         webPush,
+        networkStatusDataSource,
       ),
       books: new CachedBookDataSource(new SupabaseBookDataSource(client), { network: networkStatusDataSource }),
       requests: new SupabaseBookRequestDataSource(client),
@@ -420,8 +421,8 @@ import type { IBookMetadataService } from "@/model/services/iBookMetadataService
 export const bookMetadataService: IBookMetadataService =
   process.env.NODE_ENV !== "test" && process.env.EXPO_PUBLIC_BACKEND === "supabase"
     ? new CompositeBookMetadataService([
-        new BrasilApiBookMetadataService(),
         new GoogleBooksBookMetadataService(),
+        new BrasilApiBookMetadataService(),
         new OpenLibraryBookMetadataService(),
         new CrossrefBookMetadataService(),
       ])
@@ -484,7 +485,7 @@ import { useSearchViewModel } from "@/viewmodel/useSearchViewModel";
 import { useWelcomeGateViewModel } from "@/viewmodel/useWelcomeGateViewModel";
 
 /** Lote catálogo (T004): início, busca, favoritos e alertas. */
-export const makeHomeViewModel = () => useHomeViewModel(bookUseCases);
+export const makeHomeViewModel = () => useHomeViewModel(bookUseCases, publicProfileUseCases);
 export const makeSearchViewModel = (userId: string | null) =>
   useSearchViewModel(userId, bookUseCases, searchHistoryUseCases);
 export const makeFavoritesViewModel = (userId: string | null) => useFavoritesViewModel(userId, favoriteUseCases);
@@ -622,6 +623,9 @@ const defaultConversationsDeps: ConversationsDeps = {
   listSentRequests: (id) => bookRequestUseCases.listSentRequests(id),
   listReceivedRequests: (id) => bookRequestUseCases.listReceivedRequests(id),
   getMessages: (requestId, sessionUserId) => negotiationMessageUseCases.getMessages(requestId, sessionUserId),
+  getLatestMessages: dataSources.messages.getLatestMessagesByRequestIds
+    ? (requestIds) => dataSources.messages.getLatestMessagesByRequestIds!(requestIds)
+    : undefined,
   hideConversation: (requestId, userId) => negotiationMessageUseCases.hideConversation(requestId, userId),
   listHiddenConversations: (userId) => negotiationMessageUseCases.listHiddenConversations(userId),
   cancelRequest: (requestId, userId) => bookRequestUseCases.cancelRequest(requestId, userId),

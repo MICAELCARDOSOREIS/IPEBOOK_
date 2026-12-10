@@ -109,7 +109,11 @@ await as('authenticated', owner, `select public.accept_book_request('bbbbbbbb-bb
 await denied('Pedido aceito não reabre', () => as('authenticated', owner, `update public.v2_book_requests set status = 'pending' where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'`));
 await denied('Terceiro avalia negociação alheia', () => as('authenticated', other, `insert into public.v2_ratings (rater_id, rated_user_id, request_id, score) values ('${other}', '${owner}', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 1)`));
 await denied('Dono avalia pessoa fora da negociação', () => as('authenticated', owner, `insert into public.v2_ratings (rater_id, rated_user_id, request_id, score) values ('${owner}', '${other}', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 1)`));
-await as('authenticated', reader, `insert into public.v2_ratings (rater_id, rated_user_id, request_id, score) values ('${reader}', '${owner}', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 5)`);
+await as('authenticated', reader, `insert into public.v2_ratings (rater_id, rated_user_id, request_id, score, comment) values ('${reader}', '${owner}', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 5, 'Entrega pontual e livro conservado')`);
+const avaliacaoComLivro = await as('authenticated', owner, `select comment, listing_id, listing_title from public.v2_ratings where request_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and rater_id = '${reader}'`);
+if (avaliacaoComLivro.rows[0]?.comment !== 'Entrega pontual e livro conservado' || avaliacaoComLivro.rows[0]?.listing_id !== 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' || avaliacaoComLivro.rows[0]?.listing_title !== 'Livro') {
+  throw new Error('Avaliação não guardou comentário e livro da negociação');
+}
 await as('authenticated', owner, `insert into public.v2_ratings (rater_id, rated_user_id, request_id, score) values ('${owner}', '${reader}', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 4)`);
 // Spec 100: a avaliação avisa quem foi avaliado.
 const avisoAvaliacao = await as('authenticated', owner, `select action_url from public.v2_notifications where type = 'rating_received'`);
@@ -1054,6 +1058,20 @@ if (delDono.rows.length !== 1) {
   throw new Error('Dono não conseguiu excluir o próprio anúncio disponível');
 }
 process.stdout.write('Exclusão de anúncio próprio disponível/pausado pelo dono (RLS v2_books): verificado com sucesso\n');
+
+const leitoresAntes = await as('anon', null, 'select public.count_registered_readers() as total');
+const totalAntes = Number(leitoresAntes.rows[0]?.total ?? 0);
+if (totalAntes < 1) throw new Error('count_registered_readers() não retornou perfis cadastrados');
+await db.exec('reset role');
+const tempLeitor = '99999999-9999-4999-8999-999999999991';
+await db.exec(`insert into auth.users (id) values ('${tempLeitor}')`);
+await as('authenticated', tempLeitor, `insert into public.v2_profiles (id, name) values ('${tempLeitor}', 'Leitor Temporário')`);
+const leitoresComNovo = await as('anon', null, 'select public.count_registered_readers() as total');
+if (Number(leitoresComNovo.rows[0]?.total ?? 0) !== totalAntes + 1) throw new Error('count_registered_readers() não incrementou ao cadastrar leitor');
+await as('authenticated', tempLeitor, `select public.delete_user_account('${tempLeitor}')`);
+const leitoresAposSaida = await as('anon', null, 'select public.count_registered_readers() as total');
+if (Number(leitoresAposSaida.rows[0]?.total ?? 0) !== totalAntes) throw new Error('count_registered_readers() não diminuiu após exclusão da conta');
+process.stdout.write('Contagem pública de leitores cadastrados (count_registered_readers): verificada com sucesso\n');
 
 process.stdout.write('Migrações e cenários SQL locais verificados.\n');
 await db.close();

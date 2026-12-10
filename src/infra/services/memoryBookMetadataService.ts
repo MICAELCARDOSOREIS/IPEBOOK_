@@ -1,5 +1,5 @@
 import type { BookMetadata } from "@/model/entities/bookMetadata";
-import { normalizeIsbn } from "@/model/isbn";
+import { normalizeIsbn, toIsbn13 } from "@/model/isbn";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
 
 const DEFAULT_METADATA_SEED: Record<string, BookMetadata> = {
@@ -23,8 +23,8 @@ const DEFAULT_METADATA_SEED: Record<string, BookMetadata> = {
   },
   "9788535902778": {
     isbn: "9788535902778",
-    title: "Vidas Secas",
-    author: "Graciliano Ramos",
+    title: "A Ditadura Envergonhada",
+    author: "Elio Gaspari",
     coverUrl: "https://covers.openlibrary.org/b/isbn/9788535902778-M.jpg",
   },
   "9788520926475": {
@@ -45,7 +45,7 @@ export class MemoryBookMetadataService implements IBookMetadataService {
   }
 
   async lookupByIsbn(isbn: string): Promise<BookMetadata | null> {
-    const clean = normalizeIsbn(isbn);
+    const clean = toIsbn13(isbn) ?? normalizeIsbn(isbn);
     if (!clean) return null;
     return this.items.get(clean) ?? null;
   }

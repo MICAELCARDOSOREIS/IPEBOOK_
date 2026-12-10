@@ -68,7 +68,7 @@ export function BrandSplashScreen({ onFinish, durationMs = 1600 }: BrandSplashSc
         <IpeMark size={112} />
         <Logotipo underline />
         <Text style={[tokens.typography.labelMedium, { color: colors.secondaryText, marginTop: tokens.spacing[4] }]}>
-          Livros em Piripiri
+          Livros perto de você
         </Text>
       </Animated.View>
     </Animated.View>

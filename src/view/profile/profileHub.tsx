@@ -5,6 +5,7 @@ import { ScrollEdgeScreen, ScrollEdgeScrollView } from "@/view/components/Scroll
 import {
   makeAuthViewModel,
   makeMyListingsViewModel,
+  makeNetworkStatus,
   makeNotificationsViewModel,
   makeProfileViewModel,
   makeUserPreferencesViewModel,
@@ -79,6 +80,7 @@ export default function ProfileHub({
   const iosGlass = isIos && !opaqueIos;
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [authState, authActions] = makeAuthViewModel();
+  const { isOnline } = makeNetworkStatus();
   const userId = authState.user?.id ?? null;
   const [state, profileActions] = makeProfileViewModel(userId);
   const [notificationsState, notificationsActions] = makeNotificationsViewModel(userId);
@@ -137,15 +139,21 @@ export default function ProfileHub({
     joinedAt: state.profile?.joinedAt,
   };
 
-  const activeBooks = myListingsState.books.filter((b) => b.status === "available").length;
-  const reservedBooks = myListingsState.books.filter((b) => b.status === "reserved").length;
-  const totalPublications = myListingsState.books.length;
+  const listedBooks = myListingsState.books.filter((b) => b.status !== "delivered" && b.status !== "draft");
+  const activeBooks = listedBooks.filter((b) => b.status === "available").length;
+  const pausedBooks = listedBooks.filter((b) => b.status === "paused").length;
+  const reservedBooks = listedBooks.filter((b) => b.status === "reserved").length;
+  const totalPublications = listedBooks.length;
   // Só oferece o link quando o valor gravado respeita o padrão do Instagram (regra do domínio).
   const instagramHandle = normalizeInstagramHandle(profile.socialHandle)?.slice(1) ?? null;
   const completedTrocas = profile.completedNegotiations;
   const ratingText = profile.ratingCount > 0 ? (profile.averageRating ?? 0).toFixed(1) : "—";
 
   async function handleConfirmSignOut() {
+    if (!isOnline) {
+      setSignOutError("Conecte-se à internet para sair da conta.");
+      return;
+    }
     setSigningOut(true);
     setSignOutError(null);
     try {
@@ -168,7 +176,7 @@ export default function ProfileHub({
       icon: "shelf",
       iconColor: colors.text,
       label: "Minhas publicações",
-      description: `${activeBooks} ativa${activeBooks !== 1 ? "s" : ""} · ${reservedBooks} reservada${reservedBooks !== 1 ? "s" : ""}`,
+      description: `${activeBooks} ativa${activeBooks !== 1 ? "s" : ""} · ${pausedBooks} pausada${pausedBooks !== 1 ? "s" : ""} · ${reservedBooks} reservada${reservedBooks !== 1 ? "s" : ""}`,
       onPress: guardedNavigateToMyListings,
       showChevron: true,
     },
@@ -179,7 +187,7 @@ export default function ProfileHub({
       label: "Avaliações recebidas",
       description:
         profile.ratingCount > 0
-          ? `★ ${ratingText} em ${completedTrocas} troca${completedTrocas !== 1 ? "s" : ""}`
+          ? `★ ${ratingText} · ${profile.ratingCount} ${profile.ratingCount === 1 ? "avaliação" : "avaliações"}`
           : "Veja o que a comunidade disse sobre você",
       onPress: guardedNavigateToRatings,
       showChevron: true,
@@ -393,7 +401,12 @@ export default function ProfileHub({
       <Dialog
         visible={confirmingSignOut}
         title="Sair da conta?"
-        message={signOutError ?? "Você precisará entrar novamente para acessar seus anúncios e negociações."}
+        message={
+          signOutError ??
+          (!isOnline
+            ? "Conecte-se à internet para sair da conta."
+            : "Você precisará entrar novamente para acessar seus anúncios e negociações.")
+        }
         confirmLabel="Sair"
         cancelLabel="Cancelar"
         destructive

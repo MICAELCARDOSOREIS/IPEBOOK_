@@ -40,3 +40,16 @@ export function isValidIsbn(isbn: string): boolean {
   if (clean.length === 13) return isValidIsbn13(clean);
   return false;
 }
+
+/** Converte ISBN-10 válido para o EAN/ISBN-13 usado nas consultas de metadados. */
+export function toIsbn13(isbn: string): string | null {
+  const clean = normalizeIsbn(isbn);
+  if (isValidIsbn13(clean)) return clean;
+  if (!isValidIsbn10(clean)) return null;
+  const firstTwelve = `978${clean.slice(0, 9)}`;
+  let sum = 0;
+  for (let index = 0; index < firstTwelve.length; index += 1) {
+    sum += Number(firstTwelve[index]) * (index % 2 === 0 ? 1 : 3);
+  }
+  return `${firstTwelve}${(10 - (sum % 10)) % 10}`;
+}

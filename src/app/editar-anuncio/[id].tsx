@@ -10,8 +10,8 @@ export default function EditarAnuncioRoute() {
     <RequireAuth onRequireSignIn={() => replaceOnce("/entrar")}>
       <EditListingScreen
         bookId={id}
-        onSaved={() => backOnce()}
-        onCancel={() => backOnce()}
+        onSaved={() => backOnce(id ? `/gerenciar-anuncio/${id}` : "/meus-anuncios")}
+        onCancel={() => backOnce(id ? `/gerenciar-anuncio/${id}` : "/meus-anuncios")}
         onRequireSignIn={() => replaceOnce("/entrar")}
       />
     </RequireAuth>

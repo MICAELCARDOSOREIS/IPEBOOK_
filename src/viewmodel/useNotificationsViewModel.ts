@@ -39,7 +39,17 @@ export type NotificationsActions = {
   setFilter: (filter: NotificationFilter) => void;
 };
 
-const sessionNotificationsCache = new Map<string, readonly AppNotification[]>();
+const notificationListeners = new Map<string, Set<(items: readonly AppNotification[]) => void>>();
+
+class SharedNotificationsCache extends Map<string, readonly AppNotification[]> {
+  override set(userId: string, items: readonly AppNotification[]) {
+    super.set(userId, items);
+    notificationListeners.get(userId)?.forEach((listener) => listener(items));
+    return this;
+  }
+}
+
+const sessionNotificationsCache = new SharedNotificationsCache();
 
 registerSessionMemoryCache(() => {
   sessionNotificationsCache.clear();
@@ -79,6 +89,18 @@ export function useNotificationsViewModel(
   const request = useRef(0);
   const notificationsRef = useRef<readonly AppNotification[]>(notifications);
   notificationsRef.current = notifications;
+
+  useEffect(() => {
+    if (!sessionUserId || isTest) return;
+    const listener = (items: readonly AppNotification[]) => setNotifications(items);
+    const listeners = notificationListeners.get(sessionUserId) ?? new Set();
+    listeners.add(listener);
+    notificationListeners.set(sessionUserId, listeners);
+    return () => {
+      listeners.delete(listener);
+      if (listeners.size === 0) notificationListeners.delete(sessionUserId);
+    };
+  }, [sessionUserId, isTest]);
 
   useEffect(() => {
     let isMounted = true;

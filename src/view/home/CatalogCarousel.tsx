@@ -322,12 +322,14 @@ export function HomeShortcutsSection({
 export type HomeEmptyCatalogSectionProps = {
   carouselDisplayTitle: string;
   hasAnyBooks: boolean;
+  isOnline?: boolean;
   isSpecificNeighborhood: boolean;
   effectiveNeighborhood: string;
   selectedModality: BookModality | "all";
   onExploreAllPiripiri: () => void;
   onChangeNeighborhood: () => void;
   onResetModality?: () => void;
+  onRetry?: () => void;
 };
 
 /**
@@ -336,28 +338,33 @@ export type HomeEmptyCatalogSectionProps = {
 export function HomeEmptyCatalogSection({
   carouselDisplayTitle,
   hasAnyBooks,
+  isOnline = true,
   isSpecificNeighborhood,
   effectiveNeighborhood,
   selectedModality,
   onExploreAllPiripiri,
   onChangeNeighborhood,
   onResetModality,
+  onRetry,
 }: HomeEmptyCatalogSectionProps) {
   const { colors } = useTheme();
   const styles = getCarouselStyles(colors);
 
+  const isOfflineWithoutCache = !isOnline && !hasAnyBooks;
   const isFilteredByModalityOnly =
     hasAnyBooks && !isSpecificNeighborhood && selectedModality !== "all";
 
-  const titleText =
-    hasAnyBooks && isSpecificNeighborhood
+  const titleText = isOfflineWithoutCache
+    ? "Você está sem internet"
+    : hasAnyBooks && isSpecificNeighborhood
       ? `Ainda não há ${selectedModality === "all" ? "livros" : MODALITY_PLURAL[selectedModality]} no ${effectiveNeighborhood}.`
       : isFilteredByModalityOnly
         ? `Ainda não há ${MODALITY_PLURAL[selectedModality]} em Piripiri.`
         : "Ainda não há livros por aqui.";
 
-  const bodyText =
-    hasAnyBooks && isSpecificNeighborhood
+  const bodyText = isOfflineWithoutCache
+    ? "Conecte-se à internet para carregar os livros disponíveis em Piripiri."
+    : hasAnyBooks && isSpecificNeighborhood
       ? "Seja a primeira pessoa a fazer a estante circular neste local ou explore livros em toda Piripiri."
       : isFilteredByModalityOnly
         ? "Explore todas as modalidades disponíveis na estante comunitária."
@@ -366,7 +373,8 @@ export function HomeEmptyCatalogSection({
   const showExploreAll = hasAnyBooks && isSpecificNeighborhood;
   const showChangeNeighborhood = hasAnyBooks && isSpecificNeighborhood;
   const showResetModality = isFilteredByModalityOnly && Boolean(onResetModality);
-  const hasActions = showExploreAll || showChangeNeighborhood || showResetModality;
+  const showRetry = isOfflineWithoutCache && Boolean(onRetry);
+  const hasActions = showExploreAll || showChangeNeighborhood || showResetModality || showRetry;
 
   return (
     <View style={styles.empty}>
@@ -409,6 +417,16 @@ export function HomeEmptyCatalogSection({
                 style={withPress(styles.emptyPrimaryButton)}
               >
                 <Text style={styles.emptyPrimaryButtonText}>Ver todos os livros</Text>
+              </Pressable>
+            ) : null}
+            {showRetry ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Tentar novamente carregar o catálogo"
+                onPress={onRetry}
+                style={withPress(styles.emptyPrimaryButton)}
+              >
+                <Text style={styles.emptyPrimaryButtonText}>Tentar novamente</Text>
               </Pressable>
             ) : null}
           </View>

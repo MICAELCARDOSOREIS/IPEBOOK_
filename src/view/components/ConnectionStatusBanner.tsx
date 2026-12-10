@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { networkStatusDataSource as defaultNetworkStatusDataSource } from "@/di/container";
 import type { INetworkStatusDataSource } from "@/model/datasources/iNetworkStatusDataSource";
@@ -25,7 +25,7 @@ export function ConnectionStatusBanner({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const iosTopPadding = Platform.OS === "ios" ? Math.max(tokens.spacing[8], insets.top + tokens.spacing[4]) : undefined;
+  const topPadding = insets.top > 0 ? insets.top + tokens.spacing[8] : undefined;
 
   if (isOnline) return null;
 
@@ -34,7 +34,7 @@ export function ConnectionStatusBanner({
       testID="connection-status-banner"
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      style={[styles.banner, iosTopPadding !== undefined && { paddingTop: iosTopPadding }]}
+      style={[styles.banner, topPadding !== undefined && { paddingTop: topPadding }]}
     >
       <AppIcon name="wifiOff" size={18} color={colors.error} />
       <Text style={styles.text}>{message}</Text>

@@ -5,6 +5,12 @@ import {
 
 describe("validação unitária de livros (ISO/IEC 25010 - Adequação Funcional)", () => {
   describe("validateBookPayload", () => {
+    it("rejeita títulos genéricos de teste em anúncios publicados", () => {
+      for (const title of ["test", "testet", "Teste", "Livro Teste", "testet test"]) {
+        const result = validateBookPayload({ id: "livro", title, author: "Autor válido", ownerId: "pessoa", modality: "donation" });
+        expect(result.errors).toContain("Informe o título real do livro.");
+      }
+    });
     it("aprova livro com todos os campos válidos", () => {
       const result = validateBookPayload({
         id: "book-1",

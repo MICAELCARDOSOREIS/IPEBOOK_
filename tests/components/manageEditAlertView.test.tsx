@@ -16,7 +16,7 @@ describe("gerenciamento de alertas (Spec 036)", () => {
     screen = await render(<EditAlert alertId={alert.id} userId={userId} onBack={jest.fn()} onSaved={onSaved} />);
     await waitFor(() => expect(screen.getByRole("header", { name: "Ajuste sua busca." })).toBeDefined());
     expect(screen.getByLabelText("Cidade").props.editable).toBe(false);
-    expect(screen.getByLabelText("Cidade").props.value).toBe("Piripiri, PI");
+    expect(screen.getByLabelText("Cidade").props.value).toBe("Piripiri e Batalha, PI");
     for (const label of ["Venda", "Troca", "Doação"]) {
       await act(async () => { fireEvent.press(screen.getByRole("checkbox", { name: `Tipo ${label}` })); });
       expect(screen.getByRole("checkbox", { name: `Tipo ${label}` }).props.accessibilityState.checked).toBe(false);

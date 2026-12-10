@@ -1,5 +1,6 @@
 import type { BookMetadata } from "@/model/entities/bookMetadata";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
+import { toIsbn13 } from "@/model/isbn";
 
 const UNKNOWN_AUTHOR = "Autor desconhecido";
 
@@ -11,7 +12,9 @@ export class CompositeBookMetadataService implements IBookMetadataService {
   constructor(private readonly sources: readonly IBookMetadataService[]) {}
 
   async lookupByIsbn(isbn: string): Promise<BookMetadata | null> {
-    const results = (await Promise.all(this.sources.map((source) => source.lookupByIsbn(isbn).catch(() => null)))).filter(
+    const canonicalIsbn = toIsbn13(isbn);
+    if (!canonicalIsbn) return null;
+    const results = (await Promise.all(this.sources.map((source) => source.lookupByIsbn(canonicalIsbn).catch(() => null)))).filter(
       (item): item is BookMetadata => item !== null,
     );
     if (results.length === 0) return null;
@@ -24,6 +27,7 @@ export class CompositeBookMetadataService implements IBookMetadataService {
     // Dados da edição (Spec 097): pega de quem tiver, na ordem das fontes.
     const edition = <K extends "synopsis" | "publisher" | "pageCount" | "publicationYear">(key: K) =>
       results.find((item) => item[key] !== undefined)?.[key];
+    let category = results.find((item) => item.category)?.category;
     let synopsis = edition("synopsis");
     let publisher = edition("publisher");
     let pageCount = edition("pageCount");
@@ -50,6 +54,9 @@ export class CompositeBookMetadataService implements IBookMetadataService {
             fallbackResults.find((item) => item.coverUrl) ??
             cover;
         }
+        if (!category) {
+          category = fallbackResults.find((item) => item.category)?.category;
+        }
         if (!synopsis) {
           synopsis = fallbackResults.find((item) => item.synopsis)?.synopsis;
         }
@@ -71,6 +78,7 @@ export class CompositeBookMetadataService implements IBookMetadataService {
       author: knownAuthor?.author ?? first.author,
       coverUrl: cover?.coverUrl,
       ...(cover?.coverIsLarge ? { coverIsLarge: true } : {}),
+      ...(category ? { category } : {}),
       ...(synopsis ? { synopsis } : {}),
       ...(publisher ? { publisher } : {}),
       ...(pageCount ? { pageCount } : {}),

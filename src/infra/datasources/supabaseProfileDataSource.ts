@@ -1,7 +1,7 @@
 import type { SupabaseAppClient } from "@/infra/supabaseClient";
 import type { IProfileDataSource, ProfileUpdate, StoredProfile } from "@/model/datasources/iProfileDataSource";
 import type { ProfileAccountType } from "@/model/entities/publicProfile";
-import { DataSourceError } from "@/model/errors";
+import { toDomainError } from "@/infra/supabaseErrors";
 
 type ProfileRow = {
   id: string;
@@ -43,7 +43,7 @@ export class SupabaseProfileDataSource implements IProfileDataSource {
 
   async findById(userId: string): Promise<StoredProfile | null> {
     const { data, error } = await this.client.from("v2_profiles").select(PROFILE_COLUMNS).eq("id", userId).maybeSingle();
-    if (error) throw new DataSourceError("Não foi possível consultar o perfil.");
+    if (error) throw toDomainError(error, "Não foi possível consultar o perfil.");
     return data ? mapProfile(data as ProfileRow) : null;
   }
 
@@ -55,7 +55,7 @@ export class SupabaseProfileDataSource implements IProfileDataSource {
       .select(PROFILE_COLUMNS)
       .eq("store_slug", cleanSlug)
       .maybeSingle();
-    if (error) throw new DataSourceError("Não foi possível consultar o sebo.");
+    if (error) throw toDomainError(error, "Não foi possível consultar o sebo.");
     return data ? mapProfile(data as ProfileRow) : null;
   }
 
@@ -67,7 +67,7 @@ export class SupabaseProfileDataSource implements IProfileDataSource {
       .eq("verified_partner", true)
       .not("store_slug", "is", null)
       .order("name", { ascending: true });
-    if (error) throw new DataSourceError("Não foi possível carregar os sebos parceiros.");
+    if (error) throw toDomainError(error, "Não foi possível carregar os sebos parceiros.");
     return ((data ?? []) as ProfileRow[])
       .map(mapProfile)
       .filter((profile) => Boolean(profile.storeSlug?.trim()));
@@ -87,6 +87,18 @@ export class SupabaseProfileDataSource implements IProfileDataSource {
     }
   }
 
+  async countRegisteredReaders(): Promise<number> {
+    if (typeof this.client.rpc !== "function") return 0;
+    try {
+      const { data, error } = await this.client.rpc("count_registered_readers");
+      if (error) return 0;
+      const total = typeof data === "number" ? data : Number(data);
+      return Number.isFinite(total) && total >= 0 ? total : 0;
+    } catch {
+      return 0;
+    }
+  }
+
   async ensure(userId: string, defaultName: string): Promise<StoredProfile> {
     const existing = await this.findById(userId);
     if (existing) return existing;
@@ -94,9 +106,9 @@ export class SupabaseProfileDataSource implements IProfileDataSource {
       { id: userId, name: defaultName },
       { onConflict: "id", ignoreDuplicates: true },
     );
-    if (error) throw new DataSourceError("Não foi possível criar o perfil público.");
+    if (error) throw toDomainError(error, "Não foi possível criar o perfil público.");
     const created = await this.findById(userId);
-    if (!created) throw new DataSourceError("Não foi possível criar o perfil público.");
+    if (!created) throw toDomainError(null, "Não foi possível criar o perfil público.");
     return created;
   }
 
@@ -114,9 +126,9 @@ export class SupabaseProfileDataSource implements IProfileDataSource {
       .from("v2_profiles")
       .update(payload)
       .eq("id", userId);
-    if (error) throw new DataSourceError("Não foi possível atualizar o perfil.");
+    if (error) throw toDomainError(error, "Não foi possível atualizar o perfil.");
     const updated = await this.findById(userId);
-    if (!updated) throw new DataSourceError("Não foi possível atualizar o perfil.");
+    if (!updated) throw toDomainError(null, "Não foi possível atualizar o perfil.");
     return updated;
   }
 }

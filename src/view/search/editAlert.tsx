@@ -141,7 +141,7 @@ export default function EditAlert({ alertId, userId, sessionLoading = false, onB
         value={ALERT_CITY}
         onChangeText={() => {}}
         editable={false}
-        helperText="O IpêBook atende apenas Piripiri por enquanto."
+        helperText="Alertas para livros em Piripiri e Batalha."
       />
 
       <View style={styles.field}>

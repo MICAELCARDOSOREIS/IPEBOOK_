@@ -13,6 +13,7 @@ import {
 } from "@/di/container";
 import { extractBookSidePhotos } from "@/model/bookPhotos";
 import { BOOK_CONDITION_LABELS, type BookModality } from "@/model/entities/book";
+import { DomainError } from "@/model/errors";
 import { formatBookLocation } from "@/model/entities/location";
 import { buildBookOpenGraph } from "@/model/formatters/openGraphFormatter";
 import { AppIcon } from "@/view/components/AppIcon";
@@ -28,7 +29,14 @@ import { LoadingState } from "@/view/components/LoadingState";
 import { OfflineState } from "@/view/components/OfflineState";
 import { formatPrice } from "@/view/formatPrice";
 import { triggerHaptic } from "@/view/haptics";
-import { BookDetailHeroSection, BookDetailReportSection, DetailRow, ShareListingFeedback } from "@/view/listings/BookDetailSections";
+import {
+  BookDetailHeroSection,
+  BookDetailReportSection,
+  BookDetailSafeMeetingCard,
+  BookDetailSynopsisSection,
+  DetailRow,
+  ShareListingFeedback,
+} from "@/view/listings/BookDetailSections";
 import { ProposalSheet } from "@/view/listings/ProposalSheet";
 import { PhotoGallery } from "@/view/listings/photoGallery";
 import { ReservedListingSheet } from "@/view/listings/ReservedListingSheet";
@@ -242,7 +250,11 @@ export default function BookDetail({
           }
         }
       } catch (err) {
-        setProposalError(err instanceof Error ? err.message : "Não foi possível enviar a proposta.");
+        setProposalError(
+          err instanceof DomainError
+            ? err.message
+            : "Não foi possível enviar a proposta. Tente novamente.",
+        );
       } finally {
         setProposalSubmitting(false);
       }
@@ -460,22 +472,32 @@ export default function BookDetail({
           />
         ) : null}
         {/* 1. Capa em destaque na cor da modalidade (Figma `03.01`–`03.03`), indo até a barra de status. */}
-        <BookDetailHeroSection
-          book={book}
-          photos={photos}
-          wideWeb={wideWeb}
-          topInset={insets.top}
-          heroBackgroundColor={heroColors?.background}
-          sharing={share.sharing}
-          isFavorite={state.isFavorite}
-          favoriteLoading={state.favoriteLoading}
-          favoriteDisabled={!isOnline}
-          onBack={guardedBack}
-          onShareLink={handleShareLink}
-          shareButtonRef={shareButtonRef}
-          onToggleFavorite={() => void actions.toggleFavorite(sessionUserId)}
-          onOpenGallery={() => setGalleryVisible(true)}
-        />
+        <View style={wideWeb ? styles.heroColumnWide : undefined}>
+          <BookDetailHeroSection
+            book={book}
+            photos={photos}
+            wideWeb={wideWeb}
+            topInset={insets.top}
+            heroBackgroundColor={heroColors?.background}
+            sharing={share.sharing}
+            isFavorite={state.isFavorite}
+            favoriteLoading={state.favoriteLoading}
+            favoriteDisabled={!isOnline}
+            onBack={guardedBack}
+            onShareLink={handleShareLink}
+            shareButtonRef={shareButtonRef}
+            onToggleFavorite={() => void actions.toggleFavorite(sessionUserId)}
+            onOpenGallery={() => setGalleryVisible(true)}
+          />
+          {wideWeb && book && !state.loading && !state.error ? (
+            <>
+              <BookDetailSafeMeetingCard />
+              {onNavigateToReport && (!sessionUserId || book.ownerId !== sessionUserId) ? (
+                <BookDetailReportSection onPress={() => guardedNavigateToReport(book.id)} />
+              ) : null}
+            </>
+          ) : null}
+        </View>
 
         {state.loading ? (
           <View style={styles.status}>
@@ -577,12 +599,7 @@ export default function BookDetail({
               </View>
             ) : null}
 
-            {book.synopsis ? (
-              <View style={styles.synopsisSection}>
-                <Text accessibilityRole="header" style={styles.synopsisTitle}>Sinopse</Text>
-                <Text style={styles.synopsisText}>{book.synopsis}</Text>
-              </View>
-            ) : null}
+            {book.synopsis ? <BookDetailSynopsisSection bookId={book.id} synopsis={book.synopsis} /> : null}
 
             {/* 4. Detalhes: conservação, categoria e retirada */}
             <View style={[styles.detailList, iosGlass && styles.iosGlassCard]}>
@@ -646,16 +663,6 @@ export default function BookDetail({
               </Pressable>
             ) : null}
 
-            {wideWeb ? (
-              <View style={styles.safeMeetingCard}>
-                <AppIcon name="place" size={20} color={colors.m3.onSecondaryContainer} />
-                <View style={styles.safeMeetingText}>
-                  <Text style={styles.safeMeetingTitle}>Encontro recomendado</Text>
-                  <Text style={styles.safeMeetingBody}>Prefira locais públicos. Pague só depois de conferir o exemplar.</Text>
-                </View>
-              </View>
-            ) : null}
-
             {isOnline && state.favoriteError ? (
               <Text accessibilityRole="alert" style={styles.requestError}>{state.favoriteError}</Text>
             ) : null}
@@ -682,7 +689,7 @@ export default function BookDetail({
               )
             ) : null}
 
-            {onNavigateToReport && (!sessionUserId || book.ownerId !== sessionUserId) ? (
+            {!wideWeb && onNavigateToReport && (!sessionUserId || book.ownerId !== sessionUserId) ? (
               <BookDetailReportSection onPress={() => guardedNavigateToReport(book.id)} />
             ) : null}
           </View>
@@ -810,7 +817,7 @@ function createStyles(colors: ColorPalette) {
     scrollContentWide: {
       flexDirection: "row",
       flexWrap: "wrap",
-      alignItems: "stretch",
+      alignItems: "flex-start",
       columnGap: tokens.spacing[32],
       rowGap: tokens.spacing[16],
       width: "100%",
@@ -820,20 +827,12 @@ function createStyles(colors: ColorPalette) {
       paddingTop: tokens.spacing[20],
       paddingBottom: tokens.spacing[32],
     },
-    safeMeetingCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: tokens.spacing[12],
-      padding: tokens.spacing[16],
-      borderRadius: tokens.radius.card,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.book.paperEdge,
-      marginTop: "auto",
+    heroColumnWide: {
+      flex: 1.15,
+      minWidth: 380,
+      alignSelf: "flex-start",
+      gap: tokens.spacing[16],
     },
-    safeMeetingText: { flex: 1, gap: tokens.spacing[2] },
-    safeMeetingTitle: { ...tokens.typography.labelLarge, color: colors.m3.onSurface },
-    safeMeetingBody: { ...tokens.typography.bodyMedium, color: colors.m3.onSurfaceVariant },
     contentWide: {
       flex: 1,
       minWidth: 420,
@@ -864,9 +863,6 @@ function createStyles(colors: ColorPalette) {
     modalityCardTitle: { ...tokens.typography.bodyLarge, fontWeight: tokens.fontWeight.semiBold },
     modalityCardBody: { ...tokens.typography.bodyMedium },
     detailList: { backgroundColor: colors.surface, borderRadius: tokens.radius.card, borderWidth: 1, borderColor: colors.book.paperEdge, paddingHorizontal: tokens.spacing[16], paddingVertical: tokens.spacing[4], ...iosNeutralCardStyle(colors) },
-    synopsisSection: { gap: tokens.spacing[10], paddingVertical: tokens.spacing[4] },
-    synopsisTitle: { ...tokens.typography.titleMedium, fontFamily: fontFamily.semiBold, color: colors.m3.onSurface },
-    synopsisText: { ...tokens.typography.subheadline, lineHeight: 25, letterSpacing: 0.15, color: colors.m3.onSurfaceVariant },
     descriptionText: { ...tokens.typography.bodyLarge, color: colors.m3.onSurface },
     bottomBarContainer: { backgroundColor: colors.m3.surfaceContainer, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.book.paperEdge, overflow: "hidden" },
     iosBottomBarGlass: { backgroundColor: "transparent", borderTopColor: "transparent" },

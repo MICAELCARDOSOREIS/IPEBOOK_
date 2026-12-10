@@ -59,8 +59,12 @@ export function ReceivedRequests({
 
   const confirmAccept = async () => {
     if (!pendingAccept) return;
-    const succeeded = await handleResponse(pendingAccept.requestId, "accept");
-    if (succeeded) setPendingAccept(null);
+    const requestId = pendingAccept.requestId;
+    const succeeded = await handleResponse(requestId, "accept");
+    if (succeeded) {
+      setPendingAccept(null);
+      guardedNavigateToNegotiationDetail?.(requestId);
+    }
   };
 
   // O diálogo fica aberto quando a resposta falha: o motivo precisa aparecer dentro dele.

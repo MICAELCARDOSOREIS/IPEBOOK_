@@ -46,6 +46,7 @@ function mockViewModel(
   const fullState: MyListingsState = {
     books: [],
     loading: false,
+    refreshing: false,
     error: null,
     cancellingId: null,
     cancelError: null,

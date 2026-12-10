@@ -21,6 +21,7 @@ export type CreateListingDraft = {
   category: string;
   modality: BookModality;
   price: string;
+  city?: string;
   neighborhood: string;
   condition: BookCondition | null;
   description: string;
@@ -48,6 +49,7 @@ export type CreateListingState = {
   category: string;
   modality: BookModality;
   price: string;
+  city: string;
   neighborhood: string;
   condition: BookCondition | null;
   description: string;
@@ -76,6 +78,7 @@ export type CreateListingActions = {
   setCategory: (value: string) => void;
   setModality: (value: BookModality) => void;
   setPrice: (value: string) => void;
+  setCity: (value: string) => void;
   setNeighborhood: (value: string) => void;
   setCondition: (value: BookCondition | null) => void;
   setDescription: (value: string) => void;
@@ -104,6 +107,7 @@ const INITIAL_STATE: CreateListingState = {
   category: "",
   modality: "sale",
   price: "",
+  city: "Piripiri",
   neighborhood: "",
   condition: null,
   description: "",
@@ -192,6 +196,7 @@ export function useCreateListingViewModel(
         lookingUpIsbn: false,
         title: meta.title,
         author: meta.author,
+        category: meta.category && !prev.category.trim() ? meta.category : prev.category,
         photoUrl: meta.coverUrl && !prev.photoUrl ? meta.coverUrl : prev.photoUrl,
         edition: {
           ...(meta.synopsis ? { synopsis: meta.synopsis } : {}),
@@ -244,8 +249,12 @@ export function useCreateListingViewModel(
     setState((prev) => ({ ...prev, price: value, error: null, success: false }));
   }, []);
 
+  const setCity = useCallback((value: string) => {
+    setState((prev) => prev.city === value ? prev : { ...prev, city: value });
+  }, []);
+
   const setNeighborhood = useCallback((value: string) => {
-    setState((prev) => ({ ...prev, neighborhood: value, error: null, success: false }));
+    setState((prev) => prev.neighborhood === value ? prev : { ...prev, neighborhood: value, error: null, success: false });
   }, []);
 
   const setCondition = useCallback((value: BookCondition | null) => {
@@ -336,6 +345,7 @@ export function useCreateListingViewModel(
         category: cur.category,
         modality: cur.modality,
         price: cur.price,
+        city: cur.city,
         neighborhood: cur.neighborhood,
         condition: cur.condition,
         description: cur.description,
@@ -372,6 +382,7 @@ export function useCreateListingViewModel(
             ? draft.modality
             : prev.modality,
         price: typeof draft.price === "string" ? draft.price : prev.price,
+        city: typeof draft.city === "string" ? draft.city : prev.city,
         neighborhood: typeof draft.neighborhood === "string" ? draft.neighborhood : prev.neighborhood,
         condition: draft.condition !== undefined ? draft.condition : prev.condition,
         description: typeof draft.description === "string" ? draft.description : prev.description,
@@ -402,7 +413,7 @@ export function useCreateListingViewModel(
       ...(cur.category.trim() ? { category: cur.category.trim() } : {}),
       modality: cur.modality,
       price: priceNum,
-      city: resolveRegionalCityLabel(cur.neighborhood),
+      city: resolveRegionalCityLabel(cur.city),
       state: "PI",
       ...(cur.neighborhood.trim() ? { neighborhood: cur.neighborhood.trim() } : {}),
       ...(cur.condition ? { condition: cur.condition } : {}),
@@ -426,6 +437,7 @@ export function useCreateListingViewModel(
       category: book.category ?? prev.category,
       modality: book.modality ?? prev.modality,
       price: book.price !== undefined ? String(book.price) : prev.price,
+      city: book.city ?? prev.city,
       neighborhood: book.neighborhood ?? prev.neighborhood,
       condition: book.condition ?? prev.condition,
       description: book.description ?? prev.description,
@@ -552,6 +564,7 @@ export function useCreateListingViewModel(
       setCategory,
       setModality,
       setPrice,
+      setCity,
       setNeighborhood,
       setCondition,
       setDescription,

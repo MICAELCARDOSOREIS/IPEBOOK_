@@ -42,6 +42,10 @@ export class MemoryProfileDataSource implements IProfileDataSource {
       .map((profile) => ({ ...profile }));
   }
 
+  async countRegisteredReaders(): Promise<number> {
+    return this.profiles.size;
+  }
+
   async ensure(userId: string, defaultName: string): Promise<StoredProfile> {
     const existing = this.profiles.get(userId);
     if (existing) return { ...existing };

@@ -102,7 +102,17 @@ describe("Spec 110 — Ações Interativas de Reserva no Detalhe do Livro", () =
     const screen = await renderComponent(<BookDetail bookId="b1" onBack={jest.fn()} />);
 
     expect(screen.getByRole("header", { name: "Sinopse" })).toBeDefined();
+    expect(screen.getByText(synopsis).props.numberOfLines).toBe(3);
+    const readMoreButton = screen.getByRole("button", { name: "Ler mais" });
+    await act(async () => {
+      fireEvent.press(readMoreButton);
+    });
     expect(screen.getByText(synopsis).props.numberOfLines).toBeUndefined();
+    const showLessButton = screen.getByRole("button", { name: "Mostrar menos" });
+    await act(async () => {
+      fireEvent.press(showLessButton);
+    });
+    expect(screen.getByText(synopsis).props.numberOfLines).toBe(3);
     expect(screen.queryByText("3D · Toque para virar")).toBeNull();
     const cover = screen.getByLabelText(/^Capa de 1984, em 3D/);
     await act(async () => {

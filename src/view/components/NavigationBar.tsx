@@ -328,7 +328,7 @@ function createStyles(colors: ColorPalette, reduceTransparency: boolean = false)
 
   return StyleSheet.create({
     floatingWrapper: {
-      position: "absolute",
+      position: isWeb ? ("fixed" as never) : "absolute",
       left: 0,
       right: 0,
       bottom: 0,

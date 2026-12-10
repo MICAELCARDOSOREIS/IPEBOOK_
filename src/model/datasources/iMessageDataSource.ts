@@ -16,6 +16,9 @@ export interface IMessageDataSource {
    */
   getMessagesByRequestId(requestId: string): Promise<NegotiationMessage[]>;
 
+  /** Última mensagem de cada negociação, em uma consulta quando o backend oferece lote. */
+  getLatestMessagesByRequestIds?(requestIds: readonly string[]): Promise<ReadonlyMap<string, NegotiationMessage>>;
+
   /**
    * Persiste uma nova mensagem de negociação.
    */

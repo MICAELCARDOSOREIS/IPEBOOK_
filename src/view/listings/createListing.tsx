@@ -41,6 +41,7 @@ export type CreateListingProps = {
   onCancel?: () => void;
   onViewMyListings?: () => void;
   onGoHome?: () => void;
+  onOpenTerms?: () => void;
 };
 
 const TOTAL_STEPS = 3;
@@ -48,10 +49,10 @@ const TOTAL_STEPS = 3;
 const STEP_TITLES: Record<number, string> = {
   1: "Anunciar livro",
   2: "Fotos do livro",
-  3: "Detalhes do livro",
+  3: "Revisão e publicação",
 };
 
-const STEP_LABELS: Record<number, string> = { 1: "Livro", 2: "Fotos", 3: "Detalhes" };
+const STEP_LABELS: Record<number, string> = { 1: "Livro", 2: "Fotos", 3: "Revisão e publicação" };
 
 /**
  * Fluxo de publicação em três etapas, conforme o Figma `04.01 · Anunciar — etapa 1` (nó
@@ -65,6 +66,7 @@ export default function CreateListing({
   onCancel,
   onViewMyListings,
   onGoHome,
+  onOpenTerms,
 }: CreateListingProps) {
   const guardedCancel = useGuardedPress(onCancel);
   const guardedViewMyListings = useGuardedPress(onViewMyListings);
@@ -142,6 +144,7 @@ export default function CreateListing({
     state.category,
     state.modality,
     state.price,
+    state.city,
     state.neighborhood,
     state.condition,
     state.description,
@@ -165,10 +168,14 @@ export default function CreateListing({
   }, [step]);
 
   useEffect(() => {
+    if (state.city !== userCity) actions.setCity(userCity);
+  }, [userCity, state.city, actions.setCity]);
+
+  useEffect(() => {
     if (userCity === DEFAULT_BATALHA_CITY && !state.neighborhood.trim() && !initialDraftId) {
       actions.setNeighborhood(BATALHA_MEETING_POINT_NAME);
     }
-  }, [userCity, state.neighborhood, initialDraftId, actions]);
+  }, [userCity, state.neighborhood, initialDraftId, actions.setNeighborhood]);
 
   // No Android, o botão/gesto Voltar recua uma etapa em vez de abandonar o anúncio.
   useEffect(() => {
@@ -377,7 +384,7 @@ export default function CreateListing({
                     <Text style={[styles.webStepBadgeText, step === 3 && styles.webStepBadgeTextActive]}>3</Text>
                   </View>
                   <View style={styles.webStepTextCol}>
-                    <Text style={[styles.webStepTitle, step === 3 && styles.webStepTitleActive]}>Detalhes</Text>
+                    <Text style={[styles.webStepTitle, step === 3 && styles.webStepTitleActive]}>Revisão e publicação</Text>
                     <Text style={styles.webStepSubtitle}>Conservação e detalhes</Text>
                   </View>
                 </View>
@@ -436,7 +443,8 @@ export default function CreateListing({
                 onSetPrice={actions.setPrice}
                 onSetPhotoUrl={actions.setPhotoUrl}
                 fieldErrors={basicsErrors}
-                onGoToPhotos={() => setStep(2)}
+                onGoToPhotos={handleGoToStep2}
+                onOpenTerms={onOpenTerms}
                 onFocusField={handleFocusField}
               />
             ) : null}
@@ -502,7 +510,7 @@ export default function CreateListing({
               <Text style={styles.previewLiveText}>Prévia</Text>
               <Text style={styles.previewHint}>
                 {state.title.trim()
-                  ? `Como os leitores em ${resolveRegionalCityLabel(state.neighborhood)} verão seu anúncio`
+                  ? `Como os leitores em ${state.city} verão seu anúncio`
                   : "Preencha o título para ver o anúncio como os leitores verão"}
               </Text>
             </View>
@@ -836,6 +844,7 @@ function createStyles(colors: ColorPalette, wideWeb: boolean) {
     },
     actionBar: {
       width: "100%",
+      ...(Platform.OS === "web" ? { position: "absolute" as const, bottom: 0, left: 0, right: 0, zIndex: 10 } : {}),
       backgroundColor: colors.surface,
       borderTopWidth: 1,
       borderTopColor: colors.book.paperEdge,

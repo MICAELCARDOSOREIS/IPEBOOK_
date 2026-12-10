@@ -8,6 +8,7 @@
  */
 
 import { PGlite } from '@electric-sql/pglite';
+import { createHash } from 'node:crypto';
 
 export const LIVROS_SEMENTE_PIRIPIRI = [
   {
@@ -124,18 +125,28 @@ export const LIVROS_SEMENTE_PIRIPIRI = [
 
 export function gerarSqlSeed(ownerUuid = '11111111-1111-4111-8111-111111111111') {
   const valores = LIVROS_SEMENTE_PIRIPIRI.map((l) => {
+    const hash = createHash('sha256').update(`ipebook-seed-v1:${ownerUuid}:${l.title}`).digest('hex');
+    const id = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
     const photoSql = l.photo_url ? `'${l.photo_url}'` : 'null';
     const priceSql = l.price !== null ? l.price.toFixed(2) : 'null';
     const catSql = l.category ? `'${l.category}'` : 'null';
-    return `  ('${ownerUuid}', '${l.title.replace(/'/g, "''")}', '${l.author.replace(/'/g, "''")}', ${catSql}, '${l.modality}', ${priceSql}, 'available', '${l.city}', '${l.state}', '${l.neighborhood}', ${photoSql})`;
+    return `  ('${id}'::uuid, '${ownerUuid}'::uuid, '${l.title.replace(/'/g, "''")}', '${l.author.replace(/'/g, "''")}', ${catSql}, '${l.modality}', ${priceSql}, 'available', '${l.city}', '${l.state}', '${l.neighborhood}', ${photoSql})`;
   }).join(',\n');
 
   return `-- Inserção de dados semente para a Beta de Piripiri, PI
 insert into public.v2_books (
-  owner_id, title, author, category, modality, price, status, city, state, neighborhood, photo_url
-) values
+  id, owner_id, title, author, category, modality, price, status, city, state, neighborhood, photo_url
+)
+select seed.* from (values
 ${valores}
-on conflict do nothing;`;
+) as seed(id, owner_id, title, author, category, modality, price, status, city, state, neighborhood, photo_url)
+where not exists (
+  select 1 from public.v2_books existing
+  where existing.owner_id = seed.owner_id
+    and lower(existing.title) = lower(seed.title)
+    and lower(existing.author) = lower(seed.author)
+)
+on conflict (id) do nothing;`;
 }
 
 async function executarValidacaoLocal() {
@@ -164,10 +175,14 @@ async function executarValidacaoLocal() {
 
   const sql = gerarSqlSeed();
   await db.exec(sql);
+  await db.exec(sql);
 
   const res = await db.query('select count(*) as total, count(distinct neighborhood) as bairros from public.v2_books;');
   const row = res.rows[0];
-  process.stdout.write(`Validação local do seed concluída: ${row.total} livros inseridos em ${row.bairros} bairros de Piripiri, PI.\n`);
+  if (Number(row.total) !== LIVROS_SEMENTE_PIRIPIRI.length) {
+    throw new Error(`Seed não idempotente: esperado ${LIVROS_SEMENTE_PIRIPIRI.length}, encontrado ${row.total}.`);
+  }
+  process.stdout.write(`Validação local do seed concluída: ${row.total} livros após duas execuções em ${row.bairros} bairros de Piripiri, PI.\n`);
   await db.close();
 }
 

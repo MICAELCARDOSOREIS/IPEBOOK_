@@ -2,7 +2,7 @@ import type { SupabaseAppClient } from "@/infra/supabaseClient";
 import type { ISearchAlertDataSource } from "@/model/datasources/iSearchAlertDataSource";
 import type { Book, BookModality } from "@/model/entities/book";
 import { ALL_ALERT_MODALITIES, type SearchAlert } from "@/model/entities/searchAlert";
-import { DataSourceError } from "@/model/errors";
+import { toDomainError } from "@/infra/supabaseErrors";
 
 type Row = { id: string; user_id: string; query: string; active: boolean; created_at: string; modalities: string[] | null };
 const map = (row: Row): SearchAlert => ({
@@ -21,7 +21,7 @@ export class SupabaseSearchAlertDataSource implements ISearchAlertDataSource {
     const { data, error } = await this.client.from("v2_search_alerts")
       .select("id,user_id,query,active,created_at,modalities").eq("user_id", userId)
       .order("created_at", { ascending: false });
-    if (error) throw new DataSourceError("Não foi possível carregar alertas.");
+    if (error) throw toDomainError(error, "Não foi possível carregar alertas.");
     return (data as Row[]).map(map);
   }
 
@@ -29,26 +29,26 @@ export class SupabaseSearchAlertDataSource implements ISearchAlertDataSource {
     const { data, error } = await this.client.from("v2_search_alerts")
       .insert({ user_id: userId, query, modalities: [...modalities] })
       .select("id,user_id,query,active,created_at,modalities").single();
-    if (error || !data) throw new DataSourceError("Não foi possível criar o alerta.");
+    if (error || !data) throw toDomainError(error, "Não foi possível criar o alerta.");
     return map(data as Row);
   }
 
   async update(userId: string, id: string, query: string, modalities?: readonly BookModality[]) {
     const { data, error } = await this.client.from("v2_search_alerts")
       .update(modalities === undefined ? { query } : { query, modalities: [...modalities] }).eq("id", id).eq("user_id", userId).select("id");
-    if (error || !data?.length) throw new DataSourceError("Não foi possível atualizar o alerta.");
+    if (error || !data?.length) throw toDomainError(error, "Não foi possível atualizar o alerta.");
   }
 
   async setActive(userId: string, id: string, active: boolean) {
     const { data, error } = await this.client.from("v2_search_alerts")
       .update({ active }).eq("id", id).eq("user_id", userId).select("id");
-    if (error || !data?.length) throw new DataSourceError("Não foi possível atualizar o alerta.");
+    if (error || !data?.length) throw toDomainError(error, "Não foi possível atualizar o alerta.");
   }
 
   async remove(userId: string, id: string) {
     const { error } = await this.client.from("v2_search_alerts")
       .delete().eq("id", id).eq("user_id", userId);
-    if (error) throw new DataSourceError("Não foi possível excluir o alerta.");
+    if (error) throw toDomainError(error, "Não foi possível excluir o alerta.");
   }
 
   async matchNewBook(_book: Book) {

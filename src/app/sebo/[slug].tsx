@@ -11,7 +11,7 @@ export default function SeboPublico() {
   const content = (
     <PublicProfile
       slug={slug}
-      onBack={() => backOnce()}
+      onBack={() => backOnce("/sebos")}
       onRequireSignIn={() =>
         pushOnce(
           slug

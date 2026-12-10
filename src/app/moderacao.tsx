@@ -7,7 +7,7 @@ export default function ModeracaoRoute() {
   return (
     <RequireAuth onRequireSignIn={() => replaceOnce("/entrar")}>
       <ModerationScreen
-        onBack={() => backOnce()}
+        onBack={() => backOnce("/perfil/configuracoes")}
         onOpenListing={(id) => pushOnce(`/livro/${id}`)}
         onOpenProfile={(id) => pushOnce(`/perfil/${id}` as never)}
       />

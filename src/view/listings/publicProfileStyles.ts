@@ -163,11 +163,14 @@ export function createPublicProfileStyles(colors: ColorPalette, wideWeb: boolean
       gap: tokens.spacing[24],
     },
     seboWideLeft: {
-      width: 396,
+      width: 340,
+      maxWidth: 340,
+      flexGrow: 0,
       flexShrink: 0,
       minHeight: 0,
     },
     seboWideLeftContent: {
+      gap: tokens.spacing[12],
       paddingBottom: tokens.spacing[24],
     },
     seboWideRightScroll: {

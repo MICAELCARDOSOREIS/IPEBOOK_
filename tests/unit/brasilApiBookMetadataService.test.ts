@@ -148,9 +148,9 @@ describe("CompositeBookMetadataService com dados da edição (Spec 097)", () => 
       title: "Dom Casmurro",
       author: "Machado de Assis",
       synopsis: "Romance clássico narrado por Bentinho.",
-      coverUrl: "https://books.google.com/books/content?id=1&zoom=3",
+      coverUrl: "https://books.google.com/books/content?id=1&zoom=1",
     });
-    expect(result?.coverIsLarge).toBe(true);
+    expect(result?.coverIsLarge).toBeUndefined();
     expect(fetchGoogle).toHaveBeenCalledTimes(2);
   });
 });

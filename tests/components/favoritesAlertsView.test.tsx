@@ -65,7 +65,7 @@ describe("favoritos e alertas (spec 016)", () => {
     await act(async () => { screen = await render(<SearchAlerts userId="usuario-alertas" initialQuery="Machado" onBack={jest.fn()} onLogin={jest.fn()} onManageAlert={onManageAlert} />); });
     await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Criar alerta" })); });
     const row = screen.getByRole("button", { name: "Gerenciar alerta Machado" });
-    expect(screen.getByText("Venda, troca e doação · Piripiri, PI")).toBeDefined();
+    expect(screen.getByText("Venda, troca e doação · Piripiri e Batalha, PI")).toBeDefined();
     expect(screen.queryByRole("button", { name: "Editar alerta Machado" })).toBeNull();
     fireEvent.press(row);
     expect(onManageAlert).toHaveBeenCalledWith(expect.stringMatching(/^alert-/));

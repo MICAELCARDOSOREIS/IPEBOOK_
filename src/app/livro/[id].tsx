@@ -13,14 +13,14 @@ export default function LivroDetalhe() {
     <BookDetail
       bookId={id}
       focusKey={focusKey}
-      onBack={() => backOnce()}
+      onBack={() => backOnce("/pesquisa")}
       // Perfil público (somente leitura) de quem anuncia — Spec 018/Issue #73. Distinto da
       // futura rota de edição do próprio perfil (fluxo 07, issues #55/#56).
       onNavigateToUserProfile={(ownerId) => pushOnce(`/perfil/${ownerId}` as Href)}
       onNavigateToReport={(bookId) => pushOnce(`/denunciar/${bookId}` as Href)}
       onNavigateToSignIn={() => pushOnce("/entrar")}
       onNavigateToManageListing={(bookId) => pushOnce(`/gerenciar-anuncio/${bookId}` as Href)}
-      onNavigateToMyRequests={() => pushOnce("/meus-pedidos")}
+      onNavigateToMyRequests={() => pushOnce("/conversas")}
       onNavigateToNegotiation={(requestId) => pushOnce(`/negociacao/${requestId}` as Href)}
       onNavigateToCategorySearch={(category) => pushOnce({ pathname: "/pesquisa", params: { categoria: category } } as never)}
     />

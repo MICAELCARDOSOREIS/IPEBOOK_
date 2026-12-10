@@ -15,8 +15,8 @@ export default function NegociacaoDetalheRoute() {
       <RequestDetailScreen
         requestId={id}
         focusKey={focusKey}
-        onBack={() => backOnce("/meus-pedidos")}
-        onCancelSuccess={(isOwner) => replaceOnce(isOwner ? "/meus-anuncios" : "/meus-pedidos")}
+        onBack={() => backOnce("/conversas")}
+        onCancelSuccess={(isOwner) => replaceOnce(isOwner ? "/meus-anuncios" : "/conversas")}
         onRequireSignIn={() => replaceOnce("/entrar")}
         onNavigateToBookDetail={(bookId) => pushOnce(`/livro/${bookId}`)}
         onScheduleMeeting={() => pushOnce(`/negociacao/${id}/encontro` as never)}

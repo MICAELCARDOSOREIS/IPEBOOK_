@@ -10,7 +10,7 @@ export default function EntregaRoute() {
   const screen = (
     <DeliveryScreen
       requestId={id ?? ""}
-      onBack={() => backOnce()}
+      onBack={() => backOnce(id ? `/negociacao/${id}` : "/conversas")}
       onRequireSignIn={Platform.OS === "web" ? undefined : requireSignIn}
     />
   );

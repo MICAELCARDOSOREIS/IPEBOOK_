@@ -187,7 +187,7 @@ describe("testes de componente com mock: Home (ISO/IEC 25010 - Usabilidade e Con
       expect(onNavigateToSearch.mock.calls[0]).toEqual([]);
     });
 
-    it("resume no destaque 'Doações da semana' só as doações disponíveis e abre a Pesquisa filtrada", async () => {
+    it("resume no destaque 'Doações da semana' as mesmas doações da Pesquisa e abre o filtro", async () => {
       setupBooks();
       const onNavigateToSearch = jest.fn();
       let screen!: Awaited<ReturnType<typeof render>>;
@@ -195,8 +195,8 @@ describe("testes de componente com mock: Home (ISO/IEC 25010 - Usabilidade e Con
         screen = await render(<Home onNavigateToSearch={onNavigateToSearch} />);
       });
 
-      const donationCount = books.filter((b) => b.modality === "donation" && b.status === "available").length;
-      const summary = `${donationCount} ${donationCount === 1 ? "livro gratuito" : "livros gratuitos"} em Piripiri`;
+      const donationCount = books.filter((b) => b.modality === "donation").length;
+      const summary = `${donationCount} ${donationCount === 1 ? "livro gratuito" : "livros gratuitos"} em Piripiri e Batalha`;
       expect(screen.getByText(summary)).toBeDefined();
 
       fireEvent.press(screen.getByLabelText(`Doações da semana: ${summary}`));
@@ -212,7 +212,7 @@ describe("testes de componente com mock: Home (ISO/IEC 25010 - Usabilidade e Con
       await act(async () => {
         screen = await render(<Home />);
       });
-      expect(screen.getByText("Veja as doações em Piripiri")).toBeDefined();
+      expect(screen.getByText("Veja as doações em Piripiri e Batalha")).toBeDefined();
       expect(screen.queryByText(/livros? gratuitos? em Piripiri/)).toBeNull();
     });
 

@@ -1,6 +1,6 @@
 
 import { act, fireEvent, render } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import type { AuthActions, AuthState } from "@/viewmodel/useAuthViewModel";
 import ForgotPassword from "@/view/auth/forgotPassword";
 import SignIn from "@/view/auth/signIn";
@@ -186,23 +186,29 @@ describe("tela de entrar (ISO/IEC 25010 - Usabilidade e Acessibilidade)", () => 
 });
 
 describe("tela de criar conta (ISO/IEC 25010 - Usabilidade e Acessibilidade)", () => {
-  it("renderiza cabeçalho e campos de e-mail e senha", async () => {
-    mockAuth({ user: null, loading: false, error: null });
-    let screen!: Awaited<ReturnType<typeof render>>;
-    await act(async () => {
-      screen = await render(<SignUp />);
-    });
+  it("renderiza os elementos principais e opção Google no Android", async () => {
+    const originalPlatform = Platform.OS;
+    Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+    try {
+      mockAuth({ user: null, loading: false, error: null });
+      let screen!: Awaited<ReturnType<typeof render>>;
+      await act(async () => {
+        screen = await render(<SignUp />);
+      });
 
-    const headers = screen.getAllByRole("header").map((node) => node.props.accessibilityLabel ?? node.props.children);
-    expect(headers).toContain("IpêBook");
-    expect(headers.some((h) => typeof h === "string" && h.includes("Crie sua"))).toBe(true);
-    expect(screen.getAllByText("Criar conta").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByLabelText("Nome completo")).toBeDefined();
-    expect(screen.getByLabelText("E-mail")).toBeDefined();
-    expect(screen.getByLabelText("Senha")).toBeDefined();
-    expect(screen.getByRole("checkbox", { name: "Aceito os termos de uso" })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Continuar com Google" })).toBeDefined();
-    expect(screen.getByText("ou crie com e-mail")).toBeDefined();
+      const headers = screen.getAllByRole("header").map((node) => node.props.accessibilityLabel ?? node.props.children);
+      expect(headers).toContain("IpêBook");
+      expect(headers.some((h) => typeof h === "string" && h.includes("Crie sua"))).toBe(true);
+      expect(screen.getAllByText("Criar conta").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByLabelText("Nome completo")).toBeDefined();
+      expect(screen.getByLabelText("E-mail")).toBeDefined();
+      expect(screen.getByLabelText("Senha")).toBeDefined();
+      expect(screen.getByRole("checkbox", { name: "Aceito os termos de uso" })).toBeDefined();
+      expect(screen.getByRole("button", { name: "Continuar com Google" })).toBeDefined();
+      expect(screen.getByText("ou crie com e-mail")).toBeDefined();
+    } finally {
+      Object.defineProperty(Platform, "OS", { value: originalPlatform, configurable: true });
+    }
   });
 
   it("exibe mensagem de e-mail já cadastrado", async () => {
@@ -215,22 +221,28 @@ describe("tela de criar conta (ISO/IEC 25010 - Usabilidade e Acessibilidade)", (
     expect(screen.getByText("Este e-mail já está em uso.")).toBeDefined();
   });
 
-  it("chama signInWithGoogle e onAuthenticated ao tocar em Continuar com Google", async () => {
-    const signInWithGoogle = jest.fn().mockResolvedValue(true);
-    mockAuth({ user: null, loading: false, error: null }, { signInWithGoogle });
-    const onAuthenticated = jest.fn();
+  it("chama signInWithGoogle e onAuthenticated ao tocar em Continuar com Google no Android", async () => {
+    const originalPlatform = Platform.OS;
+    Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+    try {
+      const signInWithGoogle = jest.fn().mockResolvedValue(true);
+      mockAuth({ user: null, loading: false, error: null }, { signInWithGoogle });
+      const onAuthenticated = jest.fn();
 
-    let screen!: Awaited<ReturnType<typeof render>>;
-    await act(async () => {
-      screen = await render(<SignUp onAuthenticated={onAuthenticated} />);
-    });
+      let screen!: Awaited<ReturnType<typeof render>>;
+      await act(async () => {
+        screen = await render(<SignUp onAuthenticated={onAuthenticated} />);
+      });
 
-    await act(async () => {
-      fireEvent.press(screen.getByRole("button", { name: "Continuar com Google" }));
-    });
+      await act(async () => {
+        fireEvent.press(screen.getByRole("button", { name: "Continuar com Google" }));
+      });
 
-    expect(signInWithGoogle).toHaveBeenCalledTimes(1);
-    expect(onAuthenticated).toHaveBeenCalledTimes(1);
+      expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+      expect(onAuthenticated).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(Platform, "OS", { value: originalPlatform, configurable: true });
+    }
   });
 
   it("chama onAuthenticated após criar conta com sucesso", async () => {

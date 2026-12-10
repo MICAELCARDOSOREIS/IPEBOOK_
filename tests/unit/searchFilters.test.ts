@@ -62,6 +62,16 @@ describe("searchFilters (Spec 028 · Figma 02.03/02.04)", () => {
     ).toEqual([books[0], books[2]]);
   });
 
+  it("filtra Piripiri sem incluir livros de Batalha", () => {
+    const books = [
+      book({ id: "piripiri", city: "Piripiri", neighborhood: "Centro" }),
+      book({ id: "batalha", city: "Batalha", neighborhood: "Praça da Matriz" }),
+    ];
+    for (const neighborhood of ["Piripiri", "Piripiri (Todos os locais)", "Todos os bairros (Piripiri)"]) {
+      expect(filterBooks(books, { term: "", filters: DEFAULT_SEARCH_FILTERS, neighborhood }).map((item) => item.id)).toEqual(["piripiri"]);
+    }
+  });
+
   it("ordena sem mutar a lista recebida", () => {
     const books = [book({ id: "1", title: "B", price: 40 }), book({ id: "2", title: "A", price: 10 })];
     const sorted = sortBooks(books, "title");

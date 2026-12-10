@@ -18,9 +18,8 @@ describe("Boas-vindas do primeiro acesso (issue #98)", () => {
     expect(screen.getByRole("header", { name: "Uma boa história" })).toBeTruthy();
     expect(screen.getByText("merece continuar.")).toBeTruthy();
     expect(screen.getByText("Livros de quem mora perto de você.")).toBeTruthy();
-    expect(screen.getByLabelText("Beta exclusiva em Piripiri, PI")).toBeTruthy();
+    expect(screen.getByLabelText("Beta em Piripiri e Batalha, PI")).toBeTruthy();
     expect(screen.getByLabelText("Modalidades: venda, troca e doação")).toBeTruthy();
-    expect(screen.getByLabelText("Encontros em locais públicos de Piripiri sem taxas")).toBeTruthy();
   });
 
   it("inicia com Venda selecionada e permite trocar ou fechar a explicação", async () => {
@@ -77,5 +76,19 @@ describe("Boas-vindas do primeiro acesso (issue #98)", () => {
     expect(onSignIn).toHaveBeenCalledTimes(1);
     // Regressão de segurança (Spec 092): não há mais acesso de visitante ao catálogo.
     expect(screen.queryByRole("button", { name: /Explorar/i })).toBeNull();
+  });
+
+  it("quando autenticado, oculta Começar e Já tenho conta e oferece Voltar para o app", async () => {
+    const onBackToApp = jest.fn();
+    const screen = await render(
+      <Welcome authenticated onBackToApp={onBackToApp} onStart={jest.fn()} onSignIn={jest.fn()} />,
+    );
+
+    expect(screen.queryByRole("button", { name: "Começar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Já tenho conta" })).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Voltar para o app" }));
+    });
+    expect(onBackToApp).toHaveBeenCalledTimes(1);
   });
 });

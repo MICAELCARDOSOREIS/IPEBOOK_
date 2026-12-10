@@ -6,6 +6,7 @@
 const STATIC_CACHE_NAME = "ipebook-static-v2";
 const DYNAMIC_CACHE_NAME = "ipebook-dynamic-v2";
 const CATALOG_CACHE_NAME = "ipebook-catalog-v2";
+const CATALOG_CACHE_MAX_AGE_MS = 60 * 60 * 1000;
 
 const APP_SHELL_URLS = [
   "/",
@@ -109,7 +110,7 @@ function createOfflineHtmlResponse() {
   </head>
   <body>
     <div class="card">
-      <h1>IpêBook Piripiri</h1>
+      <h1>IpêBook · Piripiri e Batalha</h1>
       <p>Você está desconectado da internet. Seus dados e livros salvos serão recarregados assim que a conexão for reestabelecida.</p>
       <button onclick="window.location.reload()">Tentar novamente</button>
     </div>
@@ -224,7 +225,14 @@ self.addEventListener("fetch", (event) => {
           if (networkResponse.status === 200) {
             try {
               const cache = await caches.open(CATALOG_CACHE_NAME);
-              await cache.put(request, networkResponse.clone());
+              const headers = new Headers(networkResponse.headers);
+              headers.set("X-Ipebook-Cached-At", String(Date.now()));
+              const stampedResponse = new Response(networkResponse.clone().body, {
+                status: networkResponse.status,
+                statusText: networkResponse.statusText,
+                headers,
+              });
+              await cache.put(request, stampedResponse);
             } catch {
               // A resposta da rede continua disponível se o cache estiver indisponível.
             }
@@ -234,7 +242,13 @@ self.addEventListener("fetch", (event) => {
         .catch(async () => {
           try {
             const cache = await caches.open(CATALOG_CACHE_NAME);
-            return (await cache.match(request)) ?? createOfflineCatalogResponse();
+            const cached = await cache.match(request);
+            const cachedAt = Number(cached?.headers.get("X-Ipebook-Cached-At"));
+            if (cached && Number.isFinite(cachedAt) && cachedAt > 0 && Date.now() - cachedAt <= CATALOG_CACHE_MAX_AGE_MS) {
+              return cached;
+            }
+            if (cached) await cache.delete(request);
+            return createOfflineCatalogResponse();
           } catch {
             return createOfflineCatalogResponse();
           }

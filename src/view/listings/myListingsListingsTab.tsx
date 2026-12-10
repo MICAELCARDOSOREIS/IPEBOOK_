@@ -36,6 +36,7 @@ export type ListingsFilter = "all" | "active" | "paused" | "reserved";
 
 export type MyListingsListingsTabProps = {
   books: readonly Book[];
+  interactionDisabled?: boolean;
   statusFilter: ListingsFilter;
   onStatusFilterChange: (filter: ListingsFilter) => void;
   onNavigateToManageListing?: (bookId: string) => void;
@@ -54,6 +55,7 @@ export type MyListingsListingsTabProps = {
 
 export function MyListingsListingsTab({
   books,
+  interactionDisabled = false,
   statusFilter,
   onStatusFilterChange,
   onNavigateToManageListing,
@@ -153,7 +155,7 @@ export function MyListingsListingsTab({
           ) : null}
         </View>
       ) : (
-        <View style={wideWeb ? styles.listCardWide : styles.listSectionMobile}>
+        <View pointerEvents={interactionDisabled ? "none" : "auto"} style={wideWeb ? styles.listCardWide : styles.listSectionMobile}>
           {wideWeb ? (
             <>
               <View style={styles.listHeaderRow}>
@@ -209,11 +211,11 @@ export function MyListingsListingsTab({
                   ? `Ver negociação de ${book.title}`
                   : `Gerenciar anúncio de ${book.title}`
               }
-              onPress={() =>
-                book.status === "reserved" && onNavigateToNegotiationForBook
-                  ? onNavigateToNegotiationForBook(book.id)
-                  : onNavigateToManageListing?.(book.id)
-              }
+              onPress={() => {
+                if (interactionDisabled) return;
+                if (book.status === "reserved" && onNavigateToNegotiationForBook) onNavigateToNegotiationForBook(book.id);
+                else onNavigateToManageListing?.(book.id);
+              }}
               onShareWhatsApp={onShareWhatsApp ? () => onShareWhatsApp(book) : undefined}
             />
           ))}

@@ -13,6 +13,7 @@ export default function NotificationsRoute() {
         onBack={() => backOnce()}
         onNavigateToLogin={() => pushOnce("/entrar")}
         onExploreBooks={() => pushOnce("/")}
+        onManageNotifications={() => pushOnce("/perfil/configuracoes")}
         onNavigateToAction={(actionUrl) => {
           if (!actionUrl) return;
           const destination = actionUrl.startsWith("/") ? actionUrl : `/${actionUrl}`;

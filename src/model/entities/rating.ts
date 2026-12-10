@@ -5,5 +5,8 @@ export type Rating = Readonly<{
   requestId: string;
   /** Nota de 1 a 5. */
   score: number;
+  comment?: string;
+  listingId?: string;
+  listingTitle?: string;
   createdAt: string;
 }>;

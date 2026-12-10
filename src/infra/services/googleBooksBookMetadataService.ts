@@ -1,15 +1,35 @@
+import type { BookCategory } from "@/model/entities/book";
 import type { BookMetadata } from "@/model/entities/bookMetadata";
+import { mapSubjectsToBookCategory } from "@/model/bookCategoryMapper";
 import { isValidIsbn, normalizeIsbn } from "@/model/isbn";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
 import { toHttps } from "@/infra/services/openLibraryBookMetadataService";
 
 const TIMEOUT_MS = 5000;
+const MIN_HD_COVER_BYTES = 5000;
 
-/** A miniatura padrão do Google Books é pequena; `zoom=3` pede a capa maior e sem a dobra de página (`edge=curl`). */
+/** Força HTTPS e remove a dobra de página (`edge=curl`), preservando o `zoom` original para evitar o placeholder "image not available" do Google Books. */
 export function largeGoogleCover(url: string | undefined): string | undefined {
   const https = toHttps(url);
   if (!https) return undefined;
-  return https.replace(/([?&])zoom=\d/, "$1zoom=3").replace(/&edge=curl/, "");
+  return https.replace(/&edge=curl/, "");
+}
+
+/** Remove subtítulo ou nome de coleção após separadores comuns quando o título principal tem pelo menos 3 caracteres. */
+function simplifyTitle(title: string): string {
+  const match = title.match(/^(.{3,}?)\s+(?:-|–|—|:)\s+.+$/);
+  return match ? match[1].trim() : title.trim();
+}
+
+/** Normaliza texto (sem acentos, minúsculas, espaços simples) para validar correspondência de título no fallback. */
+function normalizeForMatch(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /**
@@ -22,7 +42,28 @@ export class GoogleBooksBookMetadataService implements IBookMetadataService {
     private readonly apiKey: string | undefined = process.env.EXPO_PUBLIC_GOOGLE_BOOKS_API_KEY?.trim(),
   ) {}
 
-  private async fetchVolumes(query: string, isbn: string): Promise<BookMetadata | null> {
+  private async probeHighResCover(volumeId: string, signal: AbortSignal): Promise<string | undefined> {
+    const url = `https://books.google.com/books/publisher/content/images/frontcover/${encodeURIComponent(volumeId)}?fife=w480-h720`;
+    try {
+      const response = await this.fetchFn(url, { method: "HEAD", signal });
+      if (!response.ok) return undefined;
+      const contentType = (response.headers?.get("content-type") ?? "").toLowerCase();
+      const contentLength = Number.parseInt(response.headers?.get("content-length") ?? "", 10);
+      const isValidHd =
+        contentType.includes("image/jpeg") ||
+        contentType.includes("image/webp") ||
+        (contentType.includes("image/") && Number.isFinite(contentLength) && contentLength >= MIN_HD_COVER_BYTES);
+      return isValidHd ? url : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async fetchVolumes(
+    query: string,
+    isbn: string,
+    requiredTitleMatch?: string,
+  ): Promise<BookMetadata | null> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
@@ -35,7 +76,16 @@ export class GoogleBooksBookMetadataService implements IBookMetadataService {
 
       const json = await response.json();
       const items = Array.isArray(json?.items) ? json.items : [];
-      const titledItems = items.filter((entry: { volumeInfo?: { title?: unknown } }) => Boolean(entry?.volumeInfo?.title));
+      let titledItems = items.filter((entry: { volumeInfo?: { title?: unknown } }) => Boolean(entry?.volumeInfo?.title));
+      if (requiredTitleMatch) {
+        const needle = normalizeForMatch(requiredTitleMatch);
+        if (needle) {
+          titledItems = titledItems.filter((entry: { volumeInfo?: { title?: unknown } }) => {
+            const candidate = normalizeForMatch(String(entry.volumeInfo?.title ?? ""));
+            return Boolean(candidate && (candidate.includes(needle) || needle.includes(candidate)));
+          });
+        }
+      }
       if (titledItems.length === 0) return null;
 
       const primaryInfo = titledItems[0].volumeInfo;
@@ -50,15 +100,26 @@ export class GoogleBooksBookMetadataService implements IBookMetadataService {
 
       let coverUrl: string | undefined;
       let coverIsLarge = false;
+      let coverVolumeId: string | undefined;
       for (const entry of titledItems) {
         const links = entry?.volumeInfo?.imageLinks;
         if (!links) continue;
-        const hiRes = toHttps(links.extraLarge ?? links.large ?? links.medium);
-        const fallbackCover = toHttps(links.small) ?? largeGoogleCover(links.thumbnail ?? links.smallThumbnail);
+        const hiRes = largeGoogleCover(links.extraLarge ?? links.large ?? links.medium);
+        const fallbackCover = largeGoogleCover(links.small ?? links.thumbnail ?? links.smallThumbnail);
         if (hiRes || fallbackCover) {
           coverUrl = hiRes ?? fallbackCover;
-          coverIsLarge = Boolean(coverUrl);
+          coverIsLarge = Boolean(hiRes);
+          if (!hiRes && typeof entry?.id === "string" && entry.id.trim()) {
+            coverVolumeId = entry.id.trim();
+          }
           break;
+        }
+      }
+      if (!coverIsLarge && coverVolumeId) {
+        const verifiedHd = await this.probeHighResCover(coverVolumeId, controller.signal);
+        if (verifiedHd) {
+          coverUrl = verifiedHd;
+          coverIsLarge = true;
         }
       }
 
@@ -82,8 +143,12 @@ export class GoogleBooksBookMetadataService implements IBookMetadataService {
       let publisher: string | undefined;
       let pageCount: number | undefined;
       let publicationYear: number | undefined;
+      let category: BookCategory | undefined;
       for (const entry of titledItems) {
         const info = entry?.volumeInfo;
+        if (!category && Array.isArray(info?.categories)) {
+          category = mapSubjectsToBookCategory(info.categories);
+        }
         if (!publisher && typeof info?.publisher === "string" && info.publisher.trim().length > 0) {
           publisher = info.publisher.trim();
         }
@@ -105,6 +170,7 @@ export class GoogleBooksBookMetadataService implements IBookMetadataService {
         author,
         coverUrl,
         ...(coverIsLarge ? { coverIsLarge: true } : {}),
+        ...(category ? { category } : {}),
         ...(synopsis ? { synopsis } : {}),
         ...(publisher ? { publisher } : {}),
         ...(pageCount ? { pageCount } : {}),
@@ -126,11 +192,19 @@ export class GoogleBooksBookMetadataService implements IBookMetadataService {
   async lookupByTitleAuthor(title: string, author?: string, isbn = ""): Promise<BookMetadata | null> {
     const cleanTitle = title.trim();
     if (!cleanTitle) return null;
+    const baseTitle = simplifyTitle(cleanTitle);
     const cleanAuthor = author?.trim();
     const hasKnownAuthor = Boolean(cleanAuthor && cleanAuthor !== "Autor desconhecido");
-    const query = hasKnownAuthor
-      ? `intitle:${cleanTitle} inauthor:${cleanAuthor}`
-      : `intitle:${cleanTitle}`;
-    return this.fetchVolumes(query, isbn);
+
+    if (hasKnownAuthor) {
+      const exactResult = await this.fetchVolumes(`intitle:"${baseTitle}" inauthor:"${cleanAuthor}"`, isbn);
+      if (exactResult?.coverUrl || exactResult?.synopsis) {
+        return exactResult;
+      }
+      const titleFallback = await this.fetchVolumes(`intitle:"${baseTitle}"`, isbn, baseTitle);
+      return titleFallback ?? exactResult;
+    }
+
+    return this.fetchVolumes(`intitle:"${baseTitle}"`, isbn, baseTitle);
   }
 }

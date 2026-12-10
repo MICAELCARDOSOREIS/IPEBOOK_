@@ -55,6 +55,8 @@ export function validateBookPayload(input: unknown): BookValidationResult {
       errors.push(`Título deve conter no mínimo ${MIN_TITLE_LENGTH} caracteres.`);
     } else if (trimmedTitle.length > MAX_TITLE_LENGTH) {
       errors.push(`Título deve conter no máximo ${MAX_TITLE_LENGTH} caracteres.`);
+    } else if (/^(?:livro\s*)?test(?:e|et)?(?:\s+test(?:e|et)?)?$/i.test(trimmedTitle) && raw.status !== "draft") {
+      errors.push("Informe o título real do livro.");
     }
   }
 

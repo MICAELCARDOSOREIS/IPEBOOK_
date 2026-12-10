@@ -12,7 +12,7 @@ describe("AboutSections — página que apresenta o app (Spec 092)", () => {
     expect(screen.getByText("Anuncie ou procure")).toBeDefined();
     expect(screen.getByText("Combine pelo chat")).toBeDefined();
     expect(screen.getByText("Combine o encontro")).toBeDefined();
-    expect(screen.getByText("Feito para a comunidade de Piripiri.")).toBeDefined();
+    expect(screen.getByText("Feito para Piripiri e Batalha.")).toBeDefined();
     expect(screen.getByText("Sem taxas: o IpêBook não cobra pelas negociações")).toBeDefined();
     await act(async () => { fireEvent.press(screen.getByLabelText("Criar conta grátis")); });
     await act(async () => { fireEvent.press(screen.getByLabelText("Já tenho conta, entrar")); });
@@ -38,5 +38,19 @@ describe("AboutSections — página que apresenta o app (Spec 092)", () => {
     await act(async () => { fireEvent.press(full.getByLabelText("Instagram do IpêBook: @ipebook")); });
     expect(open).toHaveBeenCalledWith("https://instagram.com/ipebook");
     expect(full.getByText("@ipebook")).toBeDefined();
+  });
+
+  it("quando autenticado, oculta Criar conta e Entrar e exibe Voltar para o app", async () => {
+    const onBackToApp = jest.fn();
+    const screen = await render(
+      <AboutSections authenticated onBackToApp={onBackToApp} onStart={jest.fn()} onSignIn={jest.fn()} />,
+    );
+
+    expect(screen.queryByLabelText("Criar conta grátis")).toBeNull();
+    expect(screen.queryByLabelText("Já tenho conta, entrar")).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Voltar para o app" }));
+    });
+    expect(onBackToApp).toHaveBeenCalledTimes(1);
   });
 });

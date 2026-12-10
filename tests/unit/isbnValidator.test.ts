@@ -1,4 +1,4 @@
-import { isValidIsbn, isValidIsbn10, isValidIsbn13, normalizeIsbn } from "@/model/isbn";
+import { isValidIsbn, isValidIsbn10, isValidIsbn13, normalizeIsbn, toIsbn13 } from "@/model/isbn";
 
 describe("isbnValidator (Spec 058)", () => {
   it("normaliza ISBN removendo hífens e espaços em branco", () => {
@@ -32,5 +32,11 @@ describe("isbnValidator (Spec 058)", () => {
     expect(isValidIsbn("0-19-853453-1")).toBe(true);
     expect(isValidIsbn("123456789012345")).toBe(false);
     expect(isValidIsbn("")).toBe(false);
+  });
+
+  it("converte ISBN-10 para ISBN-13 com dígito verificador correto", () => {
+    expect(toIsbn13("85-359-0277-5")).toBe("9788535902778");
+    expect(toIsbn13("9788535902778")).toBe("9788535902778");
+    expect(toIsbn13("8535902770")).toBeNull();
   });
 });

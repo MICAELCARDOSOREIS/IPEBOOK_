@@ -184,12 +184,6 @@ function createSearchStyles(colors: ColorPalette) {
     },
     emptyActionText: { ...tokens.typography.labelLarge, color: colors.m3.onPrimary, fontWeight: tokens.fontWeight.semiBold },
     alertLink: { color: colors.action, fontWeight: tokens.fontWeight.semiBold, padding: tokens.spacing[12] },
-    historySection: { gap: tokens.spacing[8] },
-    historyHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-    historyTitle: { ...tokens.typography.labelMedium, fontWeight: tokens.fontWeight.semiBold, color: colors.secondaryText },
-    historyChips: { flexDirection: "row", flexWrap: "wrap", gap: tokens.spacing[8] },
-    historyChip: { minHeight: tokens.accessibility.touchTarget, justifyContent: "center", borderRadius: tokens.radius.full, backgroundColor: colors.m3.surfaceContainerHigh, paddingHorizontal: tokens.spacing[16] },
-    historyChipText: { ...tokens.typography.bodyLarge, color: colors.text },
     snackbarContainer: { position: "absolute", left: tokens.spacing[16], right: tokens.spacing[16], bottom: tokens.spacing[16], zIndex: 20 },
     iosGlassPill: {
       backgroundColor: "transparent",

@@ -8,6 +8,7 @@ export type CreateListingScreenProps = {
   onRequireSignIn?: () => void;
   onViewMyListings?: () => void;
   onGoHome?: () => void;
+  onOpenTerms?: () => void;
   /** Id do rascunho a retomar (Spec 017); a rota fornece lendo o parâmetro de navegação. */
   initialDraftId?: string;
 };
@@ -18,6 +19,7 @@ export default function CreateListingScreen({
   onRequireSignIn,
   onViewMyListings,
   onGoHome,
+  onOpenTerms,
   initialDraftId,
 }: CreateListingScreenProps = {}) {
   const [authState] = makeAuthViewModel();
@@ -38,6 +40,7 @@ export default function CreateListingScreen({
       onCancel={onCancel}
       onViewMyListings={onViewMyListings}
       onGoHome={onGoHome}
+      onOpenTerms={onOpenTerms}
     />
   );
 }

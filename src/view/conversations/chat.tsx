@@ -569,7 +569,11 @@ export function Chat({
           )}
 
           {state.sendError ? (
-            <View accessibilityRole="alert" style={styles.sendErrorCard}>
+            <View
+              accessibilityRole="alert"
+              accessibilityLiveRegion="assertive"
+              style={styles.sendErrorCard}
+            >
               <AppIcon name="error" size={18} color={colors.error} />
               <Text style={styles.sendErrorText}>{state.sendError}</Text>
               <Pressable

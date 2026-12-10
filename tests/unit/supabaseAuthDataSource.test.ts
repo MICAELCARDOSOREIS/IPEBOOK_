@@ -405,4 +405,28 @@ describe("SupabaseAuthDataSource (Issue #97)", () => {
     await expect(ds.deleteAccount("u1")).rejects.toBeInstanceOf(AuthError);
     expect(rpc).not.toHaveBeenCalledWith("delete_user_account", expect.anything());
   });
+
+  it("bloqueia signOut quando offline sem chamar o Supabase", async () => {
+    const signOut = jest.fn().mockResolvedValue({ error: null });
+    const client = { auth: { signOut } } as unknown as SupabaseAppClient;
+    const offlineNetwork = { isOnline: async () => false, subscribe: () => () => {} };
+    const ds = new SupabaseAuthDataSource(client, "https://app/redefinir-senha", undefined, undefined, offlineNetwork);
+
+    await expect(ds.signOut()).rejects.toThrow("Conecte-se à internet para sair da conta.");
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("conclui signOut localmente quando ocorre erro de rede durante a chamada", async () => {
+    const signOut = jest.fn().mockResolvedValue({ error: { message: "Network request failed" } });
+    const nativeSignOut = jest.fn().mockResolvedValue(undefined);
+    const client = { auth: { signOut } } as unknown as SupabaseAppClient;
+    const ds = new SupabaseAuthDataSource(
+      client,
+      "https://app/redefinir-senha",
+      { isAvailable: () => true, getIdToken: jest.fn(), signOut: nativeSignOut },
+    );
+
+    await expect(ds.signOut()).resolves.toBeUndefined();
+    expect(nativeSignOut).toHaveBeenCalledTimes(1);
+  });
 });

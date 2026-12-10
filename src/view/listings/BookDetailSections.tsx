@@ -1,4 +1,4 @@
-import { type ComponentRef, type RefObject, useMemo, useRef } from "react";
+import { type ComponentRef, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { extractBookSidePhotos } from "@/model/bookPhotos";
 import type { Book } from "@/model/entities/book";
@@ -379,6 +379,48 @@ export function BookDetailReportSection({
   );
 }
 
+/** Seção de sinopse no detalhe do livro, recolhida em 3 linhas com botão para leitura integral. */
+export function BookDetailSafeMeetingCard() {
+  const { colors } = useTheme();
+  const styles = getDetailSectionStyles(colors);
+  return (
+    <View style={styles.safeMeetingCard}>
+      <AppIcon name="place" size={20} color={colors.m3.onSecondaryContainer} />
+      <View style={styles.safeMeetingText}>
+        <Text style={styles.safeMeetingTitle}>Encontro recomendado</Text>
+        <Text style={styles.safeMeetingBody}>Prefira locais públicos. Pague só depois de conferir o exemplar.</Text>
+      </View>
+    </View>
+  );
+}
+
+export function BookDetailSynopsisSection({ bookId, synopsis }: { bookId: string; synopsis: string }) {
+  const { colors } = useTheme();
+  const styles = getDetailSectionStyles(colors);
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    setExpanded(false);
+  }, [bookId]);
+
+  return (
+    <View style={styles.synopsisSection}>
+      <Text accessibilityRole="header" style={styles.synopsisTitle}>Sinopse</Text>
+      <Text numberOfLines={expanded ? undefined : 3} style={styles.synopsisText}>
+        {synopsis}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        hitSlop={8}
+        onPress={() => setExpanded((prev) => !prev)}
+        style={withPress(styles.synopsisToggle)}
+      >
+        <Text style={styles.synopsisToggleText}>{expanded ? "Mostrar menos" : "Ler mais"}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     manualShareHint: { ...tokens.typography.bodyMedium, color: colors.m3.onSurfaceVariant },
@@ -394,11 +436,11 @@ function createStyles(colors: ColorPalette) {
       ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as never) : {}),
     },
     heroWide: {
-      flex: 1.15,
-      minWidth: 380,
+      width: "100%",
       borderRadius: tokens.radius.xxl,
       padding: tokens.spacing[20],
-      minHeight: 500,
+      minHeight: 460,
+      maxHeight: 540,
       backgroundColor: colors.m3.surfaceContainerLow,
       borderWidth: 1,
       borderColor: colors.book.paperEdge,
@@ -573,6 +615,24 @@ function createStyles(colors: ColorPalette) {
     reportContent: { flex: 1, gap: tokens.spacing[2] },
     reportTitle: { ...tokens.typography.labelLarge, fontFamily: fontFamily.semiBold, color: colors.m3.onSurface },
     reportSubtitle: { ...tokens.typography.footnote, color: colors.m3.onSurfaceVariant },
+    synopsisSection: { gap: tokens.spacing[10], paddingVertical: tokens.spacing[4] },
+    synopsisTitle: { ...tokens.typography.titleMedium, fontFamily: fontFamily.semiBold, color: colors.m3.onSurface },
+    synopsisText: { ...tokens.typography.subheadline, lineHeight: 25, letterSpacing: 0.15, color: colors.m3.onSurfaceVariant },
+    synopsisToggle: { alignSelf: "flex-start" },
+    synopsisToggleText: { ...tokens.typography.labelLarge, fontFamily: fontFamily.semiBold, color: colors.m3.primary },
+    safeMeetingCard: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: tokens.spacing[12],
+      padding: tokens.spacing[16],
+      borderRadius: tokens.radius.card,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.book.paperEdge,
+    },
+    safeMeetingText: { flex: 1, gap: tokens.spacing[2] },
+    safeMeetingTitle: { ...tokens.typography.labelLarge, color: colors.m3.onSurface },
+    safeMeetingBody: { ...tokens.typography.bodyMedium, color: colors.m3.onSurfaceVariant },
     iosGlassCard: {
       borderRadius: tokens.radius.xl,
       borderCurve: "continuous",

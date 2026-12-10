@@ -4,7 +4,7 @@ import { backOnce, pushOnce, replaceOnce } from "@/view/pushOnce";
 import { RequireAuth } from "@/view/components/RequireAuth";
 import ConversationsScreen from "@/view/conversations/conversations";
 
-/** Rota de alias /conversas -> /meus-pedidos para evitar 404 em notificações e deep links. */
+/** Endereço canônico da lista de conversas e negociações. */
 export default function ConversasRoute() {
   const [focusKey, setFocusKey] = useState(0);
   const hasFocused = useRef(false);

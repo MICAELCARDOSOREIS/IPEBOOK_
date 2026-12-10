@@ -233,7 +233,7 @@ export function PublicProfile({
               <FilledButton
                 label={wideWeb ? chatButtonLabel : "Conversar"}
                 accessibilityLabel={`Conversar com ${profile.name}`}
-                accessibilityHint="Abre ou inicia uma conversa sobre os livros deste sebo"
+                accessibilityHint="Abre a conversa após a aceitação de um pedido de livro"
                 backgroundColor={colors.cover.wine}
                 textColor={colors.cover.text}
                 loading={chat.busy}
@@ -274,6 +274,10 @@ export function PublicProfile({
             onEditProfile={onEditProfile ? guardedEditProfile : undefined}
           />
         </View>
+
+        {!isOwnProfile ? (
+          <Text style={styles.feedbackText}>Para conversar, peça um livro disponível do sebo. O chat abre quando o pedido for aceito.</Text>
+        ) : null}
 
         {chat.notice ? (
           <Text accessibilityRole="alert" style={styles.feedbackText}>
@@ -322,6 +326,7 @@ export function PublicProfile({
               showsVerticalScrollIndicator={false}
             >
               {seboHeroCard}
+              <UserRatingsPanel userId={resolvedUserId} wideWeb={wideWeb} />
             </ScrollEdgeScrollView>
             <ScrollEdgeScrollView
               ref={scrollViewRef}
@@ -355,6 +360,7 @@ export function PublicProfile({
               <>
                 {seboHeroCard}
                 {seboShowcaseListings}
+                <UserRatingsPanel userId={resolvedUserId} wideWeb={wideWeb} />
               </>
             ) : (
               (() => {
@@ -492,7 +498,7 @@ export function PublicProfile({
                       <FilledButton
                         label={chatButtonLabel}
                         accessibilityLabel={`Conversar com ${profile.name}`}
-                        accessibilityHint="Abre ou inicia uma conversa sobre os livros deste perfil"
+                        accessibilityHint="Abre a conversa após a aceitação de um pedido de livro"
                         backgroundColor={isSebo ? colors.cover.wine : undefined}
                         textColor={isSebo ? colors.cover.text : undefined}
                         loading={chat.busy}

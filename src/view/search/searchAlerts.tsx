@@ -139,7 +139,7 @@ export default function SearchAlerts({ userId, sessionLoading = false, initialQu
                   Meus alertas
                 </Text>
                 <Text style={styles.wideSubtitle}>
-                  Avisamos você quando novos livros chegarem em Piripiri
+                  Avisamos você quando novos livros chegarem em Piripiri ou Batalha
                 </Text>
               </View>
             </View>
@@ -164,7 +164,7 @@ export default function SearchAlerts({ userId, sessionLoading = false, initialQu
             Entre para criar alertas
           </Text>
           <Text style={styles.bodyCenter}>
-            Receba um aviso quando alguém anunciar o livro que você procura em Piripiri.
+            Receba um aviso quando alguém anunciar o livro que você procura em Piripiri ou Batalha.
           </Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Entrar" onPress={guardedLogin} style={withPress(styles.loginButton)}>
             <Text style={styles.link}>Entrar</Text>

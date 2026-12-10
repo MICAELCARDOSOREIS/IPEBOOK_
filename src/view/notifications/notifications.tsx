@@ -40,6 +40,7 @@ export type NotificationsProps = {
   onNavigateToLogin?: () => void;
   onNavigateToAction?: (actionUrl: string) => void;
   onExploreBooks?: () => void;
+  onManageNotifications?: () => void;
 };
 
 const TYPE_CONFIG: Record<
@@ -71,6 +72,7 @@ export default function Notifications({
   onNavigateToLogin,
   onNavigateToAction,
   onExploreBooks,
+  onManageNotifications,
 }: NotificationsProps) {
   const guardedBack = useGuardedPress(onBack);
   const guardedLogin = useGuardedPress(onNavigateToLogin);
@@ -321,8 +323,8 @@ export default function Notifications({
                 ) : null}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityState={{ expanded: manageOpen }}
-                  onPress={() => setManageOpen((open) => !open)}
+                  accessibilityLabel={onManageNotifications ? "Gerenciar preferências de notificação" : "Gerenciar notificações"}
+                  onPress={onManageNotifications ?? (() => setManageOpen((open) => !open))}
                   style={withWebInteractive(
                     [
                       styles.actionBtn,
@@ -338,6 +340,16 @@ export default function Notifications({
                   <AppIcon name="more" size={18} color={colors.secondaryText} />
                   <Text style={styles.actionBtnSecondaryText}>Gerenciar notificações</Text>
                 </Pressable>
+                {onManageNotifications ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: manageOpen }}
+                    onPress={() => setManageOpen((open) => !open)}
+                    style={withWebInteractive(styles.actionBtn, styles.actionBtnHover, colors.m3.focusRing)}
+                  >
+                    <Text style={styles.actionBtnSecondaryText}>Limpar avisos</Text>
+                  </Pressable>
+                ) : null}
               </View>
             </View>
             {manageOpen ? (

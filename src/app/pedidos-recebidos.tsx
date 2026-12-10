@@ -9,7 +9,7 @@ export default function PedidosRecebidosRoute() {
     <RequireAuth onRequireSignIn={() => replaceOnce("/entrar")}>
       <ReceivedRequestsScreen
         focusKey={focusKey}
-        onBack={() => backOnce()}
+        onBack={() => backOnce("/conversas")}
         onRequireSignIn={() => replaceOnce("/entrar")}
         onNavigateToNegotiationDetail={(id) => pushOnce(`/negociacao/${id}`)}
         onOpenChat={(id) => pushOnce(`/conversa/${id}` as never)}
