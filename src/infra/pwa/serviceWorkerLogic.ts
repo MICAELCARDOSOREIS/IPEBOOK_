@@ -30,14 +30,28 @@ export function isNavigationRequest(mode?: string, acceptHeader?: string | null)
   return false;
 }
 
+const EXTERNAL_UNTRACKED_HOSTS = new Set(["covers.openlibrary.org", "archive.org", "books.google.com"]);
+
 /**
- * Determina se a URL corresponde a um asset estático (scripts JS, estilos, imagens, fontes).
+ * Determina se a URL corresponde a um asset estático próprio do App Shell ou fontes do Google.
+ * Imagens externas (capas do ISBN e fotos do Supabase Storage) transitam direto pela rede para
+ * não converter `<img src>` (`img-src`) em `fetch` dentro do Service Worker (`connect-src`).
  */
-export function isStaticAsset(url: URL): boolean {
+export function isStaticAsset(url: URL, selfHostname?: string): boolean {
+  const hostname = url.hostname;
+  if (hostname === "fonts.googleapis.com" || hostname === "fonts.gstatic.com") return true;
+  if (selfHostname && hostname !== selfHostname) return false;
+  if (
+    EXTERNAL_UNTRACKED_HOSTS.has(hostname) ||
+    hostname.endsWith(".archive.org") ||
+    hostname.endsWith(".googleusercontent.com") ||
+    hostname.endsWith(".supabase.co")
+  ) {
+    return false;
+  }
   const pathname = url.pathname;
   if (pathname.startsWith("/_expo/static/")) return true;
   if (pathname.startsWith("/assets/")) return true;
-  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") return true;
   return /\.(?:js|css|png|jpg|jpeg|gif|svg|ico|webp|woff|woff2|ttf|eot)$/i.test(pathname);
 }
 

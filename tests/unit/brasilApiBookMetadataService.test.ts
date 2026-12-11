@@ -1,6 +1,9 @@
+import { Platform } from "react-native";
 import { BrasilApiBookMetadataService } from "@/infra/services/brasilApiBookMetadataService";
 import { CompositeBookMetadataService } from "@/infra/services/compositeBookMetadataService";
+import { CrossrefBookMetadataService } from "@/infra/services/crossrefBookMetadataService";
 import { GoogleBooksBookMetadataService } from "@/infra/services/googleBooksBookMetadataService";
+import { OpenLibraryBookMetadataService } from "@/infra/services/openLibraryBookMetadataService";
 import type { BookMetadata } from "@/model/entities/bookMetadata";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
 
@@ -152,5 +155,101 @@ describe("CompositeBookMetadataService com dados da edição (Spec 097)", () => 
     });
     expect(result?.coverIsLarge).toBeUndefined();
     expect(fetchGoogle).toHaveBeenCalledTimes(2);
+  });
+
+  it("funciona na Web com window.fetch exigindo this === globalThis e converte ISBN-10 6555655062 para 9786555655063", async () => {
+    const originalFetch = globalThis.fetch;
+    const originalOS = Platform.OS;
+    const requestedUrls: Array<{ url: string; headers?: Record<string, string>; method?: string }> = [];
+
+    // Simula o WebIDL do navegador: lança Illegal invocation se `this` for a instância do serviço.
+    const strictBrowserFetch = async function (this: unknown, input: RequestInfo | URL, init?: RequestInit) {
+      if (this !== globalThis) {
+        throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+      }
+      const url = String(input);
+      requestedUrls.push({
+        url,
+        headers: init?.headers as Record<string, string> | undefined,
+        method: init?.method,
+      });
+
+      if (url.includes("brasilapi.com.br/api/isbn/v1/9786555655063") && !url.includes("mercado-editorial")) {
+        return {
+          ok: true,
+          json: async () => ({
+            isbn: "9786555655063",
+            title: "A empregada",
+            authors: ["Roberta Clapp", "Freida McFadden"],
+            publisher: "Editora Arqueiro Ltda",
+            year: 2023,
+            page_count: 304,
+            synopsis: "Bem-vinda à família, diz Nina Winchester.",
+          }),
+        } as Response;
+      }
+      if (url.includes("openlibrary.org/api/books")) {
+        return {
+          ok: true,
+          json: async () => ({
+            "ISBN:9786555655063": {
+              title: "A Empregada",
+              authors: [{ name: "Freida McFadden" }],
+              cover: { large: "https://covers.openlibrary.org/b/id/15222478-L.jpg" },
+            },
+          }),
+        } as Response;
+      }
+      if (url.includes("googleapis.com/books/v1/volumes")) {
+        return {
+          ok: true,
+          json: async () => ({
+            items: [
+              {
+                id: "EIjZ0QEACAAJ",
+                volumeInfo: {
+                  title: "A empregada",
+                  authors: ["Freida McFadden"],
+                  imageLinks: { thumbnail: "http://books.google.com/books/content?id=EIjZ0QEACAAJ&zoom=1" },
+                },
+              },
+            ],
+          }),
+        } as Response;
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response;
+    } as typeof fetch;
+
+    Object.defineProperty(Platform, "OS", { value: "web", configurable: true });
+    globalThis.fetch = strictBrowserFetch;
+    try {
+      const composite = new CompositeBookMetadataService([
+        new GoogleBooksBookMetadataService(),
+        new BrasilApiBookMetadataService(),
+        new OpenLibraryBookMetadataService(),
+        new CrossrefBookMetadataService(),
+      ]);
+
+      const meta = await composite.lookupByIsbn("6555655062");
+      expect(meta).toEqual({
+        isbn: "9786555655063",
+        title: "A empregada",
+        author: "Freida McFadden",
+        coverUrl: "https://covers.openlibrary.org/b/id/15222478-L.jpg",
+        coverIsLarge: true,
+        synopsis: "Bem-vinda à família, diz Nina Winchester.",
+        publisher: "Editora Arqueiro Ltda",
+        pageCount: 304,
+        publicationYear: 2023,
+      });
+
+      const crossrefCall = requestedUrls.find((item) => item.url.includes("api.crossref.org"));
+      expect(crossrefCall?.url).toContain("mailto=ipebook738@gmail.com");
+      expect(crossrefCall?.headers?.["User-Agent"]).toBeUndefined();
+      expect(requestedUrls.some((item) => item.method === "HEAD")).toBe(false);
+    } finally {
+      globalThis.fetch = originalFetch;
+      Object.defineProperty(Platform, "OS", { value: originalOS, configurable: true });
+    }
   });
 });

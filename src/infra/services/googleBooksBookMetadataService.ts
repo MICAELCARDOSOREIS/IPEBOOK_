@@ -1,8 +1,10 @@
+import { Platform } from "react-native";
 import type { BookCategory } from "@/model/entities/book";
 import type { BookMetadata } from "@/model/entities/bookMetadata";
 import { mapSubjectsToBookCategory } from "@/model/bookCategoryMapper";
 import { isValidIsbn, normalizeIsbn } from "@/model/isbn";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
+import { bindFetch } from "@/infra/services/bindFetch";
 import { toHttps } from "@/infra/services/openLibraryBookMetadataService";
 
 const TIMEOUT_MS = 5000;
@@ -37,12 +39,17 @@ function normalizeForMatch(value: string): string {
  * nenhuma capa deles; o Google Books costuma ter ambos.
  */
 export class GoogleBooksBookMetadataService implements IBookMetadataService {
+  private readonly fetchFn: typeof fetch;
+
   constructor(
-    private readonly fetchFn: typeof fetch = fetch,
+    fetchFn?: typeof fetch,
     private readonly apiKey: string | undefined = process.env.EXPO_PUBLIC_GOOGLE_BOOKS_API_KEY?.trim(),
-  ) {}
+  ) {
+    this.fetchFn = bindFetch(fetchFn);
+  }
 
   private async probeHighResCover(volumeId: string, signal: AbortSignal): Promise<string | undefined> {
+    if (Platform.OS === "web") return undefined;
     const url = `https://books.google.com/books/publisher/content/images/frontcover/${encodeURIComponent(volumeId)}?fife=w480-h720`;
     try {
       const response = await this.fetchFn(url, { method: "HEAD", signal });

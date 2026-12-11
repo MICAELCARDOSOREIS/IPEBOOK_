@@ -1,6 +1,8 @@
+import { Platform } from "react-native";
 import type { BookMetadata } from "@/model/entities/bookMetadata";
 import { isValidIsbn, normalizeIsbn } from "@/model/isbn";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
+import { bindFetch } from "@/infra/services/bindFetch";
 
 const TIMEOUT_MS = 5000;
 
@@ -25,7 +27,11 @@ type CrossrefResponse = {
  * Base pública e gratuita com milhões de publicações acadêmicas, livros didáticos e universitários.
  */
 export class CrossrefBookMetadataService implements IBookMetadataService {
-  constructor(private readonly fetchFn: typeof fetch = fetch) {}
+  private readonly fetchFn: typeof fetch;
+
+  constructor(fetchFn?: typeof fetch) {
+    this.fetchFn = bindFetch(fetchFn);
+  }
 
   async lookupByIsbn(rawIsbn: string): Promise<BookMetadata | null> {
     const clean = normalizeIsbn(rawIsbn);
@@ -35,13 +41,19 @@ export class CrossrefBookMetadataService implements IBookMetadataService {
     const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
     try {
-      const url = `https://api.crossref.org/works?filter=isbn:${encodeURIComponent(clean)}&rows=1`;
+      const isWeb = Platform.OS === "web";
+      const url = isWeb
+        ? `https://api.crossref.org/works?filter=isbn:${encodeURIComponent(clean)}&rows=1&mailto=ipebook738@gmail.com`
+        : `https://api.crossref.org/works?filter=isbn:${encodeURIComponent(clean)}&rows=1`;
+      const headers: Record<string, string> = isWeb
+        ? { Accept: "application/json" }
+        : {
+            Accept: "application/json",
+            "User-Agent": "IpeBook/1.0 (https://ipebook.app; mailto:ipebook738@gmail.com)",
+          };
       const response = await this.fetchFn(url, {
         signal: controller.signal,
-        headers: {
-          Accept: "application/json",
-          "User-Agent": "IpeBook/1.0 (https://ipebook.app; mailto:ipebook738@gmail.com)",
-        },
+        headers,
       });
 
       if (!response.ok) return null;
