@@ -16,7 +16,7 @@ import { ScrollEdgeFlatList, ScrollEdgeScreen } from "@/view/components/ScrollEd
 import { TopAppBar } from "@/view/components/TopAppBar";
 import { useIsWideWeb } from "@/view/useIsWideWeb";
 import { makeAuthViewModel, makeDraftsViewModel } from "@/di/container";
-import { WEB_MAX_WIDTH, WEB_GUTTER, useWebColumns, webColumnWidth } from "@/view/webLayout";
+import { WEB_MAX_WIDTH, WEB_GUTTER, useWebColumns } from "@/view/webLayout";
 import { useGuardedPress } from "@/view/useGuardedPress";
 import { standardVerticalScrollProps, scrollBottomPadding } from "@/view/scrollProps";
 import { formatPrice } from "@/view/formatPrice";
@@ -63,7 +63,6 @@ export function Drafts({ sessionUserId, onBack, onResume, onNavigateToCreateList
   // Web larga: coluna mais larga e dois rascunhos por linha, em vez de uma faixa estreita no meio.
   const wide = useIsWideWeb();
   const columns = useWebColumns(2, 3);
-  const columnWidth = { width: webColumnWidth(columns) };
 
   // A primeira carga é do próprio viewmodel; as seguintes acontecem quando a tela volta ao foco.
   const firstFocus = useRef(true);

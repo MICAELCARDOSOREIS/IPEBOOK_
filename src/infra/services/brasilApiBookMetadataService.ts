@@ -2,6 +2,7 @@ import type { BookMetadata } from "@/model/entities/bookMetadata";
 import { mapSubjectsToBookCategory } from "@/model/bookCategoryMapper";
 import { isValidIsbn, normalizeIsbn } from "@/model/isbn";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
+import { bindFetch } from "@/infra/services/bindFetch";
 
 const TIMEOUT_MS = 6000;
 
@@ -34,7 +35,11 @@ const positiveInt = (value: unknown, max: number): number | undefined => {
  * inclui tradutores; só o primeiro nome é usado.
  */
 export class BrasilApiBookMetadataService implements IBookMetadataService {
-  constructor(private readonly fetchFn: typeof fetch = fetch) {}
+  private readonly fetchFn: typeof fetch;
+
+  constructor(fetchFn?: typeof fetch) {
+    this.fetchFn = bindFetch(fetchFn);
+  }
 
   private parseResponse(clean: string, data: BrasilApiIsbn): BookMetadata | null {
     const title = text(data.title);

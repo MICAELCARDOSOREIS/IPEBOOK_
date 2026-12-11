@@ -61,6 +61,16 @@ describe("serviceWorkerLogic (Spec 041, ADR 0035)", () => {
       expect(isStaticAsset(new URL("https://ipebook.pages.dev/pesquisa"))).toBe(false);
       expect(isStaticAsset(new URL("https://supabase.co/rest/v1/livros"))).toBe(false);
     });
+
+    it("não intercepta capas externas do ISBN nem fotos do Supabase Storage", () => {
+      expect(isStaticAsset(new URL("https://covers.openlibrary.org/b/id/15222478-L.jpg"))).toBe(false);
+      expect(isStaticAsset(new URL("https://archive.org/download/l_covers/15222478-L.jpg"))).toBe(false);
+      expect(isStaticAsset(new URL("https://ia902809.us.archive.org/capa.jpg"))).toBe(false);
+      expect(isStaticAsset(new URL("https://books.google.com/books/content/capa.jpg"))).toBe(false);
+      expect(isStaticAsset(new URL("https://xiuuiggpccpgrwkzeloc.supabase.co/storage/v1/object/public/books/1.webp"))).toBe(false);
+      expect(isStaticAsset(new URL("https://cdn.externo.org/capa.png"), "ipebook.app")).toBe(false);
+      expect(isStaticAsset(new URL("https://ipebook.app/icone-192.png"), "ipebook.app")).toBe(true);
+    });
   });
 
   describe("isCatalogRequest", () => {

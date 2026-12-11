@@ -137,7 +137,7 @@ for (const rota of rotasDinamicas()) {
   );
 }
 const cabecalhos = readFileSync(join(raiz, "public/_headers"), "utf-8");
-for (const origem of ["covers.openlibrary.org", "*.archive.org", "books.google.com"]) {
+for (const origem of ["covers.openlibrary.org", "archive.org", "*.archive.org", "books.google.com"]) {
   conferir(
     `CSP libera as capas de ${origem} (ISBN e galeria de fotos)`,
     new RegExp(`img-src[^;]*https://${origem.replace(/[.*]/g, "\\$&")}`).test(cabecalhos),
@@ -153,6 +153,12 @@ conferir(
   "CSP libera a consulta de ISBN na Crossref (connect-src)",
   /connect-src[^;]*https:\/\/api\.crossref\.org/.test(cabecalhos),
   "public/_headers não inclui https://api.crossref.org em connect-src; na web o ISBN perderia a consulta acadêmica da Crossref.",
+);
+conferir(
+  "CSP libera WebAssembly e binário ZXing do leitor de código de barras na Web",
+  /script-src[^;]*'wasm-unsafe-eval'/.test(cabecalhos) &&
+    /connect-src[^;]*https:\/\/fastly\.jsdelivr\.net/.test(cabecalhos),
+  "public/_headers precisa de 'wasm-unsafe-eval' em script-src e https://fastly.jsdelivr.net em connect-src para o leitor de código de barras (expo-camera/barcode-detector) funcionar em navegadores sem BarcodeDetector nativo.",
 );
 conferir(
   "Permissions-Policy libera a câmera do próprio site (leitor de ISBN)",

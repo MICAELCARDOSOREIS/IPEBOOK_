@@ -24,7 +24,6 @@ import { InlineErrorCard } from "@/view/components/InlineErrorCard";
 import { ModalGlassSurface } from "@/view/components/ModalGlassSurface";
 import { OutlinedButton } from "@/view/components/OutlinedButton";
 import { Tag } from "@/view/components/Tag";
-import { TextButton } from "@/view/components/TextButton";
 import { formatPrice } from "@/view/formatPrice";
 import { withPress } from "@/view/pressFeedback";
 import { standardVerticalScrollProps } from "@/view/scrollProps";

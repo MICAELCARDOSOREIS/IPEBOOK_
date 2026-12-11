@@ -1,4 +1,4 @@
-import { BOOK_CATEGORIES, type BookCategory } from "@/model/entities/book";
+import { BOOK_CATEGORIES } from "@/model/entities/book";
 import { LISTING_CATEGORIES } from "@/view/listings/createListingStep3";
 import { categoryTone } from "@/view/categoryTone";
 import { matchesCategory } from "@/viewmodel/searchFilters";

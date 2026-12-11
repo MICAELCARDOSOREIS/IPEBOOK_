@@ -1,6 +1,6 @@
 # IpêBook 🌳📚
 
-Plataforma comunitária de troca, venda e doação de livros em **Piripiri e Batalha, PI**, construída em Expo, React Native, TypeScript e Supabase, com arquitetura MVVM em sete camadas e suíte de testes automatizados (**2.552 testes em 334 arquivos**) baseada na norma **ISO/IEC 25010**.
+Plataforma comunitária de troca, venda e doação de livros em **Piripiri e Batalha, PI**, construída em Expo, React Native, TypeScript e Supabase, com arquitetura MVVM em sete camadas e suíte de testes automatizados (**2.537 testes em 333 arquivos**) baseada na norma **ISO/IEC 25010**.
 
 * 🌐 **Site oficial:** [https://ipebook.app](https://ipebook.app)
 * 🤖 **Convite para o Beta Android (Play Store):** [https://ipebook.app/beta](https://ipebook.app/beta)
@@ -126,19 +126,6 @@ Conforme as diretrizes da disciplina, o projeto adotou três características es
 A versão Web conta com suíte E2E automatizada via Chrome CDP (`npm run test:e2e`). A suíte Android [Maestro](.maestro/README.md) foi executada no Waydroid com o development build conectado ao Metro. Login nativo, entrega por QR Code entre dois aparelhos, recebimento de push e leitores de tela também exigem conferência em aparelho físico, conforme o roteiro em
 [`docs/qualidade.md`](docs/qualidade.md).
 > **Limites do runtime de testes de componentes (Spec 126, CA7):** as suítes em `tests/components/` e `tests/components-mocked/` executam em Node sobre `tests/mocks/react-native.ts`. Esse ambiente preserva a árvore de elementos, propriedades de acessibilidade (`accessibilityRole`, `accessibilityLabel`, `accessibilityLiveRegion`), eventos e objetos `style` declarados, mas **não executa um motor de layout real** (Yoga/DOM): ele não valida largura calculada em pixels, colisão visual nem quebra efetiva de linha. Asserções de teste devem usar apenas contratos públicos (papel acessível, rótulo, `testID`, estilo declarado), sendo proibido o acoplamento estrutural via `.parent!` (vigiado por `npm run check:architecture`). A validação sensorial e de layout real permanece manual em aparelho ou navegador.
-
----
-
-## 🗣️ Guia para Defesa Oral com o Professor
-
-* **P: Por que criar um mock para o teste de componente e o que aconteceria se ele fosse removido?**
-  * *R:* O mock da ViewModel em `homeViewMocked.test.tsx` isola a interface visual para testar de forma determinística estados raros ou difíceis de forçar (como queda repentina de conexão e carregamento infinito). Se removido, o teste dependeria do timing assíncrono real das camadas inferiores, tornando-se um teste de integração e podendo quebrar por motivos alheios à renderização da tela.
-* **P: Quando usar `getBy`, `queryBy` e `findBy` no Testing Library?**
-  * *R:* `getBy` para elementos síncronos que **obrigatoriamente devem existir** (falha se não achar); `queryBy` para **afirmar ausência** de elementos (retorna `null` em vez de lançar erro, ideal para asserções como `.toBeNull()`); `findBy` para elementos que **surgem assincronamente** após promessas ou transições de estado.
-* **P: Por que preferir consultas semânticas (`getByText`, `getByRole`) a `testID`?**
-  * *R:* Porque consultas semânticas simulam o comportamento real da pessoa usuária e validam a acessibilidade do software. Um `testID` testa um detalhe interno de implementação que a pessoa usuária não percebe.
-* **P: Por que 100% de cobertura não significa que o app está livre de bugs?**
-  * *R:* A cobertura mede apenas as linhas executadas pelo motor de testes, não a qualidade das asserções (`expect`) nem a abrangência de combinações de dados e casos de borda não previstos.
 
 ---
 

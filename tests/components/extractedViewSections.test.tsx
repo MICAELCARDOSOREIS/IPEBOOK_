@@ -1,4 +1,3 @@
-import React from "react";
 import { act, cleanup, fireEvent, render } from "@testing-library/react-native";
 import type { Book } from "@/model/entities/book";
 import { PIRIPIRI_MEETING_POINTS } from "@/model/entities/meetingPoint";

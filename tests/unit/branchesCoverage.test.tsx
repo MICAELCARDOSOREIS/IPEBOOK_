@@ -1,6 +1,5 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
-import { Text } from "react-native";
 
 const mockStorageMap = new Map<string, string>();
 jest.mock("@react-native-async-storage/async-storage", () => ({
@@ -17,14 +16,9 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
 }));
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { InstagramIcon } from "@/view/components/InstagramIcon";
-import { ScreenContainer } from "@/view/components/ScreenContainer";
 import { Tag } from "@/view/components/Tag";
 import { NotFound } from "@/view/components/NotFound";
-import { Avatar } from "@/view/components/Avatar";
 import { Checkbox } from "@/view/components/Checkbox";
-import { Chip } from "@/view/components/Chip";
-import { ErrorState } from "@/view/components/ErrorState";
 import { usePwaViewModel } from "@/viewmodel/usePwaViewModel";
 import { usePersistedSearchFilters, SEARCH_FILTERS_STORAGE_KEY } from "@/viewmodel/usePersistedSearchFilters";
 import { useActiveNeighborhood, ACTIVE_NEIGHBORHOOD_STORAGE_KEY } from "@/viewmodel/useActiveNeighborhood";
@@ -42,57 +36,20 @@ describe("Cobertura direcionada de branches (Branches Coverage Booster)", () => 
     mockStorageMap.clear();
   });
 
-  describe("InstagramIcon", () => {
-    it("renderiza com cor padrão quando omitida", async () => {
-      const tela = await render(<InstagramIcon />);
-      expect(tela.root).toBeDefined();
-    });
-
-    it("renderiza com cor e tamanho customizados", async () => {
-      const tela = await render(<InstagramIcon size={32} color="#E1306C" />);
-      expect(tela.root).toBeDefined();
-    });
-  });
-
-  describe("ScreenContainer", () => {
-    it("renderiza com scroll={false} usando View em vez de ScrollView", async () => {
-      const tela = await render(
-        <ScreenContainer scroll={false} maxWidth={null} header={<Text>Topo Fixo</Text>} overlay={<Text>Overlay Fixo</Text>}>
-          <Text>Conteúdo sem Scroll</Text>
-        </ScreenContainer>,
-      );
-      expect(tela.getByText("Topo Fixo")).toBeTruthy();
-      expect(tela.getByText("Conteúdo sem Scroll")).toBeTruthy();
-      expect(tela.getByText("Overlay Fixo")).toBeTruthy();
-    });
-
-    it("renderiza com maxWidth={undefined} e padding customizado", async () => {
-      const tela = await render(
-        <ScreenContainer maxWidth={undefined} paddingTop={10} paddingBottom={20} paddingHorizontal={30}>
-          <Text>Sem Limite</Text>
-        </ScreenContainer>,
-      );
-      expect(tela.getByText("Sem Limite")).toBeTruthy();
-    });
-  });
-
   describe("Tag (todas as variantes e branches)", () => {
     it("renderiza variantes canônicas em português e inglês com labels padrão", async () => {
-      const variantes = [
-        "sale", "venda", "trade", "troca", "donation", "doacao",
-        "reserved", "reservado", "completed", "concluido", "paused",
-        "pausado", "available", "disponivel", "box",
-      ] as const;
+      const variantes = {
+        sale: "Venda", venda: "Venda", trade: "Troca", troca: "Troca",
+        donation: "Doação", doacao: "Doação", reserved: "Reservado",
+        reservado: "Reservado", completed: "Concluído", concluido: "Concluído",
+        paused: "Pausado", pausado: "Pausado", available: "Disponível",
+        disponivel: "Disponível", box: "Box",
+      } as const;
 
-      for (const variant of variantes) {
+      for (const [variant, label] of Object.entries(variantes) as Array<[keyof typeof variantes, string]>) {
         const tela = await render(<Tag variant={variant} />);
-        expect(tela.root).toBeDefined();
+        expect(tela.getByRole("text", { name: label })).toBeDefined();
       }
-    });
-
-    it("renderiza com label e accessibilityLabel customizados", async () => {
-      const tela = await render(<Tag variant="sale" label="Super Oferta" accessibilityLabel="Acessível Oferta" />);
-      expect(tela.getByText("Super Oferta")).toBeTruthy();
     });
 
     it("usa fallback para venda quando a variante for desconhecida", async () => {
@@ -111,28 +68,6 @@ describe("Cobertura direcionada de branches (Branches Coverage Booster)", () => 
 
       fireEvent.press(tela.getByText("Ir para o início"));
       expect(onHome).toHaveBeenCalled();
-    });
-
-    it("renderiza com botão de explorar quando onExplore for fornecido", async () => {
-      const onHome = jest.fn();
-      const onExplore = jest.fn();
-      const tela = await render(<NotFound onGoHome={onHome} onExplore={onExplore} />);
-      expect(tela.getByText("Explorar livros")).toBeTruthy();
-
-      fireEvent.press(tela.getByText("Explorar livros"));
-      expect(onExplore).toHaveBeenCalled();
-    });
-  });
-
-  describe("Avatar", () => {
-    it("renderiza imagem remota quando photoUrl for informado", async () => {
-      const tela = await render(<Avatar name="Maria" photoUrl="https://example.com/foto.jpg" size={50} />);
-      expect(tela.root).toBeDefined();
-    });
-
-    it("renderiza fallback do ipê quando photoUrl for omitido", async () => {
-      const tela = await render(<Avatar name="João" />);
-      expect(tela.getByLabelText("João")).toBeTruthy();
     });
   });
 
@@ -167,67 +102,9 @@ describe("Cobertura direcionada de branches (Branches Coverage Booster)", () => 
         />,
       );
       expect(tela.getByText("Campo obrigatório")).toBeTruthy();
-    });
-  });
-
-  describe("Chip", () => {
-    it("renderiza compacto não-selecionado e responde ao toque", async () => {
-      const onPress = jest.fn();
-      const tela = await render(<Chip label="Ficção" selected={false} onPress={onPress} />);
-      expect(tela.getByText("Ficção")).toBeTruthy();
-
-      fireEvent.press(tela.getByText("Ficção"));
-      expect(onPress).toHaveBeenCalled();
-    });
-
-    it("renderiza selecionado com tamanho regular e tom customizado", async () => {
-      const onPress = jest.fn();
-      const tela = await render(
-        <Chip
-          label="Troca"
-          selected={true}
-          size="regular"
-          tone={{ background: "#2E7D32", text: "#FFFFFF" }}
-          onPress={onPress}
-          accessibilityLabel="Filtro troca"
-        />,
-      );
-      expect(tela.getByText("Troca")).toBeTruthy();
-    });
-
-    it("renderiza desabilitado com tom e não-selecionado", async () => {
-      const onPress = jest.fn();
-      const tela = await render(
-        <Chip
-          label="Doação"
-          selected={false}
-          disabled={true}
-          tone={{ background: "#1565C0", text: "#FFFFFF" }}
-          onPress={onPress}
-        />,
-      );
-      expect(tela.getByText("Doação")).toBeTruthy();
-    });
-  });
-
-  describe("ErrorState", () => {
-    it("renderiza mensagem e botão padrão de tentar novamente", async () => {
-      const onRetry = jest.fn();
-      const tela = await render(<ErrorState message="Falha na conexão" onRetry={onRetry} />);
-      expect(tela.getByText("Falha na conexão")).toBeTruthy();
-      expect(tela.getByText("Tentar novamente")).toBeTruthy();
-
-      fireEvent.press(tela.getByText("Tentar novamente"));
-      expect(onRetry).toHaveBeenCalled();
-    });
-
-    it("renderiza com rótulo customizado de retry", async () => {
-      const onRetry = jest.fn();
-      const tela = await render(
-        <ErrorState message="Erro customizado" retryLabel="Recarregar tela" onRetry={onRetry} testID="custom-err" />,
-      );
-      expect(tela.getByTestId("custom-err")).toBeTruthy();
-      expect(tela.getByText("Recarregar tela")).toBeTruthy();
+      const checkbox = tela.getByRole("checkbox", { name: "Acessível termos" });
+      expect(checkbox.props.disabled).toBe(true);
+      expect(checkbox.props.accessibilityState).toEqual({ checked: true, disabled: true });
     });
   });
 

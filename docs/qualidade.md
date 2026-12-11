@@ -1,6 +1,6 @@
 # Qualidade, Testes Automatizados e Norma ISO/IEC 25010
 
-Este documento detalha a estratégia de engenharia da qualidade do Ipebook, a suíte de testes automatizados multinível, a comprovação das características da norma **ISO/IEC 25010** e o roteiro preparatório para a defesa oral do projeto.
+Este documento detalha a estratégia de engenharia da qualidade do Ipebook, a suíte de testes automatizados multinível e a comprovação das características da norma **ISO/IEC 25010**.
 
 ---
 
@@ -99,24 +99,3 @@ A quantidade de testes, os percentuais medidos de cobertura e a data da execuç�
 O `npm run lint` executa o Biome. O preset recomendado está em [biome.json](../biome.json), com o formatador desativado. A regra `useHookAtTopLevel` é tratada como erro.
 
 Use `npm audit --omit=dev` para consultar o estado das dependências contra os avisos disponíveis na data da execução. Os overrides vigentes ficam em [package.json](../package.json).
-
----
-
-## 5. Roteiro e Guia para a Defesa Oral
-
-Este guia foi elaborado para apoiar a apresentação técnica perante os avaliadores:
-
-### P1: "Por que escolheram a arquitetura MVVM com 7 camadas em vez de colocar tudo em componentes React?"
-> **Resposta:** *"O MVVM desacopla completamente a lógica de apresentação e de negócio da renderização visual. Ao dividir o sistema em Model (entidades puras e contratos), UseCases (regras de negócio), ViewModel (estado observável), View (componentes React Native) e Infra (fontes de dados), garantimos que o domínio possa ser testado de forma rápida e unitária em Node.js, sem necessidade de emulador ou ciclo de vida de UI. Além disso, a injeção de dependências permite trocar a fonte de dados (ex: de memória nos testes para Supabase/PostgreSQL em produção) sem alterar uma única linha da interface gráfica."*
-
-### P2: "Como vocês comprovaram a qualidade segundo a norma ISO/IEC 25010?"
-> **Resposta:** *"Mapeamos três características centrais da ISO/IEC 25010 diretamente para testes automatizados reproduzíveis:*
-> 1. *Adequação Funcional: garantida por testes unitários e de integração que validam regras de cadastro, limites de caracteres e consistência de dados;*
-> 2. *Confiabilidade: comprovada por testes de hooks que simulam falhas de rede, sanitizam mensagens para evitar vazamento de dados internos e protegem contra condições de corrida;*
-> 3. *Usabilidade: atestada por testes com React Native Testing Library que verificam acessibilidade para leitores de tela (papéis de header, alert e button), complementados por E2E Web via Chrome CDP e inspeção manual em dispositivo."*
-
-### P3: "Como funciona a validação End-to-End (E2E) do aplicativo?"
-> **Resposta:** Na Web, a suíte automatizada roda em Chrome com CDP e backend em memória. No Android, o Maestro exercita fluxos nativos. Os cenários que dependem de serviços externos, sensores ou tecnologia assistiva são conferidos em aparelho físico.
-
-### P4: "Como garantiram que os testes não quebrem por acoplamento com detalhes de implementação?"
-> **Resposta:** *"Seguimos os princípios da Testing Library: testamos o que o usuário vê e como ele interage. Em vez de verificar estados internos ou instâncias de classes, consultamos a tela por `getByRole`, `getByText` e `getByLabelText`. Mocks foram utilizados de forma estrita e fundamentada apenas onde era necessário isolar cenários não-determinísticos (como simular queda instantânea de rede no teste de componente mockado)."*

@@ -3,7 +3,7 @@ import { Platform, StyleSheet, Text } from "react-native";
 import { BottomSheet } from "@/view/components/BottomSheet";
 import { NavigationBar } from "@/view/components/NavigationBar";
 import { TopAppBar } from "@/view/components/TopAppBar";
-import { colors, tokens } from "@/view/tokens";
+import { colors } from "@/view/tokens";
 import * as UseReduceTransparencyModule from "@/view/useReduceTransparency";
 
 describe("iOS Nativo · Acessibilidade Digital Apple HIG (Spec 137, Issue #233, Fluxo 12)", () => {
