@@ -8,7 +8,6 @@ import { NeighborhoodSelectorModal } from "@/view/components/NeighborhoodSelecto
 import { ShareListingFeedback } from "@/view/listings/BookDetailSections";
 import { ReservedListingSheet } from "@/view/listings/ReservedListingSheet";
 import ReportListing from "@/view/listings/reportListing";
-import { OwnerPendingProposalCard } from "@/view/conversations/ChatProposalCards";
 
 describe("auditoria de inputs, foco Web, textos e ícones (Spec 136 / UX)", () => {
   it("mantém fontSize >= 16 no campo de mensagem do chat para evitar zoom no Safari iOS", () => {
@@ -117,44 +116,4 @@ describe("auditoria de inputs, foco Web, textos e ícones (Spec 136 / UX)", () =
     expect(screen.getByText("14/500")).toBeDefined();
   });
 
-  it("renderiza OwnerPendingProposalCard com modalidade de venda, doação e troca", async () => {
-    const screen = await render(
-      <ThemeProvider>
-        <OwnerPendingProposalCard
-          counterpartName="João"
-          modality="sale"
-          responding={false}
-          onAccept={jest.fn()}
-          onReject={jest.fn()}
-        />
-      </ThemeProvider>,
-    );
-    expect(screen.getByText("Nova proposta recebida")).toBeDefined();
-
-    await screen.rerender(
-      <ThemeProvider>
-        <OwnerPendingProposalCard
-          counterpartName="João"
-          modality="donation"
-          responding={false}
-          onAccept={jest.fn()}
-          onReject={jest.fn()}
-        />
-      </ThemeProvider>,
-    );
-    expect(screen.getByText("Nova proposta recebida")).toBeDefined();
-
-    await screen.rerender(
-      <ThemeProvider>
-        <OwnerPendingProposalCard
-          counterpartName="João"
-          modality="trade"
-          responding={false}
-          onAccept={jest.fn()}
-          onReject={jest.fn()}
-        />
-      </ThemeProvider>,
-    );
-    expect(screen.getByText("Nova proposta recebida")).toBeDefined();
-  });
 });

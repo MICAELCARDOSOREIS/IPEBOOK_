@@ -1,4 +1,3 @@
-import React from "react";
 import renderer, { act } from "react-test-renderer";
 import { Platform } from "react-native";
 import { AppUpdateGate } from "@/view/components/AppUpdateGate";

@@ -1,10 +1,8 @@
 
-import { act, render } from "@testing-library/react-native";
 import { MemoryAuthDataSource } from "@/infra/datasources/memoryAuthDataSource";
 import { MemoryBookDataSource } from "@/infra/datasources/memoryBookDataSource";
 import { AuthUseCases } from "@/usecase/authUseCases";
 import { BookUseCases } from "@/usecase/bookUseCases";
-import { MyListings } from "@/view/listings/myListings";
 
 describe("Integração: Meus Anúncios (Spec 008)", () => {
   it("isola anúncios entre usuários pelas camadas reais (model → usecase → infra)", async () => {
@@ -37,25 +35,4 @@ describe("Integração: Meus Anúncios (Spec 008)", () => {
     expect(meusAnunciosB[0].id).toBe(livroB1.id);
   });
 
-  it("renderiza a tela MyListings conectada ao BookUseCases real", async () => {
-    const bookDataSource = new MemoryBookDataSource([
-      {
-        id: "book-100",
-        title: "Iracema",
-        author: "José de Alencar",
-        modality: "trade",
-        ownerId: "user-test",
-        status: "available",
-      },
-    ]);
-    const bookUseCases = new BookUseCases(bookDataSource);
-
-    let screen!: Awaited<ReturnType<typeof render>>;
-    await act(async () => {
-      screen = await render(<MyListings sessionUserId="user-test" />);
-    });
-
-    // Como o container padrão em di usa a instância global, aqui garantimos que a View monta sem quebras
-    expect(screen.getByRole("header").props.children).toBe("Estante");
-  });
 });

@@ -85,7 +85,6 @@ export default function Home({
   onSelectNeighborhood,
   onNavigateToSignIn,
   onNavigateToBookDetail,
-  onNavigateToNotifications,
   onNavigateToConversations,
   onNavigateToCreateListing,
   onNavigateToProfile,

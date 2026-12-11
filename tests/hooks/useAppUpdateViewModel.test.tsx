@@ -23,7 +23,7 @@ const samplePolicy: AppVersionPolicy = {
   storeUrl: "https://play.google.com/store/apps/details?id=com.ipebook.app",
 };
 
-function createMockUseCases(overrides?: Partial<AppUpdateUseCases>): AppUpdateUseCases {
+function createMockUseCases(): AppUpdateUseCases {
   return {
     checkUpdate: jest.fn(async () => ({ status: "optional", policy: samplePolicy })),
     dismiss: jest.fn(async () => {}),

@@ -3,12 +3,14 @@ import { act, render } from "@testing-library/react-native";
 import { BrandSplashScreen } from "@/view/components/BrandSplashScreen";
 
 describe("BrandSplashScreen (Spec 111 / Identidade visual)", () => {
-  it("renderiza a tela de abertura com a marca do IpêBook", async () => {
+  it("encerra imediatamente no ambiente de testes e chama onFinish", async () => {
+    const onFinish = jest.fn();
     let screen!: Awaited<ReturnType<typeof render>>;
     await act(async () => {
-      screen = await render(<BrandSplashScreen durationMs={100} />);
+      screen = await render(<BrandSplashScreen durationMs={100} onFinish={onFinish} />);
     });
 
-    expect(screen.toJSON()).toBeNull(); // Em modo de teste (NODE_ENV=test), finaliza direto para não atrasar a suíte
+    expect(screen.toJSON()).toBeNull();
+    expect(onFinish).toHaveBeenCalledTimes(1);
   });
 });
