@@ -461,15 +461,12 @@ export default function CreateListing({
                 uploading={photoState.uploading}
                 photoError={photoState.error}
                 photoPermissionDenied={photoState.permissionDenied}
+                pendingCrop={photoState.pendingCrop}
+                onConfirmCrop={(crop) => void photoActions.confirmCrop(crop)}
+                onCancelCrop={photoActions.cancelCrop}
                 onChoosePhoto={(slot, source, slotIndex) => {
                   const side =
-                    slot === "cover"
-                      ? "cover"
-                      : slotIndex === 0
-                        ? "spine"
-                        : slotIndex === 1
-                          ? "back"
-                          : undefined;
+                    slot === "cover" ? "cover" : slotIndex === 0 ? "spine" : slotIndex === 1 ? "back" : undefined;
                   void photoActions.choose(source, side).then((url) => {
                     if (!url) return;
                     if (slot === "cover") actions.setPhotoUrl(url);

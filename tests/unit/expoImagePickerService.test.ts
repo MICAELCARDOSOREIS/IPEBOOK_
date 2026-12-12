@@ -7,7 +7,7 @@ jest.mock("expo-image-picker", () => ({
   launchCameraAsync: jest.fn(),
 }));
 jest.mock("expo-image-manipulator", () => {
-  const context = { resize: jest.fn(), renderAsync: jest.fn() };
+  const context = { crop: jest.fn(), resize: jest.fn(), renderAsync: jest.fn() };
   return {
     __esModule: true,
     ImageManipulator: { manipulate: jest.fn(() => context) },
@@ -32,7 +32,7 @@ const picker = jest.requireMock("expo-image-picker") as {
 };
 const manipulatorModule = jest.requireMock("expo-image-manipulator") as {
   ImageManipulator: { manipulate: jest.Mock };
-  __mockContext: { resize: jest.Mock; renderAsync: jest.Mock };
+  __mockContext: { crop: jest.Mock; resize: jest.Mock; renderAsync: jest.Mock };
 };
 const manipulator = {
   context: manipulatorModule.__mockContext,
@@ -108,5 +108,40 @@ describe("ExpoImagePickerService (Spec 087)", () => {
     await service.pickSquareImage("library");
     expect(picker.launchImageLibraryAsync).toHaveBeenLastCalledWith(expect.objectContaining({ allowsEditing: true }));
     expect(picker.requestMediaLibraryPermissionsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("pickRawImage entrega URI e dimensões sem recorte nativo e cropAndProcessImage aplica o recorte", async () => {
+    Platform.OS = "ios";
+    picker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file:///lombada-bruta.jpg", width: 2400, height: 3200, fileName: "lombada.jpg" }],
+    });
+    const service = new ExpoImagePickerService();
+
+    const raw = await service.pickRawImage("library");
+    expect(raw).toEqual({
+      uri: "file:///lombada-bruta.jpg",
+      width: 2400,
+      height: 3200,
+      fileName: "lombada.jpg",
+    });
+    expect(picker.launchImageLibraryAsync).toHaveBeenLastCalledWith(expect.objectContaining({ allowsEditing: false }));
+
+    if (!raw) throw new Error("Esperava imagem bruta");
+    const result = await service.cropAndProcessImage(raw, {
+      originX: 900,
+      originY: 100,
+      width: 400,
+      height: 2400,
+    });
+    expect(manipulator.manipulate).toHaveBeenLastCalledWith("file:///lombada-bruta.jpg");
+    expect(manipulator.context.crop).toHaveBeenCalledWith({
+      originX: 900,
+      originY: 100,
+      width: 400,
+      height: 2400,
+    });
+    expect(manipulator.context.resize).toHaveBeenCalledWith({ height: 1080 });
+    expect(result.fileName).toBe("lombada.jpg");
   });
 });
