@@ -1,6 +1,7 @@
 import type { BookMetadata } from "@/model/entities/bookMetadata";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
-import { toIsbn13 } from "@/model/isbn";
+import { isBrazilianIsbn, toIsbn13 } from "@/model/isbn";
+import { isLikelyEnglishText } from "@/model/validators/bookEdition";
 
 const UNKNOWN_AUTHOR = "Autor desconhecido";
 
@@ -24,11 +25,16 @@ export class CompositeBookMetadataService implements IBookMetadataService {
     // Capa grande da primeira fonte que tiver; senão a pequena de quem tiver alguma.
     let cover = results.find((item) => item.coverUrl && item.coverIsLarge) ?? results.find((item) => item.coverUrl);
 
+    const brazilianIsbn = isBrazilianIsbn(canonicalIsbn);
+    const pickValidSynopsis = (items: readonly BookMetadata[]): string | undefined =>
+      items.find((item) => item.synopsis && (!brazilianIsbn || !isLikelyEnglishText(item.synopsis)))?.synopsis ??
+      (brazilianIsbn ? undefined : items.find((item) => item.synopsis)?.synopsis);
+
     // Dados da edição (Spec 097): pega de quem tiver, na ordem das fontes.
-    const edition = <K extends "synopsis" | "publisher" | "pageCount" | "publicationYear">(key: K) =>
+    const edition = <K extends "publisher" | "pageCount" | "publicationYear">(key: K) =>
       results.find((item) => item[key] !== undefined)?.[key];
     let category = results.find((item) => item.category)?.category;
-    let synopsis = edition("synopsis");
+    let synopsis = pickValidSynopsis(results);
     let publisher = edition("publisher");
     let pageCount = edition("pageCount");
     let publicationYear = edition("publicationYear");
@@ -58,7 +64,7 @@ export class CompositeBookMetadataService implements IBookMetadataService {
           category = fallbackResults.find((item) => item.category)?.category;
         }
         if (!synopsis) {
-          synopsis = fallbackResults.find((item) => item.synopsis)?.synopsis;
+          synopsis = pickValidSynopsis(fallbackResults);
         }
         if (!publisher) {
           publisher = fallbackResults.find((item) => item.publisher)?.publisher;

@@ -1,7 +1,8 @@
 import { Platform } from "react-native";
 import type { BookMetadata } from "@/model/entities/bookMetadata";
 import { mapSubjectsToBookCategory } from "@/model/bookCategoryMapper";
-import { isValidIsbn, normalizeIsbn } from "@/model/isbn";
+import { isBrazilianIsbn, isValidIsbn, normalizeIsbn } from "@/model/isbn";
+import { isLikelyEnglishText } from "@/model/validators/bookEdition";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
 import { bindFetch } from "@/infra/services/bindFetch";
 
@@ -149,6 +150,11 @@ export class OpenLibraryBookMetadataService implements IBookMetadataService {
         : undefined;
       const category = mapSubjectsToBookCategory(rawSubjects);
 
+      const filteredSynopsis =
+        rawSynopsis && isBrazilianIsbn(clean) && isLikelyEnglishText(rawSynopsis)
+          ? undefined
+          : rawSynopsis;
+
       return {
         isbn: clean,
         title,
@@ -156,7 +162,7 @@ export class OpenLibraryBookMetadataService implements IBookMetadataService {
         coverUrl,
         ...(coverIsLarge ? { coverIsLarge: true } : {}),
         ...(category ? { category } : {}),
-        ...(rawSynopsis ? { synopsis: rawSynopsis } : {}),
+        ...(filteredSynopsis ? { synopsis: filteredSynopsis } : {}),
         ...(publisher ? { publisher } : {}),
         ...(pageCount ? { pageCount } : {}),
         ...(publicationYear ? { publicationYear } : {}),

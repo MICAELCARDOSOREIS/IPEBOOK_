@@ -53,3 +53,9 @@ export function toIsbn13(isbn: string): string | null {
   }
   return `${firstTwelve}${(10 - (sum % 10)) % 10}`;
 }
+
+/** Indica se o ISBN pertence a uma edição brasileira (prefixos 978-85 e 978-65). */
+export function isBrazilianIsbn(isbn: string): boolean {
+  const isbn13 = toIsbn13(isbn);
+  return Boolean(isbn13 && (isbn13.startsWith("97885") || isbn13.startsWith("97865")));
+}

@@ -2,7 +2,8 @@ import { Platform } from "react-native";
 import type { BookCategory } from "@/model/entities/book";
 import type { BookMetadata } from "@/model/entities/bookMetadata";
 import { mapSubjectsToBookCategory } from "@/model/bookCategoryMapper";
-import { isValidIsbn, normalizeIsbn } from "@/model/isbn";
+import { isBrazilianIsbn, isValidIsbn, normalizeIsbn } from "@/model/isbn";
+import { isLikelyEnglishText } from "@/model/validators/bookEdition";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
 import { bindFetch } from "@/infra/services/bindFetch";
 import { toHttps } from "@/infra/services/openLibraryBookMetadataService";
@@ -70,13 +71,15 @@ export class GoogleBooksBookMetadataService implements IBookMetadataService {
     query: string,
     isbn: string,
     requiredTitleMatch?: string,
+    langRestrict?: string,
   ): Promise<BookMetadata | null> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
       const keyParam = this.apiKey ? `&key=${encodeURIComponent(this.apiKey)}` : "";
+      const langParam = langRestrict ? `&langRestrict=${encodeURIComponent(langRestrict)}` : "";
       const response = await this.fetchFn(
-        `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=5${keyParam}`,
+        `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=10${langParam}${keyParam}`,
         { signal: controller.signal, headers: { Accept: "application/json" } },
       );
       if (!response.ok) return null;
@@ -95,6 +98,13 @@ export class GoogleBooksBookMetadataService implements IBookMetadataService {
       }
       if (titledItems.length === 0) return null;
 
+      titledItems.sort((a: { volumeInfo?: { language?: unknown } }, b: { volumeInfo?: { language?: unknown } }) => {
+        const aPt = typeof a?.volumeInfo?.language === "string" && a.volumeInfo.language.toLowerCase().startsWith("pt") ? 0 : 1;
+        const bPt = typeof b?.volumeInfo?.language === "string" && b.volumeInfo.language.toLowerCase().startsWith("pt") ? 0 : 1;
+        return aPt - bPt;
+      });
+
+      const brazilianIsbn = isBrazilianIsbn(isbn);
       const primaryInfo = titledItems[0].volumeInfo;
       let author = "Autor desconhecido";
       for (const entry of titledItems) {
@@ -132,15 +142,21 @@ export class GoogleBooksBookMetadataService implements IBookMetadataService {
 
       let synopsis: string | undefined;
       for (const entry of titledItems) {
+        const lang = typeof entry?.volumeInfo?.language === "string" ? entry.volumeInfo.language.toLowerCase() : "";
+        if (brazilianIsbn && lang && !lang.startsWith("pt")) continue;
+
         const desc = entry?.volumeInfo?.description;
         if (typeof desc === "string" && desc.trim().length > 0) {
-          synopsis = desc.trim();
-          break;
+          const cleanDesc = desc.trim();
+          if (!brazilianIsbn || !isLikelyEnglishText(cleanDesc)) {
+            synopsis = cleanDesc;
+            break;
+          }
         }
         const snippet = entry?.searchInfo?.textSnippet;
         if (typeof snippet === "string" && snippet.trim().length > 0) {
           const cleanSnippet = snippet.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-          if (cleanSnippet) {
+          if (cleanSnippet && (!brazilianIsbn || !isLikelyEnglishText(cleanSnippet))) {
             synopsis = cleanSnippet;
             break;
           }
@@ -203,15 +219,32 @@ export class GoogleBooksBookMetadataService implements IBookMetadataService {
     const cleanAuthor = author?.trim();
     const hasKnownAuthor = Boolean(cleanAuthor && cleanAuthor !== "Autor desconhecido");
 
+    let best: BookMetadata | null = null;
     if (hasKnownAuthor) {
       const exactResult = await this.fetchVolumes(`intitle:"${baseTitle}" inauthor:"${cleanAuthor}"`, isbn);
       if (exactResult?.coverUrl || exactResult?.synopsis) {
-        return exactResult;
+        best = exactResult;
+      } else {
+        best = (await this.fetchVolumes(`intitle:"${baseTitle}"`, isbn, baseTitle)) ?? exactResult;
       }
-      const titleFallback = await this.fetchVolumes(`intitle:"${baseTitle}"`, isbn, baseTitle);
-      return titleFallback ?? exactResult;
+    } else {
+      best = await this.fetchVolumes(`intitle:"${baseTitle}"`, isbn, baseTitle);
     }
 
-    return this.fetchVolumes(`intitle:"${baseTitle}"`, isbn, baseTitle);
+    // Para ISBN brasileiro cujo fallback só trouxe edições estrangeiras (sem sinopse PT), tenta busca restrita a português.
+    if (isBrazilianIsbn(isbn) && !best?.synopsis) {
+      const ptResult = await this.fetchVolumes(`intitle:"${baseTitle}"`, isbn, baseTitle, "pt");
+      if (ptResult?.synopsis || ptResult?.coverUrl) {
+        return {
+          ...(best ?? ptResult),
+          ...(ptResult.synopsis ? { synopsis: ptResult.synopsis } : {}),
+          ...(!best?.coverUrl && ptResult.coverUrl
+            ? { coverUrl: ptResult.coverUrl, ...(ptResult.coverIsLarge ? { coverIsLarge: true } : {}) }
+            : {}),
+        };
+      }
+    }
+
+    return best;
   }
 }

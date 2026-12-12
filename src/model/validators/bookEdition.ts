@@ -32,3 +32,17 @@ export function normalizeEdition(input: Partial<BookEdition> | undefined | null)
     ...(publicationYear ? { publicationYear } : {}),
   };
 }
+
+const PT_DIACRITICS_RE = /[ãõçáéíóúâêôà]/i;
+const EN_MARKERS = /\b(the|and|with|from|that|this|into|when|where|who|which|their|his|her|about|after|before|while|against|story|world|series|is|was|are|were|have|has|had|but|not|you|all|can|out|one|only|new|life|year|years|young|boy|girl|town|city|school|high|japan|japanese|manga|volume|vol)\b/gi;
+const PT_MARKERS = /\b(de|da|do|das|dos|que|uma|um|para|com|não|nao|em|por|pelos|pelas|entre|sobre|história|historia|após|apos|quando)\b/gi;
+
+/** Detecta sinopse claramente escrita em inglês (comum em fallbacks internacionais de mangás e obras traduzidas). */
+export function isLikelyEnglishText(text: string): boolean {
+  const clean = text.trim();
+  if (clean.length < 20) return false;
+  if (PT_DIACRITICS_RE.test(clean)) return false;
+  const enMatches = clean.match(EN_MARKERS)?.length ?? 0;
+  const ptMatches = clean.match(PT_MARKERS)?.length ?? 0;
+  return (enMatches >= 3 && enMatches > ptMatches) || (enMatches >= 2 && ptMatches === 0);
+}
