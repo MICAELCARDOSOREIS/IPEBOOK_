@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
-import type { ImageSource } from "@/model/services/iImagePickerService";
+import type { ImageCropRect, ImageSource } from "@/model/services/iImagePickerService";
+import type { PendingListingCrop } from "@/viewmodel/useListingPhotoViewModel";
 import { tokens, type ColorPalette } from "@/view/tokens";
 import { useTheme } from "@/view/theme/ThemeProvider";
 import { useIsWideWeb } from "@/view/useIsWideWeb";
 import { AddPhotoCard } from "@/view/components/AddPhotoCard";
+import { ImageCropModal } from "@/view/components/ImageCropModal";
 import { PhotoSourceSheet } from "@/view/components/PhotoSourceSheet";
 import { PermissionPromptDialog } from "@/view/components/PermissionPromptDialog";
 import { TextButton } from "@/view/components/TextButton";
@@ -28,6 +30,9 @@ export type CreateListingStep2Props = {
   uploading?: boolean;
   photoError?: string | null;
   photoPermissionDenied?: boolean;
+  pendingCrop?: PendingListingCrop | null;
+  onConfirmCrop?: (crop: ImageCropRect) => void;
+  onCancelCrop?: () => void;
 };
 
 export function CreateListingStep2({
@@ -42,6 +47,9 @@ export function CreateListingStep2({
   uploading = false,
   photoError,
   photoPermissionDenied,
+  pendingCrop,
+  onConfirmCrop,
+  onCancelCrop,
 }: CreateListingStep2Props) {
   const [sheetSlot, setSheetSlot] = useState<{ slot: "cover" | "extra"; index?: number } | null>(null);
   const [pendingPhoto, setPendingPhoto] = useState<{
@@ -157,6 +165,15 @@ export function CreateListingStep2({
         }}
         onLater={() => setPendingPhoto(null)}
         onDismiss={() => setPendingPhoto(null)}
+      />
+
+      <ImageCropModal
+        visible={Boolean(pendingCrop)}
+        image={pendingCrop?.raw ?? null}
+        side={pendingCrop?.side}
+        aspect={pendingCrop?.aspect ?? [5, 8]}
+        onConfirm={(crop) => onConfirmCrop?.(crop)}
+        onCancel={() => onCancelCrop?.()}
       />
 
       {wideWeb ? (

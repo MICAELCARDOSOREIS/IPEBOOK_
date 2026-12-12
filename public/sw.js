@@ -141,11 +141,23 @@ function createOfflineCatalogResponse() {
   });
 }
 
-function isStaticAsset(url) {
+const EXTERNAL_UNTRACKED_HOSTS = ["covers.openlibrary.org", "archive.org", "books.google.com"];
+
+function isStaticAsset(url, selfHostname) {
+  const hostname = url.hostname;
+  if (hostname === "fonts.googleapis.com" || hostname === "fonts.gstatic.com") return true;
+  if (selfHostname && hostname !== selfHostname) return false;
+  if (
+    EXTERNAL_UNTRACKED_HOSTS.includes(hostname) ||
+    hostname.endsWith(".archive.org") ||
+    hostname.endsWith(".googleusercontent.com") ||
+    hostname.endsWith(".supabase.co")
+  ) {
+    return false;
+  }
   const pathname = url.pathname;
   if (pathname.startsWith("/_expo/static/")) return true;
   if (pathname.startsWith("/assets/")) return true;
-  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") return true;
   return /\.(?:js|css|png|jpg|jpeg|gif|svg|ico|webp|woff|woff2|ttf|eot)$/i.test(pathname);
 }
 
@@ -257,8 +269,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 3. Assets estáticos (JS, CSS, imagens, fontes): Estratégia Stale-While-Revalidate
-  if (isStaticAsset(url)) {
+  // 3. Assets estáticos do próprio domínio e fontes Google: Estratégia Stale-While-Revalidate
+  const selfHostname = self.location ? self.location.hostname : undefined;
+  if (isStaticAsset(url, selfHostname)) {
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
         const fetchPromise = fetch(request)

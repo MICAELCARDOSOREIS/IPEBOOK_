@@ -314,7 +314,10 @@ describe("Spec 030 — edição alinhada ao Figma 04.09", () => {
       .mockResolvedValueOnce("https://cdn.ipebook.app/foto-verso-1.jpg");
     const photoSpy = jest
       .spyOn(container, "makeListingPhotoViewModel")
-      .mockReturnValue([{ uploading: false, error: null }, { choose, clearError: jest.fn() }]);
+      .mockReturnValue([
+        { uploading: false, error: null },
+        { choose, confirmCrop: jest.fn(), cancelCrop: jest.fn(), clearError: jest.fn() },
+      ]);
 
     try {
       const actions = mockViewModel({

@@ -33,6 +33,7 @@ import { Checkbox } from "@/view/components/Checkbox";
 import { Chip } from "@/view/components/Chip";
 import { ErrorState } from "@/view/components/ErrorState";
 import { FilledButton } from "@/view/components/FilledButton";
+import { ImageCropModal } from "@/view/components/ImageCropModal";
 import { InlineErrorCard } from "@/view/components/InlineErrorCard";
 import { IosGlassBackdrop, useOpaqueIosSurfaces } from "@/view/components/IosGlassBackdrop";
 import { LoadingState } from "@/view/components/LoadingState";
@@ -666,6 +667,15 @@ export default function EditListing({
             }}
             onLater={() => setPendingPhoto(null)}
             onDismiss={() => setPendingPhoto(null)}
+          />
+
+          <ImageCropModal
+            visible={Boolean(photoState.pendingCrop)}
+            image={photoState.pendingCrop?.raw ?? null}
+            side={photoState.pendingCrop?.side}
+            aspect={photoState.pendingCrop?.aspect ?? [5, 8]}
+            onConfirm={(crop) => void photoActions.confirmCrop(crop)}
+            onCancel={photoActions.cancelCrop}
           />
         </View>
       </ScrollEdgeScrollView>

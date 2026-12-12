@@ -18,7 +18,7 @@ import { makeNetworkStatus, makeSearchAlertsViewModel } from "@/di/container";
 import { useGuardedPress } from "@/view/useGuardedPress";
 import { useIsWideWeb } from "@/view/useIsWideWeb";
 import { WEB_MAX_WIDTH } from "@/view/webLayout";
-import { standardVerticalScrollProps, scrollBottomPadding } from "@/view/scrollProps";
+import { scrollBottomPadding } from "@/view/scrollProps";
 
 export type EditAlertProps = {
   alertId: string;

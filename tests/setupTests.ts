@@ -3,7 +3,7 @@ import path from "node:path";
 import type { ReactNode } from "react";
 
 jest.mock("expo-symbols", () => ({
-  SymbolView: (props: any) => null,
+  SymbolView: () => null,
 }));
 
 jest.mock("expo-router", () => ({

@@ -35,6 +35,7 @@ import {
   profilePhotoUseCases,
   listingPhotoUseCases,
   moderationUseCases,
+  notificationsPermissionPromptUseCases,
   makeBetaSignupViewModel,
   makeChatWithUser,
   makeConversationsViewModel,
@@ -76,6 +77,7 @@ describe("Container DI (Injeção de Dependências)", () => {
     expect(profilePhotoUseCases).toBeDefined();
     expect(listingPhotoUseCases).toBeDefined();
     expect(moderationUseCases).toBeDefined();
+    expect(notificationsPermissionPromptUseCases).toBeDefined();
   });
 
   describe("negotiationMessageUseCases — delegações e fallbacks", () => {

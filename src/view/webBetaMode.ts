@@ -1,5 +1,3 @@
-import { Platform } from "react-native";
-
 /**
  * Modo Web completo com autenticação obrigatória (Spec 092 e Spec 108):
  * O site completo fica liberado na Web para pessoas autenticadas.

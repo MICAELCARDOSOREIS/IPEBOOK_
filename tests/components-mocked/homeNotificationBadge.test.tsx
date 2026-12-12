@@ -1,8 +1,8 @@
-import { act, fireEvent, render, within } from "@testing-library/react-native";
-import { Platform, StyleSheet } from "react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
+import { Platform } from "react-native";
 import type { AuthActions, AuthState } from "@/viewmodel/useAuthViewModel";
 import type { HomeActions, HomeState } from "@/viewmodel/useHomeViewModel";
-import type { ProfileState, ProfileActions } from "@/viewmodel/useProfileViewModel";
+import type { ProfileState } from "@/viewmodel/useProfileViewModel";
 
 jest.mock("@/viewmodel/useHomeViewModel", () => ({ useHomeViewModel: jest.fn() }));
 jest.mock("@/viewmodel/useAuthViewModel", () => ({ useAuthViewModel: jest.fn() }));

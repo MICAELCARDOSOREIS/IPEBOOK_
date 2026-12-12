@@ -38,5 +38,14 @@ describe("Endurecimento Web/CSP e registro externo do Service Worker (Spec 143 /
     const connectSrc = cspLine?.match(/connect-src\s+([^;]+)/)?.[1] ?? "";
     expect(connectSrc).toContain("blob:");
     expect(connectSrc).toContain("data:");
+    expect(connectSrc).toContain("https://fastly.jsdelivr.net");
+
+    expect(scriptSrc).toContain("'wasm-unsafe-eval'");
+    expect(scriptSrc).not.toContain("'unsafe-eval'");
+
+    const imgSrc = cspLine?.match(/img-src\s+([^;]+)/)?.[1] ?? "";
+    expect(imgSrc).toContain("https://covers.openlibrary.org");
+    expect(imgSrc).toContain("https://archive.org");
+    expect(imgSrc).toContain("https://*.archive.org");
   });
 });

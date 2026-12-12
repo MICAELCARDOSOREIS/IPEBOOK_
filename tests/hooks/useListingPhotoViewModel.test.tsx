@@ -87,4 +87,41 @@ describe("useListingPhotoViewModel (Spec 092)", () => {
     expect(pickImage).toHaveBeenCalledTimes(1);
     await act(async () => { release(null); });
   });
+
+  it("abre recorte para lombada, verso e capa e envia após confirmar ou cancela limpo", async () => {
+    const raw = { uri: "file:///bruta.jpg", width: 1200, height: 1800, fileName: "lombada.jpg" };
+    const pickRawImage = jest.fn().mockResolvedValue(raw);
+    const cropAndProcessImage = jest.fn().mockResolvedValue(image);
+    const upload = jest.fn().mockResolvedValue("https://cdn.ipebook/foto-lombada-1.jpg");
+    const hook = await renderHook(
+      { pickSquareImage: jest.fn(), pickImage: jest.fn(), pickRawImage, cropAndProcessImage },
+      { uploadListingPhoto: upload },
+    );
+
+    let promise!: Promise<string | null>;
+    await act(async () => {
+      promise = hook.current[1].choose("library", "spine");
+    });
+    expect(hook.current[0].pendingCrop).toEqual({ raw, side: "spine", aspect: [1, 6] });
+
+    const cropRect = { originX: 450, originY: 100, width: 300, height: 1600 };
+    await act(async () => {
+      await hook.current[1].confirmCrop(cropRect);
+    });
+    expect(cropAndProcessImage).toHaveBeenCalledWith(raw, cropRect);
+    expect(upload).toHaveBeenCalledWith("u1", { ...image, side: "spine" });
+    expect(await promise).toBe("https://cdn.ipebook/foto-lombada-1.jpg");
+    expect(hook.current[0].pendingCrop).toBeUndefined();
+
+    let canceledPromise!: Promise<string | null>;
+    await act(async () => {
+      canceledPromise = hook.current[1].choose("camera", "back");
+    });
+    expect(hook.current[0].pendingCrop?.aspect).toEqual([5, 8]);
+    await act(async () => {
+      hook.current[1].cancelCrop();
+    });
+    expect(await canceledPromise).toBeNull();
+    expect(hook.current[0].pendingCrop).toBeUndefined();
+  });
 });

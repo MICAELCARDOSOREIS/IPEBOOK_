@@ -1,4 +1,3 @@
-import React from "react";
 import renderer, { act } from "react-test-renderer";
 import { SearchBookCard } from "@/view/search/SearchBookCard";
 import { FavoriteButton } from "@/view/components/FavoriteButton";

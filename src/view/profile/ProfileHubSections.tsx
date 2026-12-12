@@ -237,8 +237,6 @@ export function ProfileMenuSection({
 }: ProfileMenuSectionProps) {
   const { colors } = useTheme();
   const isIos = Platform.OS === "ios";
-  const reduceTransparency = useOpaqueIosSurfaces();
-  const iosGlass = isIos && !reduceTransparency;
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (

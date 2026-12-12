@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, type FlatList, Keyboard, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, type FlatList, Keyboard, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { makeAuthViewModel, makeNetworkStatus, makeSearchViewModel, makeVerifiedSeboIds } from "@/di/container";
 import type { Book } from "@/model/entities/book";

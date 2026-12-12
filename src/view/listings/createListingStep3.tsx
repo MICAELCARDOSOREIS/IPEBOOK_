@@ -4,7 +4,6 @@ import {
   BOOK_CATEGORIES,
   BOOK_CONDITION_LABELS,
   BOOK_CONDITIONS,
-  type BookCategory,
   type BookCondition,
   MAX_BOOK_DESCRIPTION_LENGTH,
 } from "@/model/entities/book";
@@ -76,7 +75,7 @@ export function CreateListingStep3({
 }: CreateListingStep3Props) {
   const { colors } = useTheme();
   const wideWeb = useIsWideWeb();
-  const styles = useMemo(() => createStyles(colors, wideWeb), [colors, wideWeb]);
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const displayedCategories = useMemo(() => {
     if (category && !(LISTING_CATEGORIES as readonly string[]).includes(category)) {
       return [category, ...LISTING_CATEGORIES];
@@ -247,7 +246,7 @@ export function CreateListingStep3({
   );
 }
 
-function createStyles(colors: ColorPalette, wideWeb: boolean) {
+function createStyles(colors: ColorPalette) {
   return StyleSheet.create({
     container: {
       gap: tokens.spacing[20],

@@ -51,6 +51,7 @@ function BarcodeScannerModalContent({
   const canAskAgain = permission?.canAskAgain;
   const cameraGranted = permission?.granted;
   const [hasScanned, setHasScanned] = useState(false);
+  const [mountError, setMountError] = useState<string | null>(null);
   const scanLockRef = useRef(false);
   const closeRef = useRef<FocusableElement | null>(null);
 
@@ -59,6 +60,7 @@ function BarcodeScannerModalContent({
   useEffect(() => {
     if (visible) {
       setHasScanned(false);
+      setMountError(null);
       scanLockRef.current = false;
       if (!cameraGranted && (Platform.OS !== "ios" || canAskAgain === true)) {
         requestPermission().catch(() => {});
@@ -145,10 +147,32 @@ function BarcodeScannerModalContent({
             <View style={styles.permissionActions}>
               {Platform.OS === "ios" && !permission.canAskAgain ? <OpenAppSettingsButton /> : <FilledButton
                 label="Permitir Câmera"
-                onPress={() => requestPermission()}
+                onPress={() => {
+                  setMountError(null);
+                  void requestPermission();
+                }}
                 accessibilityLabel="Solicitar permissão de câmera"
               />}
               <View style={styles.buttonSpacer} />
+              <OutlinedButton
+                label="Digitar ISBN Manualmente"
+                onPress={onClose}
+                accessibilityLabel="Fechar e digitar ISBN manualmente"
+              />
+            </View>
+          </ScrollView>
+        ) : mountError ? (
+          <ScrollView style={styles.container} contentContainerStyle={styles.permissionContainer}>
+            <View style={[styles.iconCircle, { backgroundColor: colors.m3.surfaceContainerHigh }]}>
+              <AppIcon name="camera" size={40} color={colors.action} />
+            </View>
+            <Text accessibilityRole="header" style={[styles.permissionTitle, { color: colors.text }]}>
+              Câmera Indisponível
+            </Text>
+            <Text style={[styles.permissionMessage, { color: colors.secondaryText }]}>
+              {mountError}
+            </Text>
+            <View style={styles.permissionActions}>
               <OutlinedButton
                 label="Digitar ISBN Manualmente"
                 onPress={onClose}
@@ -165,6 +189,11 @@ function BarcodeScannerModalContent({
                 barcodeTypes: ["ean13", "ean8", "upc_a", "upc_e"],
               }}
               onBarcodeScanned={hasScanned ? undefined : handleBarcodeScanned}
+              onMountError={() =>
+                setMountError(
+                  "Não foi possível iniciar a câmera neste dispositivo. Verifique se há uma câmera conectada ou digite o ISBN manualmente.",
+                )
+              }
             />
 
             {/* Overlay com Moldura de Foco / Mira */}

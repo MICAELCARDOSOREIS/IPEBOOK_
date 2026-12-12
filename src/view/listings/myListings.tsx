@@ -1,7 +1,7 @@
 import { CachedBookNotice } from "@/view/components/CachedBookNotice";
 import { useReloadOnReconnect } from "@/viewmodel/useReloadOnReconnect";
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { ScrollEdgeScreen, ScrollEdgeScrollView } from "@/view/components/ScrollEdgeScreen";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { makeAuthViewModel, makeDraftsViewModel, makeMyListingsViewModel, makeNetworkStatus, makeProfileViewModel, makeReceivedRequestsViewModel, makeShareListingViewModel, makeUserPreferencesViewModel } from "@/di/container";

@@ -1,7 +1,10 @@
+import { Platform } from "react-native";
 import type { BookMetadata } from "@/model/entities/bookMetadata";
 import { mapSubjectsToBookCategory } from "@/model/bookCategoryMapper";
-import { isValidIsbn, normalizeIsbn } from "@/model/isbn";
+import { isBrazilianIsbn, isValidIsbn, normalizeIsbn } from "@/model/isbn";
+import { isLikelyEnglishText } from "@/model/validators/bookEdition";
 import type { IBookMetadataService } from "@/model/services/iBookMetadataService";
+import { bindFetch } from "@/infra/services/bindFetch";
 
 const TIMEOUT_MS = 5000;
 
@@ -11,7 +14,11 @@ export function toHttps(url: string | undefined): string | undefined {
 }
 
 export class OpenLibraryBookMetadataService implements IBookMetadataService {
-  constructor(private readonly fetchFn: typeof fetch = fetch) {}
+  private readonly fetchFn: typeof fetch;
+
+  constructor(fetchFn?: typeof fetch) {
+    this.fetchFn = bindFetch(fetchFn);
+  }
 
   async lookupByIsbn(rawIsbn: string): Promise<BookMetadata | null> {
     const clean = normalizeIsbn(rawIsbn);
@@ -88,7 +95,7 @@ export class OpenLibraryBookMetadataService implements IBookMetadataService {
         }
       }
 
-      if (!coverUrl) {
+      if (!coverUrl && Platform.OS !== "web") {
         const directCover = `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(clean)}-L.jpg?default=false`;
         try {
           const headRes = await this.fetchFn(directCover, { method: "HEAD", signal: controller.signal });
@@ -143,6 +150,11 @@ export class OpenLibraryBookMetadataService implements IBookMetadataService {
         : undefined;
       const category = mapSubjectsToBookCategory(rawSubjects);
 
+      const filteredSynopsis =
+        rawSynopsis && isBrazilianIsbn(clean) && isLikelyEnglishText(rawSynopsis)
+          ? undefined
+          : rawSynopsis;
+
       return {
         isbn: clean,
         title,
@@ -150,7 +162,7 @@ export class OpenLibraryBookMetadataService implements IBookMetadataService {
         coverUrl,
         ...(coverIsLarge ? { coverIsLarge: true } : {}),
         ...(category ? { category } : {}),
-        ...(rawSynopsis ? { synopsis: rawSynopsis } : {}),
+        ...(filteredSynopsis ? { synopsis: filteredSynopsis } : {}),
         ...(publisher ? { publisher } : {}),
         ...(pageCount ? { pageCount } : {}),
         ...(publicationYear ? { publicationYear } : {}),

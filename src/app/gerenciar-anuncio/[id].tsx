@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { backOnce, pushOnce, replaceOnce } from "@/view/pushOnce";
 import { RequireAuth } from "@/view/components/RequireAuth";
 import { useRefocusKey } from "@/view/useRefocusKey";

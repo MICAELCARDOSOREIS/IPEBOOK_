@@ -135,4 +135,25 @@ describe("BarcodeScannerModal (Spec 059 / ADR 0042)", () => {
     });
     expect(onScan).toHaveBeenCalledTimes(1);
   });
+
+  it("exibe aviso amigável quando a câmera falha ao iniciar no dispositivo (onMountError)", async () => {
+    const onClose = jest.fn();
+    let screen!: Awaited<ReturnType<typeof render>>;
+    await act(async () => {
+      screen = await render(
+        <BarcodeScannerModal visible={true} onClose={onClose} onScan={jest.fn()} />,
+      );
+    });
+
+    const cameraView = screen.getByTestId("mock-camera-view");
+    await act(async () => {
+      cameraView.props.onMountError?.({ message: "Requested device not found" });
+    });
+
+    expect(screen.getByText("Câmera Indisponível")).toBeDefined();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Fechar e digitar ISBN manualmente"));
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

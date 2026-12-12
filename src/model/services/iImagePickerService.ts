@@ -5,6 +5,20 @@ export type PickedImage = {
   fileName: string;
 };
 
+export type RawPickedImage = {
+  uri: string;
+  width: number;
+  height: number;
+  fileName: string;
+};
+
+export type ImageCropRect = {
+  originX: number;
+  originY: number;
+  width: number;
+  height: number;
+};
+
 export interface IImagePickerService {
   /**
    * Abre a câmera ou a galeria com recorte quadrado. Devolve `null` quando a pessoa cancela e lança
@@ -16,4 +30,15 @@ export interface IImagePickerService {
    * Como `pickSquareImage`, com a proporção do recorte escolhida; a capa de livro usa 5:8 (Spec 092).
    */
   pickImage(source: ImageSource, aspect: readonly [number, number]): Promise<PickedImage | null>;
+
+  /**
+   * Abre a câmera ou a galeria sem recorte nativo, devolvendo URI e dimensões originais para o
+   * recortador interno do aplicativo (Android, iOS e Web).
+   */
+  pickRawImage?(source: ImageSource): Promise<RawPickedImage | null>;
+
+  /**
+   * Aplica recorte opcional, reduz para no máximo 1080 px e comprime em JPEG para envio.
+   */
+  cropAndProcessImage?(raw: RawPickedImage, crop?: ImageCropRect): Promise<PickedImage>;
 }

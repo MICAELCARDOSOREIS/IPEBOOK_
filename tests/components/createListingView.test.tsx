@@ -550,7 +550,10 @@ describe("persistência e recuperação de rascunhos na UI (Spec 017 / Spec 072)
       .mockResolvedValueOnce("https://cdn.ipebook.app/extra-galeria.jpg");
     const photoSpy = jest
       .spyOn(container, "makeListingPhotoViewModel")
-      .mockReturnValue([{ uploading: false, error: null }, { choose, clearError: jest.fn() }]);
+      .mockReturnValue([
+        { uploading: false, error: null },
+        { choose, confirmCrop: jest.fn(), cancelCrop: jest.fn(), clearError: jest.fn() },
+      ]);
 
     try {
       const actions = mockViewModel(filledState);
